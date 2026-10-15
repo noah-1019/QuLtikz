@@ -65,7 +65,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 13. A proper manual (`docs/qultikz-doc.tex`): every macro, every key with its default,
     the convention, and the pitfalls users hit (`row sep` too small for multi-wire labels,
     gadget macros must start a cell, quantikz inside tabular needs braces).
-14. Engine coverage: make `make LATEX=lualatex check` and `make LATEX=xelatex check`
+14. ~~Engine coverage~~ (done, v0.9 tooling): make `make LATEX=lualatex check` and `make LATEX=xelatex check`
     pass (expl3 helpers are engine-neutral; check fonts and `\pdfstrcmp`-free code).
 
 ## P4: generating figures from Julia (separate work, coordinate with Noah)

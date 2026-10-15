@@ -258,8 +258,17 @@ def stub_label_spans(page):
         for line in b.get("lines", []):
             text = "".join(s["text"] for s in line["spans"]).strip()
             if text in STUB_LABELS:
-                out.append((text, pymupdf_rect(line["bbox"])))
+                out.append((text, ink_rect(line["bbox"])))
     return out
+
+
+def ink_rect(bbox, half=2.5):
+    """The text's horizontal extent and a band of +-half bp around its vertical centre.
+    Span boxes come from font metrics, which differ between engines (LuaTeX/XeTeX report
+    taller boxes for the same glyphs), so never compare their full height."""
+    r = pymupdf_rect(bbox)
+    yc = (r.y0 + r.y1) / 2
+    return pymupdf_rect((r.x0, yc - half, r.x1, yc + half))
 
 
 def pymupdf_rect(bbox):
@@ -277,7 +286,7 @@ def check_stub_labels(name, doc):
     for page in doc:
         bodies = gadget_bodies(page)
         for text, r in stub_label_spans(page):
-            inner = r + (1, 1, -1, -1)    # ignore glyph-box slack at the edges
+            inner = r + (1, 0, -1, 0)     # ignore glyph-box slack at the ends
             hits += [f"'{text}' at ({r.x0:.0f},{r.y0:.0f})" for b in bodies if inner.intersects(b)]
     (ok if not hits else fail)(f"{name}: no stub label overlaps a gadget {hits}")
 
@@ -297,7 +306,7 @@ def test_stubs(doc):
         f"stubs: qec stub length 2mm/8mm/default = {l2:.2f}/{l8:.2f}/{l4:.2f}bp (expect differences 6mm, 2mm)")
     labels = [r for t, r in stub_label_spans(page) if r.x0 > stubs[3][0] - 30]
     backs = [d["rect"] for d in page.get_drawings() if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") is None]
-    (ok if labels and any(b.contains(labels[0] + (0.5, 0.5, -0.5, -0.5)) for b in backs) else fail)(
+    (ok if labels and any(b.contains(labels[0] + (0.5, 0, -0.5, 0)) for b in backs) else fail)(
         "stubs: stub label over a wire has a background box")
 
 

@@ -6,6 +6,8 @@
   logical wires and the `\lvl` markers take the colour of the level set by `\lvl` or
   `qec level out`. Symbolic levels work as keys (`R=red`). Classical wires and rows
   without a level stay black; `level colors={}` switches it off again.
+- Tooling: `make LATEX=lualatex check` and `make LATEX=xelatex check` pass (each engine
+  builds into its own `build-<engine>/`).
 
 ## v0.8 (2026-10-14)
 

@@ -3,11 +3,13 @@
 #   make check    build, then run scripts/check.py (log + geometry checks) and check-errors
 #   make check-errors  compile tests/errors/*.tex, each must fail with its expected message
 #   make png      build, then render every page to build/png/ for visual review
-#   make clean    remove build/
+#   make clean    remove build/ (and build-lualatex/, build-xelatex/)
+#   make LATEX=lualatex check   (or xelatex) runs everything with another engine
 
 LATEX    ?= pdflatex
 LATEXOPT := -interaction=nonstopmode -halt-on-error -file-line-error
-BUILD    := build
+# each engine gets its own build directory, so `make LATEX=lualatex check` really rebuilds
+BUILD    ?= $(if $(filter pdflatex,$(LATEX)),build,build-$(LATEX))
 DPI      ?= 150
 TESTS    := $(wildcard tests/*.tex)
 TESTPDF  := $(patsubst tests/%.tex,$(BUILD)/tests/%.pdf,$(TESTS))
@@ -45,4 +47,4 @@ $(BUILD) $(BUILD)/tests $(BUILD)/png:
 	@mkdir -p $@
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build build-lualatex build-xelatex

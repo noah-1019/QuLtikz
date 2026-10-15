@@ -42,8 +42,12 @@ make            # build demo + every test into build/
 make check      # build, scripts/check.py, then check-errors; both must report 0 failure(s)
 make check-errors  # tests/errors/*.tex must each FAIL with their `% expect:` message
 make png        # render every page to build/png/ (DPI=150 by default; make png DPI=300)
+make LATEX=lualatex check   # same with LuaLaTeX (build-lualatex/); also LATEX=xelatex
 make clean
 ```
+
+All three engines must pass `make check`. Don't compare text-span heights in `check.py`:
+PyMuPDF's span boxes come from font metrics, and those differ between engines.
 
 Requirements: TeX Live with quantikz >= 1.0 (developed against quantikz 1.0.1,
 2023/05/24, pdfTeX 1.40.25), GNU make, poppler's `pdftoppm`, Python 3 with
