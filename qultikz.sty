@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.8 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.9 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -66,8 +66,33 @@
   field font/.code       = {\gdef\qecfieldfont{#1}},
   note font/.code        = {\gdef\qecnotefont{#1}},
   level format/.code     = {\gdef\qeclevelformat##1{#1}},
+  level colors/.code     = {\qec@setlevelcolors{#1}},
 }
 \newcommand\qecset[1]{\pgfkeys{/qec,#1}}
+
+% level colours: \qecset{level colors={0=black, 1=blue!70!black, R=red}} tints the quantum
+% and logical wires of a row by the level its \lvl marker (or qec level out) gave it.
+% Off by default; level colors={} switches it off again.  Stored as \qec@lvlcol@<R>, with
+% R detokenized so that symbolic levels (R, R-1) work as keys.
+\let\qec@lvlcollist\@empty
+\def\qec@setlevelcolors#1{%
+  \def\do##1{\csgundef{qec@lvlcol@##1}}\qec@lvlcollist  % list of \do{R}
+  \global\let\qec@lvlcollist\@empty
+  \pgfqkeys{/qec/level colors}{#1}}
+\pgfkeys{/qec/level colors/.unknown/.code={%
+  \ifx\pgfkeysnovalue#1\else
+    \edef\qec@tmp{\detokenize\expandafter{\pgfkeyscurrentname}}%
+    \csxdef{qec@lvlcol@\qec@tmp}{\unexpanded{#1}}%
+    \xappto\qec@lvlcollist{\noexpand\do{\qec@tmp}}%
+  \fi}}
+% \qec@ink: `draw=<colour>,' for the current row's level, or nothing
+\def\qec@ink{%
+  \ifcsdef{qec@lvl@\the\pgfmatrixcurrentrow}%
+    {\ifcsdef{qec@lvlcol@\csname qec@lvl@\the\pgfmatrixcurrentrow\endcsname}%
+       {draw=\csname qec@lvlcol@\csname qec@lvl@\the\pgfmatrixcurrentrow\endcsname\endcsname,}{}}%
+    {}}
+% record the level of a row (#1 = row, #2 = level text)
+\def\qec@setrowlevel#1#2{\csxdef{qec@lvl@#1}{\detokenize{#2}}}
 
 %% ------------------------------------------------------------------
 %% Shapes
@@ -259,6 +284,7 @@
       % (\qec@lvlkind compares its argument unexpanded: hand it the level's text)
       \edef\qec@tmp{\noexpand\qec@orig@setwiretype[\the\pgfmatrixcurrentrow]%
         {\expandafter\qec@lvlkind\expandafter{\qec@lv}}}\qec@tmp
+      \edef\qec@tmp{\noexpand\qec@setrowlevel{\the\pgfmatrixcurrentrow}{\qec@lv}}\qec@tmp
       \qec@droppending{\the\pgfmatrixcurrentrow}%
     \fi}{}}
 % a \setwiretype after the gadget's column overrides a pending level
@@ -287,9 +313,11 @@
     \def\qec@wt{#3}%
     \ifstrequal{#3}{a}{\qec@autotype{#2}}{}%
     \ifdefstring{\qec@wt}{l}%
-      {\arrow[#1,arrows,qec logical line,#4]{}}%
-      {\edef\qec@next{\noexpand\qec@orig@fullwire{\unexpanded{#1}}{\unexpanded{#2}}%
-         {\qec@wt}{\unexpanded{#4}}}\qec@next}}
+      {\edef\qec@next{\noexpand\arrow[\unexpanded{#1},arrows,qec logical line,\qec@ink
+         \unexpanded{#4}]{}}\qec@next}%
+      {\ifdefstring{\qec@wt}{q}{\edef\qec@inkq{\qec@ink}}{\let\qec@inkq\@empty}% (not c/b)
+       \edef\qec@next{\noexpand\qec@orig@fullwire{\unexpanded{#1}}{\unexpanded{#2}}%
+         {\qec@wt}{\qec@inkq\unexpanded{#4}}}\qec@next}}
 \else
   \PackageWarning{qultikz}{quantikz internals not found: logical wires and stopped rows disabled}
 \fi
@@ -301,7 +329,8 @@
   \global\advance\qec@hooks\@ne
   \expandafter\let\expandafter\qec@orig@setwiretype\csname\string\setwiretype\endcsname
   \expandafter\def\csname\string\setwiretype\endcsname[#1]#2{%
-    \qec@orig@setwiretype[#1]{#2}\qec@revive{#1}\qec@cancelpending{\number#1}}
+    \qec@orig@setwiretype[#1]{#2}\qec@revive{#1}\qec@cancelpending{\number#1}%
+    \csgundef{qec@lvl@\number#1}}
 \fi
 % forget stopped rows and pending levels at the end of every diagram
 \ifdefined\resetwiretypes
@@ -309,7 +338,7 @@
   \let\qec@orig@resetwiretypes\resetwiretypes
   \def\resetwiretypes{\qec@orig@resetwiretypes
     \foreach\qec@i in {1,...,\the\pgfmatrixcurrentrow}{\csgundef{qec@dead@\qec@i}%
-      \qec@droppending{\qec@i}}}
+      \qec@droppending{\qec@i}\csgundef{qec@lvl@\qec@i}}}
 \else
   \PackageWarning{qultikz}{could not hook \string\resetwiretypes: stopped rows may leak}
 \fi
@@ -320,7 +349,7 @@
 %% Level marker:  ---// R=1 //---  occupies its own (otherwise empty) quantikz cell.
 %% The wire runs straight through the cell; the slashes cross it on both sides of the label.
 \newdimen\qec@lvlpad \qec@lvlpad=8pt
-\def\qec@slash#1{\draw[thin,-,line cap=butt] #1 ++(-0.9pt,-2.6pt) -- ++(1.8pt,5.2pt);}
+\def\qec@slash#1{\draw[thin,-,line cap=butt,qec level ink] #1 ++(-0.9pt,-2.6pt) -- ++(1.8pt,5.2pt);}
 \ExplSyntaxOn
 \cs_new:Npn \qec@lvlkind #1 { \str_if_eq:nnTF {#1} {0} {q} {l} }   % R=0 physical, else logical
 \ExplSyntaxOff
@@ -328,9 +357,15 @@
   qec level cell/.code={\edef\qec@tmp{\noexpand\pgfkeysalso{qec level cell@#1}}\qec@tmp},
   qec level cell@q/.style={qec level cell@base=internal},
   qec level cell@l/.style={qec level cell@base=qec logical line},
+  % colour of the marker's wire and slashes (level colors), set per marker by
+  % qec level ink for=R
+  qec level ink/.style={},
+  qec level ink for/.code={\ifcsdef{qec@lvlcol@\detokenize{#1}}%
+    {\edef\qec@tmp{\noexpand\tikzset{qec level ink/.style={draw=%
+       \csname qec@lvlcol@\detokenize{#1}\endcsname}}}\qec@tmp}{}},
   qec level cell@base/.style={inner xsep=0pt, inner ysep=0pt, minimum height=10pt, path picture={
-    \draw[#1,-,line cap=butt] (path picture bounding box.west) -- ++(0.78\qec@lvlpad,0);
-    \draw[#1,-,line cap=butt] (path picture bounding box.east) -- ++(-0.78\qec@lvlpad,0);
+    \draw[#1,-,line cap=butt,qec level ink] (path picture bounding box.west) -- ++(0.78\qec@lvlpad,0);
+    \draw[#1,-,line cap=butt,qec level ink] (path picture bounding box.east) -- ++(-0.78\qec@lvlpad,0);
     \qec@slash{([xshift=0.26\qec@lvlpad]path picture bounding box.west)}
     \qec@slash{([xshift=0.56\qec@lvlpad]path picture bounding box.west)}
     \qec@slash{([xshift=-0.26\qec@lvlpad]path picture bounding box.east)}
@@ -413,8 +448,9 @@
 % \lvl[opts]{R}   inline level marker; put it alone in an otherwise empty cell.
 %                 It also sets the wire type of the row from here on: R=0 -> physical
 %                 (thin), anything else -> logical (thick).
-\NewExpandableDocumentCommand\lvl{O{}m}{|[qec level cell=\qec@lvlkind{#2},#1]|%
+\NewExpandableDocumentCommand\lvl{O{}m}{|[qec level ink for={#2},qec level cell=\qec@lvlkind{#2},#1]|%
   \edef\qec@tmp{\noexpand\setwiretype{\qec@lvlkind{#2}}}\qec@tmp
+  \qec@setrowlevel{\the\pgfmatrixcurrentrow}{#2}%
   \hskip\qec@lvlpad{\scriptstyle\qeclevelformat{#2}}\hskip\qec@lvlpad}
 
 % fan/funnel width grows with the number of wires so multi-wire glyphs keep their proportions

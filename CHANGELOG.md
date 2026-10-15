@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9 (2026-10-14)
+
+- New `\qecset{level colors={0=black, 1=blue!70!black, ...}}`, off by default: quantum and
+  logical wires and the `\lvl` markers take the colour of the level set by `\lvl` or
+  `qec level out`. Symbolic levels work as keys (`R=red`). Classical wires and rows
+  without a level stay black; `level colors={}` switches it off again.
+
 ## v0.8 (2026-10-14)
 
 - New `\qexpand[gategroup options]{gadget name}`: the zoom-in frame (a `\gategroup`,

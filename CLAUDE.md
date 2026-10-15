@@ -95,7 +95,8 @@ to level R's wire type after its column; `\qsource/\qencode/\qsynd/\qdecode` onl
 `qec ports out` / `qec ports out={A'}{B'}` (`\qswap` only: output circles on rows A and B),
 plus any TikZ key. Global settings: `\qecset{...}` with
 `fan width`, `funnel width`, `overhang`, `decoder overhang`, `stub length`, `port room`,
-`port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`.
+`port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`,
+`level colors` (off by default; `{0=black,1=blue!70!black}` tints wires by level).
 
 ## Design rules
 

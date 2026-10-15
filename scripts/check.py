@@ -354,7 +354,62 @@ def test_expand(doc):
     (ok if red and red[0] > 0.9 and red[1] < 0.1 else fail)(f"expand 2: user style applies on top (colour {red})")
 
 
-GEOMETRY_TESTS = {"expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
+BLACK, BLUE, RED = (0.0, 0.0, 0.0), (0.0, 0.0, 0.7), (1.0, 0.0, 0.0)
+
+
+def colored_segments(page):
+    """Horizontal stroked segments with their colour: (y, x0, x1, width, rgb)."""
+    out = []
+    for d in page.get_drawings():
+        c = d.get("color")
+        if c is None:
+            continue
+        for it in d["items"]:
+            if it[0] == "l" and abs(it[1].y - it[2].y) < 0.05 and abs(it[1].x - it[2].x) > 0.5:
+                out.append(((it[1].y + it[2].y) / 2, min(it[1].x, it[2].x), max(it[1].x, it[2].x),
+                            d.get("width") or 0, tuple(round(v, 2) for v in c)))
+    return out
+
+
+def test_level_colors(doc):
+    page = doc[0]
+    cs = colored_segments(page)
+    h = [s[:4] for s in cs]
+    body = gadget_bodies(page)[0]
+    rows, _ = wire_rows(h, 5, ymax=body.y1 + 45)
+    if len(rows) != 5:
+        return fail(f"level-colors: expected 5 rows in diagram 1, found {len(rows)}")
+
+    def seq(y, tol=0.6):
+        return [s for s in sorted((s for s in cs if abs(s[0] - y) < tol), key=lambda s: s[1])]
+
+    r1 = seq(rows[0])
+    (ok if r1 and all(s[4] == BLACK for s in r1) else fail)("level-colors: row 1 (level 0 = black) black")
+    r2 = seq(rows[1])
+    cols = [s[4] for s in r2]
+    switch = next((i for i, c in enumerate(cols) if c == RED), None)
+    good = switch and all(c == BLUE for c in cols[:switch]) and all(c == RED for c in cols[switch:])
+    (ok if good else fail)("level-colors: row 2 blue up to \\lvl{2}, red after it")
+    slashes = [d for d in page.get_drawings() if d.get("color") is not None and len(d["items"]) == 1
+               and d["items"][0][0] == "l" and abs(d["items"][0][1].y - d["items"][0][2].y) > 3
+               and abs(d["items"][0][1].x - d["items"][0][2].x) < 3 and abs((d["rect"].y0 + d["rect"].y1) / 2 - rows[1]) < 1]
+    sc = sorted(tuple(round(v, 2) for v in d["color"]) for d in slashes)
+    (ok if sc == [BLUE] * 4 + [RED] * 4 else fail)(f"level-colors: row 2 marker slashes tinted {sc}")
+    r3 = seq(rows[2])
+    (ok if r3 and all(s[4] == BLACK and same(s[3], THICK) for s in r3) else fail)(
+        "level-colors: row 3 (\\setwiretype{l}, no level) logical and black")
+    r4 = [s for s in seq(rows[3]) if s[1] >= body.x1 - 1]
+    (ok if r4 and all(s[4] == BLUE for s in r4) else fail)("level-colors: row 4 blue after qec level out=1")
+    r5 = seq(rows[4], 1.2)    # the classical double line sits +-0.85bp off the row
+    blue = [s for s in r5 if s[4] == BLUE]
+    after = [s for s in r5 if blue and s[1] >= max(b[2] for b in blue) - 0.5]
+    (ok if blue and after and all(s[4] == BLACK for s in after) else fail)(
+        "level-colors: row 5 blue, then the classical wire black")
+    rest = [s for s in cs if s[0] > body.y1 + 45 and s[4] != BLACK]
+    (ok if not rest else fail)("level-colors: level colors={} switches colouring off")
+
+
+GEOMETRY_TESTS = {"level-colors": test_level_colors, "expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
 

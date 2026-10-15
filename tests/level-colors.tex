@@ -1,0 +1,30 @@
+% Regression test: level colours (\qecset{level colors={...}}), off by default.
+% scripts/check.py asserts (diagram 1 rows top to bottom; colours as RGB):
+%   row 1 (\lvl{0}, 0=black): every wire segment black
+%   row 2 (\lvl{1} ... \lvl{2}): blue (1 = blue!70!black) up to the second marker, red after;
+%     the markers' own wire pieces and slashes are tinted too
+%   row 3 (\setwiretype{l}, no marker): logical width, black (no level, no colour)
+%   row 4 (qec level out=1): blue after the encoder
+%   row 5 (\lvl{1}, then \setwiretype{c}): blue, then the classical wire stays black
+%   diagram 2 (after level colors={}): no coloured segment at all
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\qecset{level colors={0=black, 1=blue!70!black, 2=red}}
+\begin{document}
+\begin{quantikz}[row sep={0.9cm,between origins}]
+  & \lvl{0} & & & & & \\
+  & \lvl{1} & & & \lvl{2} & & \\
+  \setwiretype{l} & & & & & & \\
+  & & \qencode[qec level out=1, qec out={}]{1}{Rep}{0} & & & & \\
+  & \lvl{1} & & \setwiretype{c} & & &
+\end{quantikz}
+
+\qecset{level colors={}}
+\vspace{1cm}
+
+\begin{quantikz}[row sep={0.9cm,between origins}]
+  & \lvl{0} & & & \\
+  & \lvl{1} & & \lvl{2} &
+\end{quantikz}
+\end{document}

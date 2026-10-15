@@ -56,7 +56,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 10. ~~**Zoom-in helper.**~~ Done in v0.8. `\qexpand[<gategroup options>]{<gadget name>}` wrapping
     `\gategroup` with one consistent style (dashed, rounded, label below), so the
     "two levels of abstraction" figure is one macro. Acceptance: demo example uses it.
-11. **Level colours (optional).** `\qecset{level colors={0=black,1=blue!70!black,...}}`
+11. ~~**Level colours (optional).**~~ Done in v0.9. `\qecset{level colors={0=black,1=blue!70!black,...}}`
     tinting logical wires by level. Off by default.
 
 ## P3: documentation and packaging
