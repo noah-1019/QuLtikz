@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 (2026-10-14)
+
+- quantikz version guard: the log reports (as `\PackageInfo`, never a warning) whether
+  quantikz is the tested 2023/05/24 release, newer or older, and confirms that all
+  three quantikz hooks were installed. A missing `\resetwiretypes` hook now warns.
+
 ## v0.3 (2026-10-14)
 
 - **Renamed to QuLtikz.** The package file is now `qultikz.sty`

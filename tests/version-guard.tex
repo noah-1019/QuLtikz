@@ -1,0 +1,22 @@
+% Regression test: the quantikz version guard reports a version other than the tested
+% one as information, not as a warning.  quantikz's version string is faked before
+% qultikz is loaded.
+% scripts/check.py asserts:
+%   * this log says "quantikz is newer than the tested 2023/05/24" and has no warnings
+%     (the generic log check)
+%   * every other log says "quantikz 2023/05/24 is the tested version"
+%   * every log says "all quantikz hooks installed"
+%   * the logical row is still drawn at logical width
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{quantikz}
+\makeatletter
+\expandafter\def\csname ver@quantikz.sty\endcsname{2099/01/01 faked by version-guard.tex}
+\makeatother
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={1cm,between origins}]
+  & \lvl{0} & \gate{H} & \\
+  & \lvl{1} & \qlgate{X}{1} &
+\end{quantikz}
+\end{document}

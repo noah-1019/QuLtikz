@@ -57,6 +57,13 @@ def check_logs():
             warn(f"{name}: {o}")
         if not errs and not pkg:
             ok(f"{name}: no errors or package warnings")
+        # version guard + hooks (ROADMAP 4): informational lines, see tests/version-guard.tex
+        want = ("quantikz is newer than the tested 2023/05/24" if log.stem == "version-guard"
+                else "quantikz 2023/05/24 is the tested version")
+        if f"Package qultikz Info: {want}" not in txt:
+            fail(f"{name}: missing version-guard info '{want}'")
+        if "Package qultikz Info: all quantikz hooks installed" not in txt:
+            fail(f"{name}: quantikz hooks not reported as installed")
 
 
 # ----------------------------------------------------------------- PDF helpers
@@ -195,8 +202,16 @@ def test_legacy_name(doc):
     (ok if good else fail)("legacy-name: physical and logical widths drawn through the shim")
 
 
+def test_version_guard(doc):
+    h = segments(doc[0])
+    rows, _ = wire_rows(h, 2)
+    widths = [[s[3] for s in on_row(h, y)] for y in rows]
+    good = len(rows) == 2 and all(same(w, THIN) for w in widths[0]) and all(same(w, THICK) for w in widths[1])
+    (ok if good else fail)("version-guard: hooks still active with a different quantikz date")
+
+
 GEOMETRY_TESTS = {"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
-                  "legacy-name": test_legacy_name}
+                  "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
 
 def check_geometry():

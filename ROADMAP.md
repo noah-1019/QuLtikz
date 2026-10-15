@@ -23,7 +23,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 
 ## P1: robustness
 
-4. **quantikz version guard.** At load time compare quantikz's date with the tested one
+4. ~~**quantikz version guard.**~~ Done in v0.3.1. At load time compare quantikz's date with the tested one
    (2023/05/24, v1.0.1) via `\@ifpackagelater` and emit a single informational warning
    if it differs. `make check` currently fails on package warnings, so make this one
    an info message (`\PackageInfo`) and assert in `check.py` that hooks are active

@@ -12,13 +12,23 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.3 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.3.1 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
 \RequirePackage{graphicx}
 \RequirePackage{etoolbox}
 \usetikzlibrary{decorations.markings}
+
+% quantikz version guard: the hooks below were written against quantikz 1.0.1
+% (2023/05/24).  A different date is not an error (the hooks check for what they need and
+% warn if it is missing), so report it as information only.
+\def\qec@testedquantikz{2023/05/24}
+\@ifpackagelater{quantikz}{2023/05/25}
+  {\PackageInfo{qultikz}{quantikz is newer than the tested \qec@testedquantikz}}
+  {\@ifpackagelater{quantikz}{\qec@testedquantikz}
+    {\PackageInfo{qultikz}{quantikz \qec@testedquantikz\space is the tested version}}
+    {\PackageInfo{qultikz}{quantikz is older than the tested \qec@testedquantikz}}}
 
 %% ------------------------------------------------------------------
 %% Parameters  (change with \qecset{key=value,...})
@@ -236,7 +246,9 @@
   \ifcsdef{wire@type@override@\the\pgfmatrixcurrentrow-\the\pgfmatrixcurrentcolumn}{%
     \edef\qec@wt{\csname wire@type@override@\the\pgfmatrixcurrentrow-\the\pgfmatrixcurrentcolumn\endcsname}}{}}
 
+\newcount\qec@hooks  % number of quantikz hooks installed (3 = all)
 \ifdefined\fullwire
+  \global\advance\qec@hooks\@ne
   \let\qec@orig@fullwire\fullwire
   \renewcommand\fullwire[4]{% #1 repeated direction, #2 direction, #3 type, #4 decoration
     \def\qec@wt{#3}%
@@ -252,15 +264,22 @@
 \expandafter\ifx\csname\string\setwiretype\endcsname\relax
   \PackageWarning{qultikz}{could not hook \string\setwiretype}
 \else
+  \global\advance\qec@hooks\@ne
   \expandafter\let\expandafter\qec@orig@setwiretype\csname\string\setwiretype\endcsname
   \expandafter\def\csname\string\setwiretype\endcsname[#1]#2{%
     \qec@orig@setwiretype[#1]{#2}\qec@revive{#1}}
 \fi
 % forget stopped rows at the end of every diagram
 \ifdefined\resetwiretypes
+  \global\advance\qec@hooks\@ne
   \let\qec@orig@resetwiretypes\resetwiretypes
   \def\resetwiretypes{\qec@orig@resetwiretypes
     \foreach\qec@i in {1,...,\the\pgfmatrixcurrentrow}{\csgundef{qec@dead@\qec@i}}}
+\else
+  \PackageWarning{qultikz}{could not hook \string\resetwiretypes: stopped rows may leak}
+\fi
+\ifnum\qec@hooks=3
+  \PackageInfo{qultikz}{all quantikz hooks installed}
 \fi
 
 %% Level marker:  ---// R=1 //---  occupies its own (otherwise empty) quantikz cell.
