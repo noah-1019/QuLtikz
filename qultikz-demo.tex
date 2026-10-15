@@ -154,6 +154,70 @@ happen; \key{qec site color=}\marg{colour} \\
 \end{tabular}}
 
 \newpage
+\section*{Repeater chains}
+
+\noindent\textbf{Protocol composition} (the TQE paper's Fig.~16):
+\cs{qchain}\oarg{opts}\marg{n\_R}\marg{placement}\marg{codes}. The placement is the package's
+string, one character per level of the swap tree (C: one code, X: none, a digit: that many
+codes); every level gets a dotted bracket, labelled with its rounds.
+
+\smallskip
+{\small
+\begin{tabular}{>{\raggedright}p{2.2cm} l >{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+Protocol & Diagram & Macro \\ \midrule
+CCC on 3R & \qchain{3}{CCC}{} & \verb|\qchain{3}{CCC}{}| \\[4pt]
+3XX on 3R & \qchain{3}{3XX}{} & \verb|\qchain{3}{3XX}{}| \\[4pt]
+CX on 1R, codes & \qchain[labels=codes]{1}{CX}{913} &
+  \verb|\qchain[labels=codes]|\newline\verb|  {1}{CX}{913}| \\
+\bottomrule
+\end{tabular}}
+
+\bigskip\noindent\textbf{Circuit parts.}
+
+\smallskip
+{\small
+\begin{tabular}{>{\raggedright}p{2.6cm} c >{\raggedright\arraybackslash}p{5.6cm}}
+\toprule
+Part & Glyph & Macro \\ \midrule
+Repeater swap &
+{\begin{quantikz}[row sep={0.75cm,between origins}]
+  \lstick{\scriptsize $R[1]$} & \lvl{R} & \qrswap[qec out={}]{BSM}{}{} \\
+  \lstick{\scriptsize $R[2]$} & \lvl{R} &
+\end{quantikz}} &
+\cs{qrswap}\oarg{opts}\marg{name}\marg{L}\marg{R}: the swap at a repeater, on its two
+registers only, so it works at every level; both rows stop \\[6pt]
+
+One round on a link &
+{\begin{quantikz}[row sep={1.15cm,between origins}]
+  & \lvl{R-1} & & \qencode[qec to=1]{1}{913}{r} & \\
+  & \qchannel{f_{\mathrm{in}}} & \lvl{R} & \qdecode{1}{lookup}{r} &
+\end{quantikz}} &
+\key{qec to=}\marg{k} on \cs{qencode} or \cs{qsynd}: the syndrome set runs as a classical
+wire to the decoder $k$ rows away, in the same column ($k<0$: above). The receiver's block
+is at level $R$ once the sender encodes. \cs{qchannel}\oarg{opts}\marg{label}: the channel \\[6pt]
+
+Node band &
+{\begin{quantikz}[row sep={0.55cm,between origins}]
+  \qnode{2}{$R_1$} & & \\
+  & &
+\end{quantikz}} &
+\cs{qnode}\oarg{opts}\marg{rows}\marg{name} in a row's first cell: a band over the node's
+registers to the last column, name on the left \\[6pt]
+
+Block count &
+{\begin{quantikz}
+  & \lvl[qec count=729]{0} &
+\end{quantikz}} &
+\key{qec count=}\marg{N} on \cs{lvl}: how many blocks the wire carries \\
+\bottomrule
+\end{tabular}}
+
+\medskip\noindent
+Full circuits: \texttt{examples/ccc\_3r\_913\_\{bare,ft\}.tex} and
+\texttt{examples/3xx\_3r\_913\_\{bare,ft\}.tex}; composition: \texttt{examples/composition\_3r.tex}.
+
+\newpage
 \section*{Options}
 
 \noindent Node keys, passed to a gadget in \oarg{opts}:
@@ -172,8 +236,16 @@ Key & Effect \\ \midrule
 \key{qec ports out} & \cs{qswap}: circles the outputs of rows $A$ and $B$ too, with the
   input labels; \key{qec ports out=\{$A'$\}\{$B'$\}} with other labels. \cs{qtele}: circles
   the output on row $B$ (label $D$, or \key{qec ports out=\{$D'$\}}) \\
-\key{qec site color=}\marg{colour} & \cs{qsite} only: colour of the region and its name
-  (default: \key{site color}) \\
+\key{qec site color=}\marg{colour} & \cs{qsite}, \cs{qnode}: colour of the region and its name
+  (default: \key{site color}, \key{node color}) \\
+\key{qec site label=below} & \cs{qsite}: name under the region instead of above \\
+\key{qec node label=inside} & \cs{qnode}: name in the band's top left corner instead of left
+  of it \\
+\key{qec to=}\marg{k} & \cs{qencode}, \cs{qsynd}: the syndromes run as a classical wire to the
+  decoder $k$ rows away in the same column ($k<0$: above), replacing both stubs (a decoder
+  above drops its own with \key{qec out=\{\}}) \\
+\key{qec count=}\marg{N} & \cs{lvl}: the number of blocks the wire carries, shown as
+  ${\times}N$ \\
 any TikZ key & styles the node: \key{fill=blue!10}, \key{dashed}, \dots \\
 \bottomrule
 \end{tabular}}
@@ -214,6 +286,9 @@ Key & Default & Meaning \\ \midrule
 \key{site color} & blue & default colour of \cs{qsite} regions \\
 \key{site opacity} & 0.12 & fill opacity of \cs{qsite} regions \\
 \key{site padding} & 2pt & how much wider than its cells a \cs{qsite} region is \\
+\key{node color} & gray & default colour of \cs{qnode} bands \\
+\key{channel width} & 18pt & width of the \cs{qchannel} cell \\
+\key{count format} & \verb|{\times}#1| & how \key{qec count} is shown (math mode) \\
 \key{site font} & small bold & names of \cs{qsite} regions \\
 \key{level colors} & off & \verb|{0=black,1=blue!70!black}|: tints quantum and logical wires,
   and the markers, by the level set by \cs{lvl} or \key{qec level out}; \verb|{}| turns it off \\

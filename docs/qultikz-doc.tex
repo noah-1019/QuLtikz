@@ -339,6 +339,93 @@ Each site is \key{site padding} (2pt) wider than its cells, so neighbouring site
 but different rows can be stacked; use \key{qec site label=below} on the lower one if its
 name would land on the upper one's gadgets.
 
+\section{Repeater chains}\label{sec:chains}
+
+\subsection{Protocol composition}
+\cs{qchain}\oarg{opts}\marg{n\_R}\marg{placement}\marg{codes} draws where each round of
+distillation acts on a chain of $n_R$ repeaters, the way the TQE paper's Figs.~5, 6 and 16
+do. It is a picture, not a circuit. $n_R+1$ must be a power of two (0, 1, 3, 7, \dots), as
+in the package's swap tree. The placement is the package's string: one character per level
+of the tree, from the links up. C is one code, X is none (a swap without distillation), and
+a digit is that many codes. The links are drawn solid, with their codes underneath (a digit
+stacks them). Every higher level is a dotted bracket over the span it joins, labelled with
+its codes, or left blank for X.
+
+\begin{example}
+\qchain{3}{CCC}{}\qquad\qchain{3}{3XX}{}
+\end{example}
+
+The rounds are labelled $C_1, C_2, \dots$ in order. With \key{labels=codes} the third
+argument's codes are shown instead (a code containing a comma needs braces:
+\verb|{[[9,1,3]]}|). \key{nodes=\{\dots\}} renames the nodes (math mode),
+\key{link length=}\marg{dim} (1.6cm) sets the spacing, and the styles \key{qec chain node},
+\key{qec chain link}, \key{qec chain bracket} and \key{qec chain label} restyle the parts.
+
+\begin{example}
+\qchain[labels=codes]{1}{2C}{913,{[[9,2,3]]},933}
+\end{example}
+
+\subsection{Chain circuits}
+A chain circuit has one row per register. Each end node has one register, and each repeater
+has two: $R[1]$ faces the left link and $R[2]$ the right one, as in the package. A round of
+distillation on a span is three things:
+\begin{itemize}
+\item the Bell source and the channel (\cs{qchannel}) on the half that is sent;
+\item the sender's encoder with \key{qec to=}\marg{k}, so its syndrome set runs as a classical
+  wire to the receiver's decoder $k$ rows away, in the same column;
+\item the receiver's decoder, which keeps the level. The receiver's block is at level $R$ as
+  soon as the sender encodes, so its \cs{lvl}\marg{R} comes before the decoder.
+\end{itemize}
+The swaps are \cs{qrswap} on the repeater's two registers. \cs{qnode} bands group each node's
+registers, and \key{qec count=}\marg{N} on the level markers says how many blocks a wire
+carries.
+
+\begin{example}
+\begin{quantikz}[row sep={1.2cm,between origins}, column sep=0.35cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl[qec count=81]{0} & & &
+    \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=9]{1} & & \\
+  \qnode{2}{$R$} & \lvl[qec count=81]{0} & \qchannel{f_{\mathrm{in}}} &
+    \lvl[qec count=9]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=9]{1} &
+    \qrswap[qec out={}]{BSM}{}{} & \\
+  \qsource{2}{Bell}{}{} & \lvl[qec count=81]{0} & & &
+    \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=9]{1} & & \\
+  \qnode{1}{$B$} & \lvl[qec count=81]{0} & \qchannel{} & \lvl[qec count=9]{1} &
+    \qdecode{1}{lookup}{1} & \lvl[qec count=9]{1} & &
+\end{quantikz}
+\end{example}
+
+\paragraph{The parts.}
+\begin{itemize}
+\item \cs{qrswap}\oarg{opts}\marg{name}\marg{L}\marg{R}: the swap box on a repeater's two
+  registers, with optional port circles (an empty label leaves its circle out). Both rows
+  stop. Unlike \cs{qswap} it does not need the far ends on the adjacent rows, so it works at
+  every level of the tree (the $R_2$ swap of CCC). Its stub is \emph{logical syndromes}; in
+  a chain they go to the ends, so \key{qec out=\{\}} usually removes it.
+\item \key{qec to=}\marg{k} on \cs{qencode} or \cs{qsynd}: the syndromes go to the cell $k$
+  rows away in the same column ($k<0$: above) as a classical wire, and the encoder loses its
+  stub. A \cs{qdecode} in that cell drops its stub by itself when it is below the encoder;
+  above it, give it \key{qec out=\{\}}.
+\item \cs{qchannel}\oarg{opts}\marg{label}: the noisy channel, a wavy stretch of the wire in
+  its own cell, with an optional label in math mode (\verb|\qchannel{f_{\mathrm{in}}}|). It
+  follows the row's wire type and level colour; \key{channel width} sets its size.
+\item \cs{qnode}\oarg{opts}\marg{rows}\marg{name} in a row's first cell: a translucent band
+  over the node's rows to the last column, halfway to the neighbouring rows, so a chain's
+  bands tile it. The name is left of the band (\key{qec node label=inside}: in its corner).
+  \key{qec site color} picks the colour (default \key{node color}, gray).
+\item \key{qec count=}\marg{N} on \cs{lvl}: shown as $R{=}0\,{\times}729$
+  (\key{count format}).
+\end{itemize}
+
+\subsection{The 3R examples}
+\texttt{examples/} has CCC and 3XX on a three-repeater chain with 913 in every round, each in
+both versions (\texttt{ccc\_3r\_913\_bare.tex}, \texttt{ccc\_3r\_913\_ft.tex},
+\texttt{3xx\_3r\_913\_bare.tex}, \texttt{3xx\_3r\_913\_ft.tex}), and their composition
+diagrams (\texttt{composition\_3r.tex}). \texttt{make} builds them into
+\texttt{build/examples/}, and \texttt{make check} checks their structure: the encoders,
+decoders and swaps, where each round's syndromes go, and the order of swaps and rounds.
+The FT versions use $r=3$, transversal swaps and a teleport decode of each end block; the
+bare ones $r=1$ and logical swaps.
+
 \section{Node keys}\label{sec:keys}
 
 {\small
@@ -358,6 +445,10 @@ Key & Effect \\ \midrule
   rows $A$ and $B$; \cs{qtele}: on row $B$ (\key{qec ports out=\{$D'$\}}) \\
 \key{qec site color=}\marg{colour} & \cs{qsite}: colour of the region and its name \\
 \key{qec site label=below} & \cs{qsite}: name under the region instead of above \\
+\key{qec node label=inside} & \cs{qnode}: name in the band's corner instead of left of it \\
+\key{qec to=}\marg{k} & \cs{qencode}, \cs{qsynd}: syndromes as a classical wire to the
+  decoder $k$ rows away (Section~\ref{sec:chains}) \\
+\key{qec count=}\marg{N} & \cs{lvl}: the number of blocks on the wire \\
 any TikZ key & styles the node: \key{fill=blue!10}, \key{dashed}, \key{red}, \dots \\
 \bottomrule
 \end{tabular}}
@@ -393,6 +484,9 @@ Key & Default & Meaning \\ \midrule
 \key{site color} & blue & default colour of \cs{qsite} regions \\
 \key{site opacity} & 0.12 & fill opacity of \cs{qsite} regions \\
 \key{site padding} & 2pt & how much wider than its cells a \cs{qsite} region is \\
+\key{node color} & gray & default colour of \cs{qnode} bands \\
+\key{channel width} & 18pt & width of the \cs{qchannel} cell \\
+\key{count format} & \verb|{\times}#1| & how \key{qec count} is shown (math mode) \\
 \key{site font} & small bold & names of \cs{qsite} regions \\
 \bottomrule
 \end{tabular}}
@@ -443,6 +537,11 @@ Bad arguments stop the run with a message that names the macro and the cell
   \cs{qmeasure} bulge, the \cs{qtele} points, the \cs{qconvert} slant and the
   \cs{qtransmit} head are drawn outside the cell. With a very small \key{column sep} they
   touch their neighbours.
+\item[Routed syndromes stay in their column.] \key{qec to} draws a vertical wire, so the
+  encoder and its decoder must share a column: put the receiver's channel and level marker
+  in earlier columns.
+\item[\cs{qnode} goes in the first cell.] A band starts in the column of its cell, so put it
+  in each row's first cell (after the gadget there, if any).
 \item[Swap memory rows stop.] To keep a memory qubit going after \cs{qswap}, put
   \cs{setwiretype}\marg{l} (or \marg{q}) in a later cell of its row.
 \end{description}

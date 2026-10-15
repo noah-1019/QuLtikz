@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.11 (2026-10-14)
+
+Repeater chains and multi-round distillation (designed with Noah, see CLAUDE.md):
+
+- `\qchain[opts]{n_R}{placement}{codes}`: the protocol composition diagram of the TQE
+  paper's Figs. 5, 6 and 16, driven by the package's placement string (`CCC`, `3XX`, ...).
+  Every level of the swap tree gets a dotted bracket, labelled `C_i` (or the codes with
+  `labels=codes`); X levels stay blank and a digit stacks its codes.
+- `\qrswap[opts]{name}{L}{R}`: the swap at a repeater, on its two registers only, so it works
+  at every level of the tree.
+- `qec to=k` on `\qencode`/`\qsynd`: the syndrome set runs as a classical wire to the decoder k
+  rows away, replacing both stubs.
+- `\qchannel[opts]{label}`: the noisy channel as a wavy stretch of wire.
+- `\qnode[opts]{rows}{name}`: translucent bands grouping each node's registers.
+- `qec count=N` on `\lvl`: blocks per wire (`R=0 ×729`).
+- New `\qecset` keys: `node color`, `channel width`, `count format`.
+- `examples/`: CCC and 3XX on 3R with 913, FT and bare, and their composition diagrams;
+  `make` builds them and `make check` checks their protocol structure.
+- Reference sheet: a "Repeater chains" page. Manual: a "Repeater chains" section.
+
 ## v0.10.1 (2026-10-14)
 
 - Sites in neighbouring columns overlapped: quantikz's column nodes already reach about

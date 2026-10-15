@@ -1,0 +1,14 @@
+% Protocol composition on a three-repeater chain, drawn like the TQE paper's Fig. 16 with
+% \qchain: CCC (one 913 round per level of the swap tree) and 3XX (three 913 rounds on every
+% link, then only swaps), with the paper's C_i labels and with the codes.
+\documentclass[border=8pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{tabular}{ll}
+CCC & \qchain{3}{CCC}{} \\[4pt]
+3XX & \qchain{3}{3XX}{} \\[4pt]
+CCC, codes & \qchain[labels=codes]{3}{CCC}{913,913,913} \\[4pt]
+3XX, codes & \qchain[labels=codes]{3}{3XX}{913,913,913}
+\end{tabular}
+\end{document}

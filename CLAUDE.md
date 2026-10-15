@@ -30,6 +30,8 @@ The convention, which every change must preserve:
   Its examples are written once in `example` environments (shown verbatim and typeset).
   Keep it in sync with the API too; built by `make` into `build/docs/`.
 - `docs/*.png` – committed renders of the reference sheet for README.md (`make readme-png`).
+- `examples/*.tex` – CCC and 3XX on 3R (913, FT and bare) and their composition diagrams;
+  built by `make`, structure checked by `check.py` (`check_protocol`).
 - `tests/*.tex` – regression and smoke tests (`standalone` class). Each file's header says
   what `scripts/check.py` asserts about it.
 - `tests/errors/*.tex` – expected-failure tests; the `% expect:` header holds the
@@ -101,6 +103,10 @@ All gadget macros are expandable and must be the first thing in a quantikz cell,
 | `\qtele[opts]{name}{D}{A}{B}` | teleportation-based EC on 3 rows; D and A stop, data leaves on B |
 | `\qtransmit[opts]{wires}{dest}` | transmission to another location (arrow, "to dest") |
 | `\qsite[opts]{wires}{steps}{name}` | translucent network-site region behind the circuit (not a gadget; may share a cell) |
+| `\qrswap[opts]{name}{L}{R}` | swap at a repeater, on its two registers only (any level of the tree); both rows stop |
+| `\qchannel[opts]{label}` | noisy channel: wavy stretch of wire in its own cell; label in math mode |
+| `\qnode[opts]{rows}{name}` | translucent band over a node's registers to the last column (first cell of the row) |
+| `\qchain[opts]{n_R}{placement}{codes}` | protocol composition diagram (TQE paper Fig. 16), a TikZ picture, not a circuit |
 | `\qexpand[gategroup opts]{name}` | zoom-in frame: `\gategroup` in the house style (dashed, rounded, name below) |
 | `\lvl[opts]{R}` | level marker, alone in a cell; sets the row to physical (R=0) or logical |
 | `\qport{A}`, `\qportout{A}` | legacy manual port circles (still supported) |
@@ -111,12 +117,14 @@ stub label; `{}` removes it), `qec stub length=<dim>` (this gadget's stub), `qec
 to level R's wire type after its column; `\qsource/\qencode/\qsynd/\qdecode` only),
 `qec ports out` / `qec ports out={A'}{B'}` (`\qswap`: output circles on rows A and B;
 `\qtele`: on row B), `qec site color=<colour>` and `qec site label=below` (`\qsite`),
-plus any TikZ key. Global settings: `\qecset{...}` with
+`qec node label=inside` (`\qnode`), `qec to=k` (`\qencode`/`\qsynd`: syndromes as a classical
+wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any TikZ key. Global settings: `\qecset{...}` with
 `fan width`, `funnel width`, `overhang`, `decoder overhang`, `stub length`, `port room`,
 `port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`,
 `level colors` (off by default; `{0=black,1=blue!70!black}` tints wires by level),
 `stub background` (none), `measure bulge`, `teleport point`, `arrow head`,
-`arrow head width`, `site color`, `site opacity`, `site padding`, `site font`.
+`arrow head width`, `site color`, `site opacity`, `site padding`, `site font`, `node color`,
+`channel width`, `count format`.
 
 ## Design rules
 
@@ -145,6 +153,19 @@ plus any TikZ key. Global settings: `\qecset{...}` with
 3. **Multi-qubit gate:** the trapezoid (`\qctrl`) is the control side and the P box the
    target. The X in the hand-drawn encoder fan has no meaning, so there is no crossed-fan
    option.
+
+4. **Repeater protocols** (2026-10-14):
+   - The composition diagram (`\qchain`) follows the TQE paper's Fig. 16. Every level of the
+     swap tree gets a dotted bracket (X levels stay blank), and rounds are labelled `C_i` by
+     default, with the codes optional (`labels=codes`).
+   - Circuits are hand-laid with the parts `\qrswap`, `qec to`, `\qchannel`, `\qnode` and
+     `qec count`. There is no generator for now.
+   - Circuits are drawn with 913 in every round, FT and bare.
+   - Convention used in those circuits: in a round, the receiver's block is at level R once
+     the sender encodes, so its `\lvl{R}` comes before its decoder (the decoder keeps the
+     level, decision 2).
+   - The FT end decode (TeleportDecoder) is drawn as `\qdecode{1}{teleport}{}` followed by
+     `\lvl{0}`. It is the one decoder that lowers the level; Noah may want its own glyph.
 
 New open questions go here; ask Noah before work that depends on them.
 

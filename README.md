@@ -42,6 +42,10 @@ and works with pdfLaTeX, LuaLaTeX and XeLaTeX.
 | `\qtele[opts]{name}{D}{A}{B}` | teleportation-based EC step |
 | `\qtransmit[opts]{wires}{destination}` | send the state to another location ("to Bob") |
 | `\qsite[opts]{wires}{steps}{name}` | translucent region marking the network site of part of the circuit |
+| `\qrswap[opts]{name}{L}{R}` | entanglement swap at a repeater (two registers, any level) |
+| `\qchannel[opts]{label}` | the noisy channel on a link |
+| `\qnode[opts]{rows}{name}` | band grouping a node's registers |
+| `\qchain[opts]{n_R}{placement}{codes}` | protocol composition diagram (TQE paper Fig. 16) |
 | `\qexpand[gategroup opts]{name}` | zoom-in frame around the circuit of one gadget |
 
 Useful options include `qec flip`, `qec out={...}`, `qec stub length=...`,
@@ -51,6 +55,27 @@ Bad arguments stop with an error that names the cell, e.g.
 `\qswap in cell 2-2 reaches row 5, but the diagram has only 4 rows`.
 
 ![Protocol and network gadgets](docs/network-gadgets.png)
+
+### Repeater chains and multi-round distillation
+
+`\qchain{3}{CCC}{}` draws a protocol's composition the way the TQE paper does: nodes on a
+line, each link's code underneath, and a dotted bracket for every level of the swap tree.
+The placement string is the package's (`CCC`, `3XX`, `CXX`, ...).
+
+![Composition of CCC and 3XX on three repeaters](docs/composition-3r.png)
+
+The circuit parts are:
+
+- `\qrswap`: the swap at a repeater;
+- `qec to=k`: an encoder's syndromes routed to the receiver's decoder;
+- `\qchannel`: the link noise;
+- `\qnode`: node bands;
+- `qec count=N`: blocks per wire.
+
+With them, a protocol's full circuit can be drawn row by register. `examples/` has CCC and
+3XX on 3R with 913, FT and bare. Below is the bare CCC:
+
+![CCC on three repeaters, bare](docs/ccc-3r-913-bare.png)
 
 ![Worked examples](docs/examples.png)
 

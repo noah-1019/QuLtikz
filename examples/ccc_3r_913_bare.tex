@@ -1,0 +1,25 @@
+%% CCC on a three-repeater chain (A-R1-R2-R3-B) with 913 in every round, bare version: bare syndrome extraction with r = 1, logical swaps, no end decode.
+%   round 1 (C_1) on the four links; swaps at R1 and R3;
+%   round 2 (C_2) on A-R2 and R2-B;     swap at R2;
+%   round 3 (C_3) on A-B.
+% Rows are the nodes' registers (R[1] faces the left link, R[2] the right one), grouped by
+% \qnode bands.  In every round the sender encodes and routes its syndrome set (qec to) to the
+% receiver's decoder; the receiver's block is at the new level as soon as the sender encodes,
+% so its level marker comes before its decoder.  Counts: blocks per wire (913 needs 9 per round,
+% so 729 raw pairs per link make one level-3 pair).  Swap outcomes go to the ends' Pauli frame
+% (stubs off).  Checked by scripts/check.py (protocol counts and wiring).
+\documentclass[border=8pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={1.25cm,between origins}, column sep=0.3cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  & \qencode[qec to=3]{1}{913}{1} & \lvl[qec count=9]{2} &  &  & \qencode[qec to=7]{1}{913}{1} & \lvl{3} & \\
+  \qnode{2}{$R_1$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} & \qrswap[qec out={}]{logical}{}{} &  &  &  &  &  &  &  & \\
+  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  &  &  &  &  &  &  & \\
+  \qnode{2}{$R_2$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} &  & \lvl[qec count=9]{2} & \qdecode{1}{logical}{1} & \lvl[qec count=9]{2} & \qrswap[qec out={}]{logical}{}{} &  &  &  & \\
+  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  & \qencode[qec to=3]{1}{913}{1} & \lvl[qec count=9]{2} &  &  &  &  & \\
+  \qnode{2}{$R_3$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} & \qrswap[qec out={}]{logical}{}{} &  &  &  &  &  &  &  & \\
+  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  &  &  &  &  &  &  & \\
+  \qnode{1}{$B$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} &  & \lvl[qec count=9]{2} & \qdecode{1}{logical}{1} & \lvl[qec count=9]{2} &  & \lvl{3} & \qdecode{1}{logical}{1} & \lvl{3} & 
+\end{quantikz}
+\end{document}

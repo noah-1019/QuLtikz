@@ -76,6 +76,26 @@ Verified against quantikz 1.0.1 (2023/05/24), file
 - `\setwiretype` is defined with `\newcommand` plus an optional argument, so the real
   macro is `\csname\string\setwiretype\endcsname`. Hook that one, not `\setwiretype`.
 
+## Repeater-chain parts
+
+- `\qnode` bands are drawn at the end of the diagram (appended to `\tikzcd@atendsavedpaths`), on
+  the `background` layer. Their height comes from the cell centres of the band's own column and
+  the neighbouring rows, and their width from quantikz's `col` nodes. The `row` nodes can't be
+  used: they also fit every gate that starts in the row, so a two-row Bell source would
+  stretch a one-row band.
+- `qec to` flags the target cell as `qec@synin@<row>-<col>`. `\qdecode`'s style list expands
+  `\qec@decout` in the cell, before `\gate` stores it, so the decoder drops its stub. Only a
+  decoder **below** the encoder sees the flag, because its cell runs later. The flags are
+  forgotten in the `\resetwiretypes` hook (`\qec@resetsyn`).
+- **No `$` in a cell's `|[...]|` options.** tikz-cd typesets every node of the cell in math
+  mode, its labels included. Labels passed through options (`\qchannel`) take math content,
+  wrapped in `\ensuremath`.
+- `\qchain` is expl3 (parsing, fp arithmetic) calling drawing helpers defined with normal
+  catcodes (`\qec@chain@node` and the rest). TikZ syntax written under `\ExplSyntaxOn` would
+  lose its spaces and colons.
+- In expl3, a `~` right after a control word is swallowed like any space. Use `\c_space_tl`
+  in messages (`\int_use:N \x \c_space_tl characters`).
+
 ## Macro shape rules
 
 - Gadget macros are `\NewExpandableDocumentCommand`: quantikz has to see `|[...]|` at
@@ -109,6 +129,9 @@ Verified against quantikz 1.0.1 (2023/05/24), file
   `\qec@x` = `7.1pt` is 47.1pt/3. Write `\qec@x*4/3`.
 - The Makefile captures console output in `*.stdout`. Never `*.out`, which is hyperref's
   bookmark file (the manual uses hyperref).
+- `check.py`'s `wire_rows` picks the y values with the most horizontal stroke. Long outlines
+  (site and node bands) and decoder edges lined up in a column can beat real wires. `segments`
+  skips translucent drawings, and the chain checks find rows from the `R=0` markers.
 - PyMuPDF span boxes come from font metrics, and LuaTeX/XeTeX report taller ones. Compare
   text positions by the horizontal extent and the vertical centre (`ink_rect` in check.py).
 - `\PackageError` text gets wrapped at 79 columns in the `.log`.

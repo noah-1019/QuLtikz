@@ -59,6 +59,14 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 11. ~~**Level colours (optional).**~~ Done in v0.9. `\qecset{level colors={0=black,1=blue!70!black,...}}`
     tinting logical wires by level. Off by default.
 
+## P2b: repeater protocols (done in v0.11)
+
+- ~~Composition diagrams (`\qchain`), repeater swap, routed syndromes, channel marker, node
+  bands, block counts; CCC and 3XX on 3R as examples.~~
+- Open: a generator `\qchaincircuit{n_R}{placement}{codes}` that builds the whole circuit from the
+  placement string (Noah chose hand-laid circuits for now, 2026-10-14). The Julia emitter
+  (item 15) could produce the same circuits instead.
+
 ## P3: documentation and packaging
 
 12. ~~`README.md` with a rendered image~~ (done) of the reference sheet (commit a PNG under `docs/`).
