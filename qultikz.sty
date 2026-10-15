@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.10 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.10.1 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -45,8 +45,9 @@
 \newdimen\qec@lww       \qec@lww=1.6pt     % line width of logical (R>=1) wires
 \newdimen\qec@bulge     \qec@bulge=2.5mm   % bulge of the logical measurement's round side
 \newdimen\qec@point     \qec@point=3mm     % points of the teleportation hexagon
-\newdimen\qec@head      \qec@head=3.5mm    % length of the transmit arrow's head
-\newdimen\qec@headov    \qec@headov=2.5pt  % how far the arrow head sticks out above/below
+\newdimen\qec@head      \qec@head=5mm      % length of the transmit arrow's head
+\newdimen\qec@headov    \qec@headov=7pt    % how far the arrow head sticks out above/below
+\newdimen\qec@sitepad   \qec@sitepad=2pt   % horizontal room between a \qsite and its cells
 \def\qec@sitecolor{blue}                    % default colour of \qsite regions
 \def\qec@siteop{0.12}                       % fill opacity of \qsite regions
 \def\qec@stubbg{none}                       % fill behind stub labels (none: transparent)
@@ -79,8 +80,10 @@
   measure bulge/.code    = {\global\qec@bulge=\dimexpr#1\relax},
   teleport point/.code   = {\global\qec@point=\dimexpr#1\relax},
   arrow head/.code       = {\global\qec@head=\dimexpr#1\relax},
+  arrow head width/.code = {\global\qec@headov=\dimexpr#1\relax},
   site color/.code       = {\xdef\qec@sitecolor{#1}},
   site opacity/.code     = {\xdef\qec@siteop{#1}},
+  site padding/.code     = {\global\qec@sitepad=\dimexpr#1\relax},
   site font/.code        = {\gdef\qecsitefont{#1}},
   stub background/.code  = {\xdef\qec@stubbg{#1}},
 }
@@ -746,10 +749,20 @@
 %% ------------------------------------------------------------------
 
 % \qtransmit[opts]{wires}{destination}   the state is sent to another location: a block
-%   arrow pointing right, labelled "to <destination>"
+%   arrow pointing right, labelled "to <destination>".
+%   One wire (the usual case: a wire is a whole code block): the cell is widened by the
+%   head's length and the node is drawn that much narrower on the right (negative inner
+%   xsep + xshift), so the head fills the reserved room and the outgoing wire, which starts
+%   at the cell's edge, leaves exactly from the tip.  The label is shifted back to stay
+%   centred on the shaft.  Several wires: the outer rows' wires must start on the shaft, so
+%   the shaft keeps the whole cell and the head sticks out into the column gap.
 \NewExpandableDocumentCommand\qtransmit{O{}mm}{%
-  \gate[wires=\qec@w{#2}, style={qec arrow, \unexpanded{#1}, qec finish}]%
-    {{\qec@vbody{\qec@w{#2}}{\qec@namebox{\textit{\qectransmitlabel}~#3}}}}%
+  \ifnumequal{\qec@w{#2}}{1}%
+    {\gate[style={qec arrow, inner xsep=-0.5\qec@head, xshift=-0.5\qec@head, \unexpanded{#1},
+                  qec finish}, label style={xshift=0.5\qec@head}]%
+       {{\qec@namebox{\textit{\qectransmitlabel}~#3}\hskip\qec@head}}}%
+    {\gate[wires=\qec@w{#2}, style={qec arrow, \unexpanded{#1}, qec finish}]%
+       {{\qec@vbody{\qec@w{#2}}{\qec@namebox{\textit{\qectransmitlabel}~#3}}}}}%
   \qec@tail\qtransmit{#2}{#1}}
 
 % \qsite[opts]{wires}{steps}{name}   a translucent region behind <wires> rows and <steps>
@@ -759,9 +772,12 @@
 %   picks the colour (default: \qecset{site color}); other [opts] are TikZ keys for the
 %   region.  Like \gategroup, it can share a cell.
 \tikzset{
-  % (inner xsep stays small: regions in neighbouring columns must not overlap)
+  % quantikz's column and row nodes (which \gategroup fits) already reach .3333em (TikZ's
+  % default inner sep) past the cells; take that off so the region is \qec@sitepad wider
+  % than the cells and neighbouring sites keep column sep - 2*\qec@sitepad between them
   qec site region/.style = {draw=#1!55, fill=#1, fill opacity=\qec@siteop, thin,
-                            rounded corners=3pt, inner xsep=2pt, inner ysep=4pt},
+                            rounded corners=3pt, inner xsep=\qec@sitepad-.3333em,
+                            inner ysep=3pt-.3333em},
   qec site name/.style   = {inner sep=1pt, text=#1!65!black, font=\qecsitefont},
   qec site name above/.style = {label position=north west, anchor=south west, yshift=1pt},
   qec site name below/.style = {label position=south west, anchor=north west, yshift=-1pt},

@@ -420,40 +420,61 @@ def test_teleport(doc):
 def test_network(doc):
     page = doc[0]
     h = segments(page)
-    arrows = [d for d in gadget_drawings(page) if len(d["items"]) == 7]
-    if len(arrows) != 1:
-        return fail(f"network: expected 1 transmit arrow, found {len(arrows)}")
-    pts = vertices(arrows[0])
-    tip = max(pts, key=lambda p: p.x)
-    shaft = sorted({round(p.x, 1) for p in pts})[-2]
-    (ok if tip.x - shaft > 5 else fail)(f"network: arrow head reaches {tip.x - shaft:.1f}bp past the shaft")
-    on = [s for s in h if abs(s[0] - tip.y) < 0.3 and s[1] <= tip.x and s[2] > tip.x + 1]
-    (ok if on else fail)("network: the wire continues from the arrow's tip")
+    mm = 72 / 25.4
     words = page.get_text("words")
+    arrows = sorted((d for d in gadget_drawings(page) if len(d["items"]) == 7), key=lambda d: d["rect"].y0)
+    if len(arrows) != 2:
+        return fail(f"network: expected 2 transmit arrows, found {len(arrows)}")
+    for n, d in enumerate(arrows, 1):
+        pts = vertices(d)
+        tip = max(pts, key=lambda p: p.x)
+        shaft = sorted({round(p.x, 1) for p in pts})[-2]
+        top = min(p.y for p in pts)
+        body_top = sorted({round(p.y, 1) for p in pts})[1]
+        if n == 1:
+            (ok if same(tip.x - shaft, 5 * mm, 0.3) and same(body_top - top, 7 * 0.996, 0.3) else fail)(
+                f"network: arrow head {tip.x - shaft:.1f}bp long, {body_top - top:.1f}bp past the shaft (5mm, 7pt)")
+            starts = [s for s in h if abs(s[0] - tip.y) < 0.3 and abs(s[1] - tip.x) < 0.5]
+            under = [s for s in h if abs(s[0] - tip.y) < 0.3 and shaft - 0.5 < s[1] < tip.x - 0.5]
+            (ok if starts and not under else fail)("network: one-wire arrow: the outgoing wire starts at the tip")
+        else:
+            ys = sorted({round(s[0], 1) for s in h if shaft - 0.5 < s[1] < tip.x and d["rect"].y0 < s[0] < d["rect"].y1})
+            (ok if len(ys) == 2 else fail)(f"network: two-wire arrow: both outgoing wires start on the shaft {ys}")
     text = " ".join(w[4] for w in words)
     (ok if "to Bob" in text else fail)("network: transmit label reads 'to Bob'")
     allsites = sites(page)
-    below = [d for d in allsites if d.get("fill") and d["fill"][1] > 0.4 and d["fill"][0] < 0.1]
-    rep = [w for w in words if w[4] == "Repeater"]
-    # (the box's top comes from font metrics and differs by engine; its bottom does not)
-    good = (len(below) == 1 and rep and below[0]["rect"].y1 + 3 < rep[0][3] < below[0]["rect"].y1 + 12
-            and abs(rep[0][0] - below[0]["rect"].x0) < 15)
-    (ok if good else fail)("network: qec site label=below puts the name under the region")
-    ss = sorted((d for d in allsites if d not in below), key=lambda d: d["rect"].x0)
-    if len(ss) != 2:
-        return fail(f"network: expected 2 site regions in diagram 1, found {len(ss)}")
-    blue, red = (ss[0].get("fill"), ss[1].get("fill"))
-    (ok if blue and red and blue[2] > 0.9 > blue[0] and red[0] > 0.9 > red[2] else fail)(
-        f"network: site colours blue and red {blue} {red}")
-    wire_seq = [d["seqno"] for d in page.get_drawings() if d.get("fill") is None and d.get("color") is not None]
-    (ok if max(d["seqno"] for d in ss) < min(wire_seq) else fail)("network: sites are drawn under every wire")
-    (ok if not ss[0]["rect"].intersects(ss[1]["rect"]) else fail)("network: neighbouring sites do not overlap")
+    ymid = arrows[1]["rect"].y0 - 5
+    d1 = sorted((d for d in allsites if d["rect"].y1 < ymid), key=lambda d: d["rect"].x0)
+    d2 = sorted((d for d in allsites if d["rect"].y0 > ymid), key=lambda d: d["rect"].x0)
+    if len(d1) != 2 or len(d2) != 2:
+        return fail(f"network: expected 2 + 2 site regions, found {len(d1)} + {len(d2)}")
+    blue, red = d1[0].get("fill"), d1[1].get("fill")
+    (ok if blue[2] > 0.9 > blue[0] and red[0] > 0.9 > red[2] else fail)(f"network: site colours blue and red {blue} {red}")
+    wires = [d for d in page.get_drawings() if d.get("fill") is None and d.get("color") is not None]
+    under = all(st["seqno"] < min(w["seqno"] for w in wires if (w["rect"].y0 > ymid) == (st["rect"].y0 > ymid))
+                for st in allsites)
+    (ok if under else fail)("network: sites are drawn under every wire of their diagram")
+    (ok if not d1[0]["rect"].intersects(d1[1]["rect"]) else fail)("network: diagram 1 sites do not overlap")
+    gap = d2[1]["rect"].x0 - d2[0]["rect"].x1
+    want = 0.5 * 72 / 2.54 - 4 * 0.996        # column sep 0.5cm minus 2 x site padding 2pt
+    (ok if same(gap, want, 0.6) else fail)(f"network: neighbouring sites {gap:.1f}bp apart (column sep - 4pt = {want:.1f})")
+    gates = sorted((r for r in gadget_bodies(page) if r.y0 > ymid and r.width < 30), key=lambda r: r.x0)
+    green, orange = d2[0]["rect"], d2[1]["rect"]
+    # green: the H gate is in its last column; orange: one column, the X gate
+    pads = [green.x1 - gates[0].x1, gates[1].x0 - orange.x0, orange.x1 - gates[1].x1] if len(gates) == 2 else []
+    (ok if pads and all(same(pd, 2 * 0.996, 0.4) for pd in pads) else fail)(
+        f"network: sites are site padding (2pt) wider than their gates {[round(x, 1) for x in pads]}")
     boxes = [d for d in page.get_drawings() if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") is None]
     (ok if not boxes else fail)(f"network: no opaque stub-label boxes ({len(boxes)} found)")
-    for d, name in zip(ss, ("Alice", "Bob")):
+    for d, name in zip(d1, ("Alice", "Bob")):
         r = d["rect"]
         lab = [w for w in words if w[4] == name and w[3] <= r.y0 + 2 and r.x0 - 1 <= w[0] <= r.x0 + 15]
         (ok if lab else fail)(f"network: site '{name}' labelled above its top left corner")
+    rep = [w for w in words if w[4] == "Repeater"]
+    g = d2[0]["rect"]
+    # (the box's top comes from font metrics and differs by engine; its bottom does not)
+    good = rep and g.y1 + 3 < rep[0][3] < g.y1 + 12 and abs(rep[0][0] - g.x0) < 15
+    (ok if good else fail)("network: qec site label=below puts the name under the region")
 
 
 def check_stub_labels(name, doc):

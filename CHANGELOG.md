@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.10.1 (2026-10-14)
+
+- Sites in neighbouring columns overlapped: quantikz's column nodes already reach about
+  .33em past the cells. A `\qsite` region is now `site padding` (new key, default 2pt)
+  wider than its cells, so neighbours are `column sep` − 4pt apart.
+- Bigger transmission arrow head: `arrow head` 5mm (was 3.5mm) and new key
+  `arrow head width` 7pt (was a fixed 2.5pt). A one-wire `\qtransmit` reserves room for
+  the head in its cell, so the wire leaves from the tip and the next column moves over.
+- Manual: the swap example no longer restarts a memory row, so it shows the default
+  (only A and B leave the swap).
+
 ## v0.10 (2026-10-14)
 
 - New gadgets (ROADMAP 9):

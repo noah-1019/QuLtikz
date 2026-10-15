@@ -5,7 +5,12 @@
 %   * two site regions (blue "Alice", red "Bob"): translucent fills drawn before (under)
 %     every wire, each with its name above its top left corner; they do not overlap
 %   * no opaque box behind the stub label inside Bob's site (stub background is off)
+%   * the one-wire arrow: head 5mm long, 7pt past the shaft; the outgoing wire starts at the
+%     tip (the cell reserves room for the head)
 %   * diagram 2 (qec site label=below): the name sits below the region's bottom left corner
+%   * diagram 2: the green and orange sites in neighbouring columns are column sep - 2*2pt
+%     apart, and each is 2pt wider than its gate
+%   * diagram 2: the two-wire arrow's outgoing wires start on the shaft (under the head)
 \documentclass[border=10pt,varwidth]{standalone}
 \usepackage{amsmath}
 \usepackage{qultikz}
@@ -19,6 +24,8 @@
 \vspace{1cm}
 
 \begin{quantikz}
-  \qsite[qec site color=green!50!black, qec site label=below]{1}{2}{Repeater} & \gate{H} & &
+  \qsite[qec site color=green!50!black, qec site label=below]{1}{2}{Repeater} & \gate{H} &
+    \gate{X}\qsite[qec site color=orange]{1}{1}{C} & \qtransmit{2}{D} & \\
+  & & & &
 \end{quantikz}
 \end{document}

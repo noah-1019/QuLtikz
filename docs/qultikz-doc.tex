@@ -202,13 +202,14 @@ circled input ports; an empty label leaves its circle out. The two memory rows
 \begin{example}
 \begin{quantikz}[row sep={0.8cm,between origins}]
   & \lvl{1} & \qswap[qec ports out]{BSM}{A}{A_m}{B_m}{B} & \lvl{1} & \\
-  & \lvl{1} & & \setwiretype{l} & \\
+  & \lvl{1} & & & \\
   & \lvl{1} & & & \\
   & \lvl{1} & & \lvl{1} &
 \end{quantikz}
 \end{example}
 
-The memory row $A_m$ above was restarted with \verb|\setwiretype{l}|. For circles
+Only rows $A$ and $B$ leave the swap. To keep a memory qubit going afterwards (rarely
+needed), put \verb|\setwiretype{l}| in a later cell of its row. For circles
 anywhere else, the older \cs{qport}\marg{A} and \cs{qportout}\marg{A} put a circled label on
 the input or output of the current row of a multi-wire gate.
 
@@ -301,9 +302,12 @@ leaves on row $B$, and the classical stub carries the \emph{Bell outcomes}.
 
 \subsection{Transmission}
 \cs{qtransmit}\oarg{opts}\marg{wires}\marg{destination}. The state is sent to another
-location: a block arrow pointing right, labelled ``to \emph{destination}''. The head sticks
-out of its column by \key{arrow head} (3.5mm), so give it at least that much
-\key{column sep}. Redefine \cs{qectransmitlabel} to change the word ``to''.
+location: a block arrow pointing right, labelled ``to \emph{destination}''. With one wire
+the cell makes room for the head, so the outgoing wire leaves from the tip and the next
+column moves over. With several wires the head sticks out into the column gap, so give
+it \key{arrow head} (5mm) of \key{column sep}. The head's size is set by
+\key{arrow head} and \key{arrow head width}. Redefine \cs{qectransmitlabel} to change the
+word ``to''.
 
 \begin{example}
 \begin{quantikz}
@@ -322,7 +326,7 @@ sites are stacked. Any other key styles the region. Like \cs{gategroup}, \cs{qsi
 share a cell with a gadget, as long as it comes after it.
 
 \begin{example}
-\begin{quantikz}[row sep={1.1cm,between origins}, column sep=0.4cm]
+\begin{quantikz}[row sep={1.1cm,between origins}, column sep=0.6cm]
   \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$}\qsite{2}{3}{Alice} & \lvl{0} &
     \qtransmit{1}{Bob} &
     \qsynd{1}{ZZ}{}\qsite[qec site color=red]{1}{2}{Bob} & & \\
@@ -330,7 +334,8 @@ share a cell with a gadget, as long as it comes after it.
 \end{quantikz}
 \end{example}
 
-Neighbouring sites leave the column gap between them free. Sites in the same columns
+Each site is \key{site padding} (2pt) wider than its cells, so neighbouring sites are
+\key{column sep}${}-4$pt apart; widen \key{column sep} for more room. Sites in the same columns
 but different rows can be stacked; use \key{qec site label=below} on the lower one if its
 name would land on the upper one's gadgets.
 
@@ -383,9 +388,11 @@ Key & Default & Meaning \\ \midrule
   legible over a wire \\
 \key{measure bulge} & 2.5mm & how far \cs{qmeasure}'s round side bulges out \\
 \key{teleport point} & 3mm & points of the \cs{qtele} hexagon \\
-\key{arrow head} & 3.5mm & length of the \cs{qtransmit} head \\
+\key{arrow head} & 5mm & length of the \cs{qtransmit} head \\
+\key{arrow head width} & 7pt & how far the head sticks out above and below the shaft \\
 \key{site color} & blue & default colour of \cs{qsite} regions \\
 \key{site opacity} & 0.12 & fill opacity of \cs{qsite} regions \\
+\key{site padding} & 2pt & how much wider than its cells a \cs{qsite} region is \\
 \key{site font} & small bold & names of \cs{qsite} regions \\
 \bottomrule
 \end{tabular}}

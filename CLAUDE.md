@@ -115,8 +115,8 @@ plus any TikZ key. Global settings: `\qecset{...}` with
 `fan width`, `funnel width`, `overhang`, `decoder overhang`, `stub length`, `port room`,
 `port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`,
 `level colors` (off by default; `{0=black,1=blue!70!black}` tints wires by level),
-`stub background` (none), `measure bulge`, `teleport point`, `arrow head`, `site color`,
-`site opacity`, `site font`.
+`stub background` (none), `measure bulge`, `teleport point`, `arrow head`,
+`arrow head width`, `site color`, `site opacity`, `site padding`, `site font`.
 
 ## Design rules
 
