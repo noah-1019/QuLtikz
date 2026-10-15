@@ -334,7 +334,27 @@ def test_level_out(doc):
         "level-out: no pending level leaks into the next diagram")
 
 
-GEOMETRY_TESTS = {"swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
+def test_expand(doc):
+    page = doc[0]
+    frames = sorted((d for d in page.get_drawings()
+                     if d.get("color") is not None and d.get("dashes") not in (None, "[] 0")),
+                    key=lambda d: d["rect"].y0)
+    if len(frames) != 2:
+        return fail(f"expand: expected 2 dashed frames, found {len(frames)}")
+    h = segments(page)
+    words = {w[4]: pymupdf_rect(w[:4]) for w in page.get_text("words")}
+    for n, (d, label, nrows) in enumerate(zip(frames, ("Rep-3", "Steane"), (3, 2)), 1):
+        r = d["rect"]
+        rows = {round(s[0]) for s in h if r.y0 < s[0] < r.y1 and s[1] < r.x1 and s[2] > r.x0}
+        (ok if len(rows) == nrows else fail)(f"expand {n}: frame spans {nrows} rows (found {len(rows)})")
+        t = words.get(label)
+        good = t is not None and t.y0 > r.y1 and t.y0 - r.y1 < 15 and same((t.x0 + t.x1) / 2, (r.x0 + r.x1) / 2, 1.0)
+        (ok if good else fail)(f"expand {n}: label '{label}' centred below the frame")
+    red = frames[1].get("color")
+    (ok if red and red[0] > 0.9 and red[1] < 0.1 else fail)(f"expand 2: user style applies on top (colour {red})")
+
+
+GEOMETRY_TESTS = {"expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
 

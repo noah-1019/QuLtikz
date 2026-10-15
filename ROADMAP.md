@@ -53,7 +53,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
    distillation, logical measurement. For each: propose a shape consistent with the
    convention (kind = shape, implementation = text), get approval, implement as a
    `qec ...` shape or option, add a reference-sheet row and a smoke-test entry.
-10. **Zoom-in helper.** `\qexpand[<gategroup options>]{<gadget name>}` wrapping
+10. ~~**Zoom-in helper.**~~ Done in v0.8. `\qexpand[<gategroup options>]{<gadget name>}` wrapping
     `\gategroup` with one consistent style (dashed, rounded, label below), so the
     "two levels of abstraction" figure is one macro. Acceptance: demo example uses it.
 11. **Level colours (optional).** `\qecset{level colors={0=black,1=blue!70!black,...}}`

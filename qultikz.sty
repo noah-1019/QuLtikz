@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.7 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.8 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -487,6 +487,19 @@
   \qec@tmp{$#2$}}}
 \newcommand\qport[1]{\gateinput[label style={qec port}]{$#1$}}
 \newcommand\qportout[1]{\gateoutput[label style={qec port out}]{$#1$}}
+
+% \qexpand[gategroup options]{gadget name}   zoom-in frame: a \gategroup in the one style
+%   used for "this block of circuit is that gadget" (dashed, rounded, name below).
+%   e.g. \qexpand[3,steps=2]{Rep-3}.  Restyle with \tikzset{qec expand/.append style=...}
+%   and qec expand label; style=/label style= in the options replace them for one frame.
+\tikzset{
+  qec expand/.style       = {dashed, rounded corners, inner xsep=4pt},
+  qec expand label/.style = {label position=below, anchor=north, yshift=-0.25cm,
+                             font=\qecexpandfont},
+}
+\newcommand\qecexpandfont{\scriptsize}
+\NewExpandableDocumentCommand\qexpand{O{}m}{%
+  \gategroup[style={qec expand}, label style={qec expand label}, #1]{#2}}
 
 % \qlgate[opts]{P_i}{R}   logical single-qubit gate at level R
 \NewExpandableDocumentCommand\qlgate{O{}mm}{\gate[style={\unexpanded{#1}}]{#2^{(#3)}}}

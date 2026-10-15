@@ -84,6 +84,7 @@ All gadget macros are expandable and must be the first thing in a quantikz cell,
 | `\qswap[opts]{name}{A}{A_m}{B_m}{B}` | entanglement swap on 4 consecutive wires; memory rows stop |
 | `\qlgate[opts]{P_i}{R}` | logical single-qubit gate, label `P_i^{(R)}` |
 | `\qctrl[opts]{k}` | control side of a logical multi-qubit gate, target k rows away (k<0: above) |
+| `\qexpand[gategroup opts]{name}` | zoom-in frame: `\gategroup` in the house style (dashed, rounded, name below) |
 | `\lvl[opts]{R}` | level marker, alone in a cell; sets the row to physical (R=0) or logical |
 | `\qport{A}`, `\qportout{A}` | legacy manual port circles (still supported) |
 | `\setwiretype{l}` | logical wire without a marker (quantikz's own q/c/b/n still work) |

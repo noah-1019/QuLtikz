@@ -120,6 +120,12 @@ any TikZ key & styles the node: \key{fill=blue!10}, \key{dashed}, \dots \\
 When a stub runs into a gadget below, these are the layout tools: flip the gadget,
 shorten its stub, remove it, or route the classical output yourself with \cs{wire}.
 
+\medskip\noindent
+Zoom-in frame: \cs{qexpand}\oarg{gategroup options}\marg{gadget name} draws a
+\cs{gategroup} dashed and rounded, with the name below; the options are \cs{gategroup}'s
+(\key{3,steps=2}). Restyle every frame with
+\cs{tikzset}\marg{qec expand/.append style=\{\dots\}} and \key{qec expand label}.
+
 \bigskip\noindent Global settings, \cs{qecset}\marg{key=value, \dots}:
 
 \smallskip
@@ -181,12 +187,16 @@ Encoder stubs are switched off here with \key{qec out=\{\}}; the top-row gadgets
 \end{quantikz}
 \qquad$\Longrightarrow$\qquad
 \begin{quantikz}[row sep={0.95cm,between origins}, column sep=0.45cm]
-  \lstick{$\ket\psi$} & & \ctrl{1}\gategroup[3,steps=2,style={dashed,rounded corners,inner xsep=4pt},
-      label style={label position=below,anchor=north,yshift=-0.25cm}]{\scriptsize Rep-3 ($r{=}0$)}
+  \lstick{$\ket\psi$} & & \ctrl{1}\qexpand[3,steps=2]{Rep-3 ($r{=}0$)}
       & \ctrl{2} & & \rstick[3]{$\equiv$ one $R{=}1$ wire} \\
   \qsource{1}{$\ket0$}{}{} & & \targ{} & & & \\
   \qsource{1}{$\ket0$}{}{} & & & \targ{} & &
 \end{quantikz}
 \end{center}
+
+\noindent
+The frame is \verb|\qexpand[3,steps=2]{Rep-3 ($r{=}0$)}|, a \cs{gategroup} in the
+zoom-in style. One level-$R$ wire stands for a whole code block, so the zoomed-in view maps
+it to the $n$ wires of that block.
 
 \end{document}

@@ -1,0 +1,23 @@
+% Regression test: \qexpand, the zoom-in frame.
+% scripts/check.py asserts:
+%   * diagram 1 (\qexpand[3,steps=2]{Rep-3}): one dashed frame spanning the three rows,
+%     with its label "Rep-3" centred below it
+%   * diagram 2 (\qexpand[2,style={qec expand,red}]{Steane}): user options still apply on
+%     top of the default style (a dashed red frame)
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.95cm,between origins}, column sep=0.45cm]
+  & & \ctrl{1}\qexpand[3,steps=2]{Rep-3} & \ctrl{2} & & \\
+  & & \targ{} & & & \\
+  & & & \targ{} & &
+\end{quantikz}
+
+\vspace{1cm}
+
+\begin{quantikz}[row sep={0.95cm,between origins}]
+  & \gate{H}\qexpand[2,style={qec expand,red}]{Steane} & \ctrl{1} & \\
+  & & \targ{} &
+\end{quantikz}
+\end{document}

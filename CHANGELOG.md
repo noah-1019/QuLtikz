@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8 (2026-10-14)
+
+- New `\qexpand[gategroup options]{gadget name}`: the zoom-in frame (a `\gategroup`,
+  dashed and rounded, name below) as one macro. Styles `qec expand` and
+  `qec expand label` restyle every frame. The reference sheet's two-level example uses it.
+
 ## v0.7 (2026-10-14)
 
 - `\qswap[qec ports out]` circles the outputs of rows A and B with the input labels;
