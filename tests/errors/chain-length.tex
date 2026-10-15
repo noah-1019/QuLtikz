@@ -1,0 +1,7 @@
+% Expected-failure test: the placement string needs one character per level (3 for 3R).
+% expect: Package qultikz Error: \qchain: placement `CC' must have 3 characters (one per level of the swap tree for n_R = 3)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qchain{3}{CC}{}
+\end{document}

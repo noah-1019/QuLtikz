@@ -1,0 +1,7 @@
+% Expected-failure test: a placement character other than C, X or a digit.
+% expect: Package qultikz Error: \qchain: placement `CY' may contain only C, X and digits 1-9
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qchain{1}{CY}{}
+\end{document}

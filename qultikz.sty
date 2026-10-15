@@ -12,13 +12,13 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.10.1 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.11 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
 \RequirePackage{graphicx}
 \RequirePackage{etoolbox}
-\usetikzlibrary{decorations.markings}
+\usetikzlibrary{decorations.markings,decorations.pathmorphing}
 
 % quantikz version guard: the hooks below were written against quantikz 1.0.1
 % (2023/05/24).  A different date is not an error (the hooks check for what they need and
@@ -48,6 +48,8 @@
 \newdimen\qec@head      \qec@head=5mm      % length of the transmit arrow's head
 \newdimen\qec@headov    \qec@headov=7pt    % how far the arrow head sticks out above/below
 \newdimen\qec@sitepad   \qec@sitepad=2pt   % horizontal room between a \qsite and its cells
+\newdimen\qec@chanw     \qec@chanw=18pt    % width of the \qchannel marker
+\def\qec@nodecolor{gray}                    % default colour of \qnode bands
 \def\qec@sitecolor{blue}                    % default colour of \qsite regions
 \def\qec@siteop{0.12}                       % fill opacity of \qsite regions
 \def\qec@stubbg{none}                       % fill behind stub labels (none: transparent)
@@ -62,6 +64,7 @@
 \newcommand\qecroundslabel{rounds:}
 \newcommand\qectransmitlabel{to}           % \qtransmit reads "to <destination>"
 \newcommand\qecsitefont{\small\bfseries}
+\newcommand\qeccountformat[1]{{\times}#1}  % count on a level marker, math mode
 
 \pgfkeys{/qec/.is family, /qec,
   fan width/.code        = {\global\qec@fanw=\dimexpr#1\relax},
@@ -86,6 +89,9 @@
   site padding/.code     = {\global\qec@sitepad=\dimexpr#1\relax},
   site font/.code        = {\gdef\qecsitefont{#1}},
   stub background/.code  = {\xdef\qec@stubbg{#1}},
+  node color/.code       = {\xdef\qec@nodecolor{#1}},
+  channel width/.code    = {\global\qec@chanw=\dimexpr#1\relax},
+  count format/.code     = {\gdef\qeccountformat##1{#1}},
 }
 \newcommand\qecset[1]{\pgfkeys{/qec,#1}}
 
@@ -461,7 +467,7 @@
   \let\qec@orig@resetwiretypes\resetwiretypes
   \def\resetwiretypes{\qec@orig@resetwiretypes
     \foreach\qec@i in {1,...,\the\pgfmatrixcurrentrow}{\csgundef{qec@dead@\qec@i}%
-      \qec@droppending{\qec@i}\csgundef{qec@lvl@\qec@i}}}
+      \qec@droppending{\qec@i}\csgundef{qec@lvl@\qec@i}}\qec@resetsyn}
 \else
   \PackageWarning{qultikz}{could not hook \string\resetwiretypes: stopped rows may leak}
 \fi
@@ -563,11 +569,43 @@
   qec flip/.code      = {\let\qec@scanflip\@empty},  % \qdistill needs to know in the cell
   qec site color/.code = {\def\qec@sitecol{#1}},   % \qsite only
   qec site label/.code = {\def\qec@sitelab{#1}},   % \qsite only: above (default) or below
+  qec node label/.code = {\def\qec@nodelab{#1}},   % \qnode only: left (default) or inside
+  qec count/.code     = {\def\qec@count{#1}},       % \lvl only
+  qec to/.code        = {\def\qec@synto{#1}},       % \qencode, \qsynd: route the syndromes
 }
 \def\qec@scanopts#1{\let\qec@lvlout\relax\let\qec@portsout\relax\let\qec@scanflip\relax
-  \let\qec@sitecol\relax\def\qec@sitelab{above}\pgfqkeys{/qec/scan}{#1}}
+  \let\qec@sitecol\relax\def\qec@sitelab{above}\def\qec@nodelab{left}\let\qec@count\relax
+  \let\qec@synto\relax\pgfqkeys{/qec/scan}{#1}}
 \tikzset{qec level out/.code={}, qec ports out/.code={}, qec site color/.code={},
-  qec site label/.code={}}
+  qec site label/.code={}, qec node label/.code={}, qec count/.code={},
+  qec to/.code={\def\qec@outlabel{}}}  % a routed syndrome replaces the stub
+
+%% Routed syndromes: [qec to=k] on \qencode or \qsynd draws its classical output as a
+%% classical wire to the cell k rows away in the same column (k > 0 below, k < 0 above),
+%% instead of a stub.  A \qdecode in that cell (below, so its cell comes later) then drops its
+%% own stub; the flag is forgotten at the end of the diagram.
+\let\qec@synlist\@empty
+\def\qec@route#1{%
+  \ifx\qec@synto\relax\else
+    \edef\qec@k{\qec@synto}%
+    \expandafter\qec@ifint\expandafter{\qec@k}%
+      {\ifnum\qec@k=\z@\qec@badto{#1}\else\qec@route@{#1}\fi}{\qec@badto{#1}}%
+  \fi}
+\def\qec@route@#1{%
+  \ifnum\qec@k>\z@
+    \wire[d][\qec@k]{c}\qec@needrow{#1}{\qec@k}%
+    \edef\qec@tmp{qec@synin@\the\numexpr\pgfmatrixcurrentrow+\qec@k\relax-\the\pgfmatrixcurrentcolumn}%
+    \csxdef{\qec@tmp}{}\xappto\qec@synlist{\noexpand\do{\qec@tmp}}%
+  \else
+    \edef\qec@up{\number\numexpr-\qec@k\relax}%
+    \ifnum\numexpr\pgfmatrixcurrentrow+\qec@k<\@ne
+      \PackageError{qultikz}{\string#1 in cell \qec@cell: qec to=\qec@k\space reaches row
+        \the\numexpr\pgfmatrixcurrentrow+\qec@k\relax, above the first row}{\qec@help}%
+    \else\wire[u][\qec@up]{c}\fi
+  \fi}
+\def\qec@badto#1{\PackageError{qultikz}{\string#1 in cell \qec@cell: qec to must be a nonzero
+  integer (rows to the decoder), got `\detokenize\expandafter{\qec@synto}'}{\qec@help}}
+\def\qec@resetsyn{\def\do##1{\csgundef{##1}}\qec@synlist\global\let\qec@synlist\@empty}
 
 %% ------------------------------------------------------------------
 %% User macros.  All gadget macros are expandable and must start a quantikz cell,
@@ -580,7 +618,9 @@
 \NewExpandableDocumentCommand\lvl{O{}m}{|[qec level ink for={#2},qec level cell=\qec@lvlkind{#2},#1]|%
   \edef\qec@tmp{\noexpand\setwiretype{\qec@lvlkind{#2}}}\qec@tmp
   \qec@setrowlevel{\the\pgfmatrixcurrentrow}{#2}%
-  \hskip\qec@lvlpad{\scriptstyle\qeclevelformat{#2}}\hskip\qec@lvlpad}
+  \qec@scanopts{#1}% [qec count=N]: how many blocks the wire carries here
+  \hskip\qec@lvlpad{\scriptstyle\qeclevelformat{#2}%
+    \ifx\qec@count\relax\else\,\qeccountformat{\qec@count}\fi}\hskip\qec@lvlpad}
 
 % fan/funnel width grows with the number of wires so multi-wire glyphs keep their proportions
 \def\qec@scaled#1#2{\the\dimexpr#2*\numexpr#1+1\relax/2\relax}
@@ -603,19 +643,22 @@
                          \unexpanded{#1}, qec finish}]%
     {{\hskip\qec@scaled{\qec@w{#2}}{\qec@funw}\qec@vbody{\qec@w{#2}}{\offinterlineskip
        \qec@namebox{#3}\qec@fieldline{\qecroundslabel}{#4}}\hskip\qec@scaled{\qec@w{#2}}{\qec@fanw}}}%
-  \qec@tail\qencode{#2}{#1}}
+  \qec@tail\qencode{#2}{#1}\qec@route\qencode}
 
 % \qsynd[opts]{wires}{Pauli string}{type}   syndrome extraction, classical syndrome out
 \NewExpandableDocumentCommand\qsynd{O{}mmm}{%
   \gate[wires=\qec@w{#2}, style={qec trap, qec out=syndrome, qec note sw={\unexpanded{#4}},
                          \unexpanded{#1}, qec finish}]%
     {{\qec@notepad{#4}#3\qec@notepad{#4}}}%
-  \qec@tail\qsynd{#2}{#1}}
+  \qec@tail\qsynd{#2}{#1}\qec@route\qsynd}
 
 % \qdecode[opts]{wires}{type / name}{r}   decoder: consumes the syndrome set of r rounds,
-%                                         the wire keeps its level
+%                                         the wire keeps its level.  If an encoder above
+%   routed its syndromes here (qec to=k), the decoder has no stub of its own.
+\def\qec@decout{\ifcsname qec@synin@\the\pgfmatrixcurrentrow-\the\pgfmatrixcurrentcolumn\endcsname
+  qec out={}\else qec out={syndrome set}\fi}
 \NewExpandableDocumentCommand\qdecode{O{}mmm}{%
-  \gate[wires=\qec@w{#2}, style={qec trap, qec double top, qec out={syndrome set},
+  \gate[wires=\qec@w{#2}, style={qec trap, qec double top, \qec@decout,
                          qec note se={\ifblank{#4}{}{$r{=}#4$}}, \unexpanded{#1}, qec finish}]%
     {{\ifblank{#4}{\text{#3}}{\qec@notepad{$r{=}#4$}\text{#3}\qec@notepad{$r{=}#4$}}}}%
   \qec@tail\qdecode{#2}{#1}}
@@ -792,5 +835,279 @@
     label style={qec site name={\qec@sitecol}, qec site name \qec@sitelab}]}%
   \qec@tmp{#4}%
   \qec@needrow\qsite{\qec@w{#2}-1}}
+
+%% ------------------------------------------------------------------
+%% Repeater chains: swap at a repeater, channel marker, node bands
+%% ------------------------------------------------------------------
+
+% \qrswap[opts]{name}{L}{R}   entanglement swap at a repeater: the swap box on the repeater's
+%   two registers only (L faces the left link, R the right one; empty label = no circle).
+%   Both rows stop.  Unlike \qswap it does not need the far ends on adjacent rows, so it
+%   works at every level of a swap tree (the R2 swap of CCC has A and B far away).
+\NewExpandableDocumentCommand\qrswap{O{}mmm}{%
+  \gate[wires=2, style={qec block, qec port pad, qec out={logical syndromes}, \unexpanded{#1}, qec finish}]%
+    {{\hskip\qec@portroom\qec@vbody{2}{\hbox{\rotatebox{90}{\qecnamefont #2}}}\hskip\qec@portroom}}%
+  \qec@portat{0}{#3}\qec@portat{1}{#4}%
+  \qec@stoprow{0}\qec@stoprow{1}\qec@needrow\qrswap{1}}
+
+% \qchannel[opts]{label}   the noisy channel a Bell pair's half crosses: a wavy stretch of the
+%   wire in its own cell (like \lvl), with an optional label above it, in math mode like every
+%   gadget argument: \qchannel{f_{\mathrm{in}}}.  (No $: the label node is typeset in math
+%   mode already, like every node of the cell.)
+%   The wavy part follows the row's wire type (thin, or thick on a logical row) and its
+%   level colour.
+\tikzset{
+  qec channel line/.style = {},
+  qec channel ink/.style  = {},
+  qec channel label/.style = {font=\scriptsize, inner sep=1pt, label distance=1pt},
+  qec channel cell/.code = {%
+    \qec@applypending
+    \tikzset{qec channel line/.style={}}%
+    \ifcsname wire@type@\the\pgfmatrixcurrentrow\endcsname
+      \edef\qec@t{\csname wire@type@\the\pgfmatrixcurrentrow\endcsname}%
+      \ifdefstring{\qec@t}{l}{\tikzset{qec channel line/.style={qec logical line}}}{}%
+    \fi
+    \edef\qec@tmp{\noexpand\tikzset{qec channel ink/.style={\qec@ink}}}\qec@tmp
+    % (tikz-cd typesets the cell's nodes, this label too, in math mode: \ensuremath, not $)
+    \ifblank{#1}{}{\tikzset{label={[qec channel label]above:{\ensuremath{#1}}}}}%
+    \pgfkeysalso{inner sep=0pt, minimum height=8pt, minimum width=\qec@chanw, path picture={
+      \draw[internal, qec channel line, qec channel ink, -, line cap=butt]
+        (path picture bounding box.west) -- ++(0.2\qec@chanw,0)
+        decorate[decoration={snake, amplitude=1.6pt, segment length=4pt}]{-- ++(0.6\qec@chanw,0)}
+        -- (path picture bounding box.east);}}},
+}
+\NewExpandableDocumentCommand\qchannel{O{}m}{|[qec channel cell={#2}, #1]|\hskip\qec@chanw}
+
+% \qnode[opts]{rows}{name}   a translucent band behind <rows> rows, from its cell to the last
+%   column, naming the network node those rows belong to (A; R1's two registers; B).  Bands
+%   end halfway to the neighbouring rows, so a chain's bands tile it without overlapping.
+%   The name sits left of the band ([qec node label=inside]: in its top left corner).
+%   [qec site color=red] picks the colour (default: \qecset{node color}).  Drawn at the end of
+%   the diagram, under the wires; like \qsite it can share a cell, after the gadget.
+\tikzset{
+  qec node band/.style = {draw=#1!45, fill=#1, fill opacity=\qec@siteop, thin, rounded corners=3pt},
+  qec node name/.style = {text=#1!65!black, font=\qecsitefont, inner sep=1pt},
+}
+\NewDocumentCommand\qnode{O{}mm}{%
+  \qec@scanopts{#1}%
+  \ifx\qec@sitecol\relax\let\qec@sitecol\qec@nodecolor\fi
+  \qec@ifnum{#2}{\ifnum#2>\z@\else\qec@badpos\qnode{rows}{#2}\fi}{\qec@badpos\qnode{rows}{#2}}%
+  \edef\qec@tmp{\noexpand\qec@nodeband{\the\pgfmatrixcurrentrow}{\the\pgfmatrixcurrentcolumn}%
+    {\qec@w{#2}}{\qec@sitecol}{\unexpanded{#3}}{\qec@nodelab}{\unexpanded{#1}}}%
+  \ifdefined\tikzcd@atendsavedpaths
+    \expandafter\gappto\expandafter\tikzcd@atendsavedpaths\expandafter{\qec@tmp}\fi
+  \qec@needrow\qnode{\qec@w{#2}-1}}
+% y of the centre of cell (#1, \qec@c) -> \qec@y
+\def\qec@celly#1{\pgfpointanchor{\tikzcdmatrixname-#1-\qec@c}{center}\edef\qec@y{\the\pgf@y}}
+\def\qec@nodeband#1#2#3#4#5#6#7{% row, column, rows, colour, name, label position, opts
+  \begingroup
+  \edef\qec@c{#2}\edef\qec@ra{#1}\edef\qec@rb{\the\numexpr#1+#3-1\relax}%
+  \qec@celly{\qec@ra}\let\qec@ya\qec@y
+  \qec@celly{\qec@rb}\let\qec@yb\qec@y
+  % half the distance to a neighbouring row (for a band at the edge of the diagram, the
+  % nearest row spacing it has, else 0.4cm)
+  \edef\qec@n{\the\numexpr\qec@rb+1\relax}%
+  \ifnodedefined{\tikzcdmatrixname-\qec@n-\qec@c}%
+    {\qec@celly{\qec@n}\edef\qec@hb{\the\dimexpr(\qec@yb-\qec@y)/2\relax}}{\let\qec@hb\relax}%
+  \edef\qec@n{\the\numexpr\qec@ra-1\relax}%
+  \ifnodedefined{\tikzcdmatrixname-\qec@n-\qec@c}%
+    {\qec@celly{\qec@n}\edef\qec@ht{\the\dimexpr(\qec@y-\qec@ya)/2\relax}}{\let\qec@ht\relax}%
+  \ifx\qec@ht\relax\ifx\qec@hb\relax
+    \ifnum\qec@rb>\qec@ra\relax\edef\qec@ht{\the\dimexpr(\qec@ya-\qec@yb)/(2*(#3-1))\relax}%
+    \else\def\qec@ht{0.4cm}\fi\else\let\qec@ht\qec@hb\fi\fi
+  \ifx\qec@hb\relax\let\qec@hb\qec@ht\fi
+  \edef\qec@top{\the\dimexpr\qec@ya+\qec@ht-1.5pt\relax}%
+  \edef\qec@bot{\the\dimexpr\qec@yb-\qec@hb+1.5pt\relax}%
+  \pgfpointanchor{\tikzcdmatrixname-col#2}{west}\edef\qec@xl{\the\pgf@x}%
+  \pgfpointanchor{\tikzcdmatrixname-col\the\pgfmatrixcurrentcolumn}{east}\edef\qec@xr{\the\pgf@x}%
+  \begin{pgfonlayer}{background}
+    \path[qec node band={#4}, #7] (\qec@xl,\qec@bot) rectangle (\qec@xr,\qec@top);
+  \end{pgfonlayer}
+  \ifblank{#5}{}{%
+    \ifdefstring{#6}{inside}%
+      {\edef\qec@lx{\the\dimexpr\qec@xl+2pt\relax}\edef\qec@ly{\the\dimexpr\qec@top-1pt\relax}%
+       \node[qec node name={#4}, anchor=north west] at (\qec@lx,\qec@ly) {#5};}%
+      {\edef\qec@lx{\the\dimexpr\qec@xl-3pt\relax}\edef\qec@ly{\the\dimexpr(\qec@top+\qec@bot)/2\relax}%
+       \node[qec node name={#4}, anchor=east] at (\qec@lx,\qec@ly) {#5};}}%
+  \endgroup}
+
+%% ------------------------------------------------------------------
+%% Protocol composition diagram (the TQE paper's Figs. 5, 6, 16): not a circuit but a
+%% picture of where each round of distillation acts on a repeater chain.
+%%
+%% \qchain[opts]{n_R}{placement}{codes}
+%%   n_R        number of repeaters, with n_R + 1 a power of two (0, 1, 3, 7, ...), as in the
+%%              package's swap tree
+%%   placement  the package's placement string, one character per level of the swap tree
+%%              (level 1 = the links): C = one code, X = none, a digit = that many codes
+%%   codes      optional comma list of the codes in order (913,913,913), shown with
+%%              [labels=codes]; by default the rounds are labelled C_1, C_2, ...  A code
+%%              containing a comma needs braces: {[[9,1,3]]}
+%% The links are solid lines between the node boxes, with their codes underneath (a digit
+%% stacks them); every higher level is a dotted bracket over the span it joins, labelled with
+%% its codes, or left blank for X (a swap with no distillation).
+%% Options: labels=symbolic|codes, nodes={A,R_1,...,B} (math), link length=<dim>.
+%% Styles: qec chain node, qec chain link, qec chain bracket, qec chain label.
+%% ------------------------------------------------------------------
+\tikzset{
+  qec chain node/.style    = {draw, thick, fill=white, minimum size=0.6cm, inner sep=2pt},
+  qec chain link/.style    = {thick},
+  qec chain bracket/.style = {densely dotted, thick},
+  qec chain label/.style   = {inner sep=1pt},
+}
+% drawing helpers (lengths in cm), called from the expl3 code below
+\def\qec@chain@link#1#2{\draw[qec chain link] (#1cm,0) -- (#2cm,0);}
+\def\qec@chain@node#1#2{\node[qec chain node] at (#1cm,0) {$#2$};}
+\def\qec@chain@label#1#2#3{\node[qec chain label, anchor=north] at (#1cm,#2cm) {\qec@chain@text{#3}};}
+% (both verticals run down from their node, so where two brackets share a node their dots
+% coincide instead of interleaving into a solid line)
+\def\qec@chain@bracket#1#2#3{\draw[qec chain bracket] (#1cm,-0.3cm) -- (#1cm,#3cm)
+  (#2cm,-0.3cm) -- (#2cm,#3cm) (#1cm,#3cm) -- (#2cm,#3cm);}
+\ExplSyntaxOn
+\seq_new:N \l__qec_chain_counts_seq
+\clist_new:N \l__qec_chain_codes_clist
+\clist_new:N \l__qec_chain_nodes_clist
+\tl_new:N \l__qec_chain_labels_tl
+\dim_new:N \l__qec_chain_link_dim
+\int_new:N \l__qec_chain_levels_int
+\int_new:N \l__qec_chain_idx_int
+\int_new:N \l__qec_chain_count_int
+\fp_new:N \l__qec_chain_cur_fp
+\fp_new:N \l__qec_chain_y_fp
+\fp_new:N \l__qec_chain_L_fp
+\bool_new:N \l__qec_chain_ok_bool
+\keys_define:nn { qultikz / chain }
+  {
+    labels      .tl_set:N    = \l__qec_chain_labels_tl ,
+    labels      .initial:n   = symbolic ,
+    nodes       .clist_set:N = \l__qec_chain_nodes_clist ,
+    link~length .dim_set:N   = \l__qec_chain_link_dim ,
+    link~length .initial:n   = 1.6cm ,
+  }
+\cs_new:Npn \__qec_chain_err:n #1
+  {
+    \bool_set_false:N \l__qec_chain_ok_bool
+    \PackageError { qultikz } { \token_to_str:N \qchain :~ #1 } { \qec@help }
+  }
+% the label of round #1: C_#1, or the #1-th code with labels=codes
+\cs_new_protected:Npn \qec@chain@text #1
+  {
+    \bool_lazy_and:nnTF
+      { \str_if_eq_p:Vn \l__qec_chain_labels_tl { codes } }
+      { \int_compare_p:nNn { #1 } < { \clist_count:N \l__qec_chain_codes_clist + 1 } }
+      { \clist_item:Nn \l__qec_chain_codes_clist { #1 } }
+      { $ C \sb { #1 } $ }
+  }
+\NewDocumentCommand \qchain { O{} m m m }
+  {
+    \group_begin:
+    \keys_set:nn { qultikz / chain } { #1 }
+    \__qec_chain:nnn { #2 } { #3 } { #4 }
+    \group_end:
+  }
+\cs_new_protected:Npn \__qec_chain:nnn #1#2#3
+  {
+    \bool_set_true:N \l__qec_chain_ok_bool
+    \qec@ifnum { #1 } { } { \__qec_chain_err:n { n_R~must~be~a~non-negative~integer,~got~`\tl_to_str:n{#1}' } }
+    \bool_if:NT \l__qec_chain_ok_bool
+      {
+        % levels of the swap tree: n_R + 1 = 2^(levels - 1)
+        \int_set:Nn \l_tmpa_int { #1 + 1 }
+        \int_set:Nn \l__qec_chain_levels_int { 1 }
+        \int_while_do:nn { \l_tmpa_int > 1 }
+          {
+            \int_if_odd:nT { \l_tmpa_int }
+              { \__qec_chain_err:n { n_R~+~1~must~be~a~power~of~two~(n_R~=~0,~1,~3,~7,~...),~got~n_R~=~#1 }
+                \int_set:Nn \l_tmpa_int { 1 } }
+            \int_set:Nn \l_tmpa_int { \int_div_truncate:nn { \l_tmpa_int } { 2 } }
+            \int_incr:N \l__qec_chain_levels_int
+          }
+      }
+    \bool_if:NT \l__qec_chain_ok_bool
+      {
+        \str_set:Nn \l_tmpa_str { #2 }
+        \int_compare:nNnF { \str_count:N \l_tmpa_str } = { \l__qec_chain_levels_int }
+          { \__qec_chain_err:n { placement~`#2'~must~have~\int_use:N \l__qec_chain_levels_int \c_space_tl
+              characters~(one~per~level~of~the~swap~tree~for~n_R~=~#1) } }
+      }
+    \bool_if:NT \l__qec_chain_ok_bool
+      {
+        \seq_clear:N \l__qec_chain_counts_seq
+        \str_map_inline:Nn \l_tmpa_str
+          {
+            \str_case:nnF { ##1 }
+              {
+                { C } { \seq_put_right:Nn \l__qec_chain_counts_seq { 1 } }
+                { X } { \seq_put_right:Nn \l__qec_chain_counts_seq { 0 } }
+              }
+              {
+                \str_if_in:nnTF { 123456789 } { ##1 }
+                  { \seq_put_right:Nn \l__qec_chain_counts_seq { ##1 } }
+                  { \__qec_chain_err:n { placement~`#2'~may~contain~only~C,~X~and~digits~1-9 } }
+              }
+          }
+      }
+    \bool_if:NT \l__qec_chain_ok_bool
+      {
+        \clist_set:Nn \l__qec_chain_codes_clist { #3 }
+        \clist_if_empty:NT \l__qec_chain_nodes_clist
+          {
+            \clist_put_right:Nn \l__qec_chain_nodes_clist { A }
+            \int_step_inline:nn { #1 } { \clist_put_right:Nn \l__qec_chain_nodes_clist { R \sb { ##1 } } }
+            \clist_put_right:Nn \l__qec_chain_nodes_clist { B }
+          }
+        \int_compare:nNnF { \clist_count:N \l__qec_chain_nodes_clist } = { #1 + 2 }
+          { \__qec_chain_err:n { nodes~must~list~n_R~+~2~=~\int_eval:n { #1 + 2 }~names } }
+      }
+    \bool_if:NT \l__qec_chain_ok_bool { \__qec_chain_draw:n { #1 } }
+  }
+\cs_new_protected:Npn \__qec_chain_draw:n #1
+  {
+    \fp_set:Nn \l__qec_chain_L_fp { \dim_to_decimal_in_unit:nn { \l__qec_chain_link_dim } { 1cm } }
+    \begin{tikzpicture}
+      % links, then the node boxes on top of them
+      \int_step_inline:nnn { 0 } { #1 }
+        { \use:e { \exp_not:N \qec@chain@link { \fp_eval:n { ##1 * \l__qec_chain_L_fp } }
+                                              { \fp_eval:n { (##1 + 1) * \l__qec_chain_L_fp } } } }
+      \int_step_inline:nnn { 0 } { #1 + 1 }
+        { \use:e { \exp_not:N \qec@chain@node { \fp_eval:n { ##1 * \l__qec_chain_L_fp } }
+                     { \exp_not:e { \clist_item:Nn \l__qec_chain_nodes_clist { ##1 + 1 } } } } }
+      % level 1: the codes under every link, below the node boxes (so a long code never
+      % runs into them)
+      \int_set:Nn \l__qec_chain_idx_int { 1 }
+      \int_set:Nn \l__qec_chain_count_int { \seq_item:Nn \l__qec_chain_counts_seq { 1 } }
+      \int_step_inline:nnn { 0 } { #1 }
+        {
+          \int_step_inline:nnn { 0 } { \l__qec_chain_count_int - 1 }
+            { \use:e { \exp_not:N \qec@chain@label { \fp_eval:n { (##1 + 0.5) * \l__qec_chain_L_fp } }
+                         { \fp_eval:n { -0.34 - ####1 * 0.45 } }
+                         { \int_eval:n { \l__qec_chain_idx_int + ####1 } } } }
+        }
+      \int_add:Nn \l__qec_chain_idx_int { \l__qec_chain_count_int }
+      \fp_set:Nn \l__qec_chain_cur_fp { -0.34 - \l__qec_chain_count_int * 0.45 - 0.1 }
+      % levels 2 .. L: one bracket per span of 2^(level - 1) links
+      \int_step_inline:nnn { 2 } { \l__qec_chain_levels_int }
+        {
+          \int_set:Nn \l__qec_chain_count_int { \seq_item:Nn \l__qec_chain_counts_seq { ##1 } }
+          \fp_set:Nn \l__qec_chain_y_fp
+            { \l__qec_chain_cur_fp - \l__qec_chain_count_int * 0.45 - ( \l__qec_chain_count_int > 0 ? 0.08 : 0.15 ) }
+          \int_step_inline:nnnn { 0 } { \fp_eval:n { 2 ^ (##1 - 1) } } { #1 }
+            {
+              \use:e { \exp_not:N \qec@chain@bracket
+                         { \fp_eval:n { ####1 * \l__qec_chain_L_fp } }
+                         { \fp_eval:n { (####1 + 2 ** (##1 - 1)) * \l__qec_chain_L_fp } }
+                         { \fp_eval:n { \l__qec_chain_y_fp } } }
+              \int_step_inline:nnn { 0 } { \l__qec_chain_count_int - 1 }
+                { \use:e { \exp_not:N \qec@chain@label
+                             { \fp_eval:n { (####1 + 2 ** (##1 - 1) / 2) * \l__qec_chain_L_fp } }
+                             { \fp_eval:n { \l__qec_chain_cur_fp - ########1 * 0.45 } }
+                             { \int_eval:n { \l__qec_chain_idx_int + ########1 } } } }
+            }
+          \int_add:Nn \l__qec_chain_idx_int { \l__qec_chain_count_int }
+          \fp_set:Nn \l__qec_chain_cur_fp { \l__qec_chain_y_fp - 0.15 }
+        }
+    \end{tikzpicture}
+  }
+\ExplSyntaxOff
 
 \endinput

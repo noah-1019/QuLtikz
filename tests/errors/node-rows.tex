@@ -1,0 +1,10 @@
+% Expected-failure test: a \qnode with zero rows.
+% expect: Package qultikz Error: \qnode in cell 1-1: rows must be a positive integer, got `0'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  \qnode{0}{$A$} & \gate{H} & 
+\end{quantikz}
+\end{document}

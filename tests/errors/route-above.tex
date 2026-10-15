@@ -1,0 +1,11 @@
+% Expected-failure test: qec to=-1 on the first row.
+% expect: Package qultikz Error: \qencode in cell 1-2: qec to=-1 reaches row 0, above the first row
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qencode[qec to=-1]{1}{913}{1} & \\
+  & & 
+\end{quantikz}
+\end{document}

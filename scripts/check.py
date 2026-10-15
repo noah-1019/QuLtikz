@@ -74,6 +74,8 @@ def segments(page, horizontal=True):
     for d in page.get_drawings():
         if d.get("color") is None:   # fill-only path, not a stroke
             continue
+        if d.get("fill_opacity") is not None and d["fill_opacity"] < 0.99:
+            continue                 # \\qsite / \\qnode regions: their outlines are not wires
         w = d.get("width") or 0
         for it in d["items"]:
             if it[0] != "l":
@@ -614,7 +616,191 @@ def test_level_colors(doc):
     (ok if not rest else fail)("level-colors: level colors={} switches colouring off")
 
 
-GEOMETRY_TESTS = {"measure": test_measure, "distill": test_distill, "convert": test_convert,
+def spans(page):
+    return [sp for b in page.get_text("dict")["blocks"] for l in b.get("lines", []) for sp in l["spans"]]
+
+
+def chain_parts(page):
+    """Node boxes, solid links, dotted horizontals and the C_i labels of a \\qchain picture."""
+    dr = page.get_drawings()
+    boxes = sorted((d["rect"] for d in dr if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") is not None),
+                   key=lambda r: r.x0)
+    links, dots = [], []
+    for d in dr:
+        if d.get("color") is None:
+            continue
+        dotted = d.get("dashes") not in (None, "[] 0")
+        for it in d["items"]:
+            if it[0] == "l" and abs(it[1].y - it[2].y) < 0.05 and abs(it[1].x - it[2].x) > 1:
+                (dots if dotted else links).append((it[1].y, min(it[1].x, it[2].x), max(it[1].x, it[2].x)))
+    sp = spans(page)
+    cs = [x for x in sp if x["text"].strip() == "C"]
+    subs = [x for x in sp if x["text"].strip().isdigit() and x["size"] < 9]
+    labels = []
+    for c in cs:
+        cb = pymupdf_rect(c["bbox"])
+        best = min(subs, key=lambda x: abs(x["bbox"][0] - cb.x1) + abs(x["bbox"][1] - cb.y0))
+        labels.append((int(best["text"]), (cb.x0 + best["bbox"][2]) / 2, (cb.y0 + cb.y1) / 2))
+    return boxes, links, dots, labels
+
+
+def test_chain(doc):
+    mids = lambda xs: [(a + b) / 2 for a, b in zip(xs, xs[1:])]
+    # page 1: CCC on 3R
+    boxes, links, dots, labels = chain_parts(doc[0])
+    xs = [(b.x0 + b.x1) / 2 for b in boxes]
+    ys = {round((b.y0 + b.y1) / 2, 1) for b in boxes}
+    (ok if len(boxes) == 5 and len(ys) == 1 else fail)(f"chain CCC: 5 node boxes in a row ({len(boxes)})")
+    (ok if len(links) == 4 else fail)(f"chain CCC: 4 solid links ({len(links)})")
+    levels = sorted({round(y, 1) for y, _, _ in dots})
+    per = [sorted((x0, x1) for y, x0, x1 in dots if round(y, 1) == lv) for lv in levels]
+    good = len(levels) == 2 and len(per[0]) == 2 and len(per[1]) == 1
+    if good:
+        good = (same(per[0][0][0], xs[0], 0.5) and same(per[0][0][1], xs[2], 0.5) and same(per[0][1][1], xs[4], 0.5)
+                and same(per[1][0][0], xs[0], 0.5) and same(per[1][0][1], xs[4], 0.5))
+    (ok if good else fail)("chain CCC: dotted brackets A-R2, R2-B (level 2) and A-B (level 3)")
+    bottom = max(b.y1 for b in boxes)
+    l1 = [l for l in labels if l[0] == 1]
+    l2 = sorted((l for l in labels if l[0] == 2), key=lambda l: l[1])
+    l3 = [l for l in labels if l[0] == 3]
+    good = (len(l1) == 4 and all(any(same(x, m, 2) for x, m in [(l[1], m)]) for l, m in zip(sorted(l1, key=lambda l: l[1]), mids(xs)))
+            and all(l[2] > bottom for l in l1))
+    (ok if good else fail)("chain CCC: C_1 under each link, below the boxes")
+    good = (len(l2) == 2 and same(l2[0][1], (xs[0] + xs[2]) / 2, 2) and same(l2[1][1], (xs[2] + xs[4]) / 2, 2)
+            and len(l3) == 1 and same(l3[0][1], (xs[0] + xs[4]) / 2, 2)
+            and max(l[2] for l in l1) < min(l[2] for l in l2) < levels[0] < l3[0][2] < levels[1])
+    (ok if good else fail)("chain CCC: C_2 centred on the level-2 spans, C_3 on A-B, each level lower")
+    # page 2: 3XX on 3R
+    boxes, links, dots, labels = chain_parts(doc[1])
+    xs = [(b.x0 + b.x1) / 2 for b in boxes]
+    stacks = []
+    for m in mids(xs):
+        col = sorted((l for l in labels if same(l[1], m, 2)), key=lambda l: l[2])
+        stacks.append([l[0] for l in col])
+    (ok if stacks == [[1, 2, 3]] * 4 and len(labels) == 12 else fail)(f"chain 3XX: C_1, C_2, C_3 stacked under every link {stacks}")
+    levels = sorted({round(y, 1) for y, _, _ in dots})
+    counts = [sum(1 for y, _, _ in dots if round(y, 1) == lv) for lv in levels]
+    (ok if counts == [2, 1] else fail)(f"chain 3XX: unlabelled brackets for the two X levels {counts}")
+    # page 3: 1R, 2C, labels = codes
+    words = doc[2].get_text("words")
+    boxes, links, dots, _ = chain_parts(doc[2])
+    xs = [(b.x0 + b.x1) / 2 for b in boxes]
+    w = lambda t: sorted((x for x in words if x[4] == t), key=lambda x: x[0])
+    a, b, c = w("913"), w("[[9,2,3]]"), w("933")
+    good = (len(a) == 2 and len(b) == 2 and len(c) == 1 and all(p[3] <= q[1] + 1 for p, q in zip(a, b))
+            and same((c[0][0] + c[0][2]) / 2, (xs[0] + xs[2]) / 2, 2) and c[0][1] > max(q[3] for q in b))
+    (ok if good else fail)("chain codes: 913 over [[9,2,3]] under both links, 933 on the A-B bracket")
+    # page 4: 0R with node names
+    words = [x[4] for x in doc[3].get_text("words")]
+    boxes, links, dots, _ = chain_parts(doc[3])
+    (ok if "Alice" in words and "Bob" in words and len(links) == 1 and not dots else fail)(
+        "chain 0R: node names Alice and Bob, one link, no bracket")
+
+
+def classical_verticals(page):
+    """Pairs of thin vertical lines about 1.7bp apart with the same span: classical wires."""
+    v = [s for s in segments(page, horizontal=False) if same(s[3], THIN)]
+    pairs = []
+    for i, a in enumerate(v):
+        for b in v[i + 1:]:
+            if 1.0 < abs(a[0] - b[0]) < 2.5 and same(a[1], b[1], 0.3) and same(a[2], b[2], 0.3):
+                pairs.append(((a[0] + b[0]) / 2, a[1], a[2]))
+    return pairs
+
+
+def test_repeater(doc):
+    page = doc[0]
+    h = segments(page)
+    words = page.get_text("words")
+    bands = sorted(sites(page), key=lambda d: d["rect"].y0)
+    # rows from the R=0 markers that start every row (see protocol_structure)
+    rows = sorted((x[1] + x[3]) / 2 for x in sorted((x for x in words if x[4] == "R=0"), key=lambda x: x[0])[:4])
+    if len(bands) != 3 or len(rows) != 4:
+        return fail(f"repeater: expected 3 node bands and 4 rows, found {len(bands)} and {len(rows)}")
+    br = [d["rect"] for d in bands]
+    good = all(a.y1 < b.y0 for a, b in zip(br, br[1:]))
+    good = good and br[0].y0 < rows[0] < br[0].y1 and br[1].y0 < rows[1] < rows[2] < br[1].y1 and br[2].y0 < rows[3] < br[2].y1
+    (ok if good else fail)("repeater: node bands A, R, B tile the rows without overlapping (R covers both registers)")
+    names = [next((x for x in words if x[4] == n and x[2] < r.x0 and r.y0 < (x[1] + x[3]) / 2 < r.y1), None)
+             for n, r in zip(("A", "R", "B"), br)]
+    (ok if all(names) else fail)("repeater: each node's name sits left of its band")
+    wires = [d["seqno"] for d in page.get_drawings() if d.get("fill") is None and d.get("color") is not None]
+    (ok if max(d["seqno"] for d in bands) < min(wires) else fail)("repeater: node bands are drawn under every wire")
+    snakes = [d["rect"] for d in page.get_drawings() if sum(1 for it in d["items"] if it[0] == "c") >= 4
+              and d.get("fill") is None and d["rect"].width > 3 * d["rect"].height]   # not the port circles
+    sy = []                                                       # (a decorated path can come as two)
+    for y in sorted((r.y0 + r.y1) / 2 for r in snakes):
+        if not sy or y - sy[-1] > 0.5:
+            sy.append(y)
+    sy = [round(y, 1) for y in sy]
+    (ok if len(sy) == 2 and same(sy[0], rows[1], 0.6) and same(sy[1], rows[2], 0.6) else fail)(
+        f"repeater: a channel marker on each receiving row (R[1], R[2]) and nowhere else {sy}")
+    cv = sorted(classical_verticals(page), key=lambda c: c[1])
+    good = len(cv) == 2 and cv[0][1] < rows[1] and rows[0] < cv[0][2] and cv[1][1] < rows[3] and rows[2] < cv[1][2]
+    good = good and cv[0][2] < rows[1] + 1 and cv[1][1] > rows[2] - 1
+    (ok if good else fail)(f"repeater: routed syndromes A -> R[1] and B -> R[2] (classical wires) {len(cv)}")
+    stubs = [s for s in segments(page, horizontal=False) if same(s[3], 2.49, 0.05)]
+    (ok if not stubs else fail)(f"repeater: no classical stub anywhere ({len(stubs)} found)")
+    cs = circles(page)
+    box = next((d["rect"] for d in page.get_drawings() if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") is not None
+                and sum(1 for c in cs if d["rect"].contains(c)) == 2), None)
+    if box is None:
+        return fail("repeater: no \\qrswap box with two ports found")
+    good = box.y0 < rows[1] < rows[2] < box.y1 and not (box.y0 < rows[0] < box.y1) and not (box.y0 < rows[3] < box.y1)
+    (ok if good else fail)("repeater: \\qrswap covers exactly R[1] and R[2]")
+    goes = [bool([s for s in on_row(h, y) if s[2] > box.x1 + 1]) for y in rows]
+    (ok if goes == [True, False, False, True] else fail)(f"repeater: R[1] and R[2] stop at the swap, A and B go on {goes}")
+    ws = [x[4] for x in words]
+    (ok if ws.count("\u00d781") == 4 and ws.count("\u00d79") == 6 else fail)(
+        f"repeater: counts read x81 (4) and x9 (6): {ws.count(chr(215) + '81')}, {ws.count(chr(215) + '9')}")
+
+
+def protocol_structure(page):
+    """Rows, encoders, decoders, swaps and routed syndrome spans of a chain circuit."""
+    h = segments(page)
+    words = page.get_text("words")
+    # every register row starts with an R=0 marker, centred on its wire (wire_rows would also
+    # pick up the decoders' edges, which line up column by column)
+    r0 = sorted((x for x in words if x[4] == "R=0"), key=lambda x: x[0])[:8]
+    rows = sorted((x[1] + x[3]) / 2 for x in r0)
+    enc = sorted(x[0] for x in words if x[4] == "rounds:")
+    dec = [x for x in words if x[4].startswith("r=")]
+    rot = [x for x in words if x[4] in ("transversal", "logical") and (x[3] - x[1]) > (x[2] - x[0])]
+    spans = []
+    for x, y0, y1 in classical_verticals(page):
+        spans.append(sum(1 for r in rows if y0 < r < y1) + 1)
+    return rows, enc, dec, rot, sorted(spans), words
+
+
+def check_protocol(name, doc, kind, ft):
+    rows, enc, dec, rot, spans, words = protocol_structure(doc[0])
+    if len(rows) != 8:
+        return fail(f"{name}: expected 8 register rows, found {len(rows)}")
+    n = 7 if kind == "ccc" else 12
+    (ok if len(enc) == n and len(dec) == n else fail)(f"{name}: {n} encoders and {n} decoders ({len(enc)}, {len(dec)})")
+    want = [1, 1, 1, 1, 3, 3, 7] if kind == "ccc" else [1] * 12
+    (ok if spans == want else fail)(f"{name}: each round's syndromes routed to its receiver, rows spanned {spans}")
+    swname = "transversal" if ft else "logical"
+    sw = sorted((x for x in rot if x[4] == swname), key=lambda x: x[0])
+    (ok if len(sw) == 3 else fail)(f"{name}: three {swname} swaps ({len(sw)})")
+    if len(sw) == 3:
+        yc = lambda x: (x[1] + x[3]) / 2
+        at = lambda x: min(range(1, 7, 2), key=lambda i: abs(yc(x) - (rows[i] + rows[i + 1]) / 2))
+        first, last = sw[:2], sw[2]
+        good = sorted(at(x) for x in first) == [1, 5] and at(last) == 3 and max(x[0] for x in first) < last[0]
+        if kind == "ccc":   # rounds 2 and 3 sit between the swap levels
+            good = good and sum(1 for e in enc if first[0][0] < e < last[0]) == 2 and sum(1 for e in enc if e > last[0]) == 1
+        else:               # swap after rounds: every encoder before the first swap
+            good = good and max(enc) < min(x[0] for x in first)
+        (ok if good else fail)(f"{name}: swaps at R1 and R3, then R2, in the protocol's order")
+    rr = {x[4] for x in dec}
+    tele = sum(1 for x in words if x[4] == "teleport")
+    want_r = {"r=3"} if ft else {"r=1"}
+    (ok if rr == want_r and tele == (2 if ft else 0) else fail)(
+        f"{name}: {'FT' if ft else 'bare'} version ({sorted(rr)}, {tele} teleport end decoders)")
+
+
+GEOMETRY_TESTS = {"chain": test_chain, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
                   "teleport": test_teleport, "network": test_network, "level-colors": test_level_colors, "expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
@@ -635,6 +821,14 @@ def check_geometry():
             continue
         fn(pymupdf.open(pdf))
     check_stub_labels("qultikz-demo", pymupdf.open(BUILD / "qultikz-demo.pdf"))
+    for kind in ("ccc", "3xx"):
+        for ft in (False, True):
+            name = f"{kind}_3r_913_{'ft' if ft else 'bare'}"
+            pdf = BUILD / "examples" / f"{name}.pdf"
+            if not pdf.exists():
+                fail(f"{pdf} missing (is examples/{name}.tex still there?)")
+                continue
+            check_protocol(name, pymupdf.open(pdf), kind, ft)
 
 
 if __name__ == "__main__":

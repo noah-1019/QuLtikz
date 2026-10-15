@@ -1,0 +1,11 @@
+% Expected-failure test: qec to=0 routes the syndromes nowhere.
+% expect: Package qultikz Error: \qencode in cell 1-2: qec to must be a nonzero integer (rows to the decoder), got `0'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qencode[qec to=0]{1}{913}{1} & \\
+  & \qdecode{1}{lookup}{1} &
+\end{quantikz}
+\end{document}

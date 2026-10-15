@@ -1,0 +1,7 @@
+% Expected-failure test: a chain whose n_R + 1 is not a power of two has no swap tree.
+% expect: Package qultikz Error: \qchain: n_R + 1 must be a power of two (n_R = 0, 1, 3, 7, ...), got n_R = 2
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qchain{2}{CC}{}
+\end{document}

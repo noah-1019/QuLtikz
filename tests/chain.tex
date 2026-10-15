@@ -1,0 +1,19 @@
+% Regression test: \qchain, the protocol composition diagram (one diagram per page).
+% scripts/check.py asserts:
+%   page 1 (3R, CCC): 5 node boxes in a row, 4 solid links; dotted brackets: 2 at level 2
+%     (A-R2, R2-B) and 1 at level 3 (A-B); labels C_1 under each link, C_2 centred on each
+%     level-2 span, C_3 centred on A-B, each level lower than the one before
+%   page 2 (3R, 3XX): C_1, C_2, C_3 stacked under every link (top to bottom); the X levels
+%     still get their brackets (2 + 1), with no label
+%   page 3 (1R, 2C, labels=codes): the codes 913 and [[9,2,3]] stacked under both links,
+%     933 on the A-B bracket
+%   page 4 (0R, nodes={Alice,Bob}): the node names; one link, no bracket
+\documentclass[border=6pt,multi=tikzpicture]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\qchain{3}{CCC}{}
+\qchain{3}{3XX}{}
+\qchain[labels=codes]{1}{2C}{913,{[[9,2,3]]},933}
+\qchain[nodes={\text{Alice},\text{Bob}}]{0}{C}{}
+\end{document}
