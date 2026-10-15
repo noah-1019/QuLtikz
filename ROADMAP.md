@@ -61,7 +61,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 
 ## P3: documentation and packaging
 
-12. `README.md` with a rendered image of the reference sheet (commit a PNG under `docs/`).
+12. ~~`README.md` with a rendered image~~ (done) of the reference sheet (commit a PNG under `docs/`).
 13. ~~A proper manual~~ (done) (`docs/qultikz-doc.tex`): every macro, every key with its default,
     the convention, and the pitfalls users hit (`row sep` too small for multi-wire labels,
     gadget macros must start a cell, quantikz inside tabular needs braces).

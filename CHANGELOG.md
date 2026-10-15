@@ -6,6 +6,7 @@
   logical wires and the `\lvl` markers take the colour of the level set by `\lvl` or
   `qec level out`. Symbolic levels work as keys (`R=red`). Classical wires and rows
   without a level stay black; `level colors={}` switches it off again.
+- README with rendered images of the reference sheet (`docs/*.png`, `make readme-png`).
 - Manual `docs/qultikz-doc.tex` (built by `make`): every macro and key with its default,
   the convention, error messages and common pitfalls.
 - Tooling: `make LATEX=lualatex check` and `make LATEX=xelatex check` pass (each engine
