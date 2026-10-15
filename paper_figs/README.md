@@ -10,6 +10,17 @@ make paper-figs        # rebuild every PDF here (build files go to build/paper_f
 
 Every source's header comment describes what it shows, and can serve as a caption draft.
 
+**`notation.pdf`** explains the notation itself, for introducing the framework in the paper:
+- the three rules;
+- every wire glyph and every gadget, with what its text fields mean;
+- node bands, sites and zoom-ins;
+- a worked example (one round of distillation on a link, read step by step);
+- the composition diagrams and placement strings;
+- a glossary of every symbol, following the draft's Table I.
+
+Its last section maps each glyph to its QuLtikz macro. That section is for the authors, not
+the paper.
+
 | Section | File | Shows |
 | --- | --- | --- |
 | II Introduction | `s2_gadgets.pdf` | The five gadgets (cat state, syndrome extraction, encoder, decoder, entanglement swap), and one protocol built from them: one round of 913 on each link of a one-repeater chain, then the swap. |

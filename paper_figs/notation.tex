@@ -1,0 +1,332 @@
+% Notation of the gadget-level protocol diagrams (QuLtikz), with examples: text and figures
+% meant to be adapted into the paper when the framework is introduced.  Built by
+% `make paper-figs` into notation.pdf.  The symbols follow the draft's Table I.
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb,array,booktabs,stmaryrd}
+\usepackage{qultikz}
+\setlength\parindent{0pt}
+\setlength\parskip{0.45\baselineskip}
+\renewcommand\arraystretch{1.25}
+\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
+\newcommand\cs[1]{{\ttfamily\char`\\#1}}
+\newcommand\code[1]{{\ttfamily #1}}
+\newcolumntype{G}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{T}[1]{>{\raggedright\arraybackslash}m{#1}}
+
+\begin{document}
+\begin{center}
+{\Large A gadget-level notation for entanglement-distillation protocols}
+\end{center}
+
+\section{Principles}
+
+We draw every protocol as a composition of \emph{gadgets}, each with its own glyph, placed on
+wires the way gates are placed in a quantum circuit. Time runs from left to right, and each
+horizontal line is a \emph{wire} carrying one code block. The notation rests on three rules:
+\begin{enumerate}
+\item \textbf{The kind of a gadget is its shape.} Every encoder has the same shape, whatever
+  code it encodes into; every decoder has a different shape from every encoder.
+\item \textbf{The implementation is the text on the shape:} the code, the decoder type, the
+  number $r$ of syndrome-extraction rounds, the verification used, and so on.
+\item \textbf{The encoding level is carried by the wire, not by the gadget.} A level marker
+  $/\!/\,R{=}r\,/\!/$ states the level of a wire; physical wires ($R=0$) are drawn thin and
+  logical wires ($R\geq1$) thick.
+\end{enumerate}
+A diagram can therefore be read at a glance for its structure (which gadgets, in which order,
+on which blocks) and in detail for its implementation (which codes and parameters).
+
+\section{Wires}
+
+\begin{center}
+\begin{tabular}{G{6.2cm} T{9.6cm}}
+\toprule
+Glyph & Meaning \\ \midrule
+\begin{quantikz}[mid] & & \end{quantikz} &
+  A physical wire: one qubit, or one block of physical qubits ($R=0$). \\
+\begin{quantikz}[mid] & \lvl{0} & \end{quantikz} &
+  Level marker: the wire is at encoding level $R=0$ (physical). \\
+\begin{quantikz}[mid] & \lvl{1} & \end{quantikz} &
+  A logical wire at level $R=1$: one code block, drawn thick. A level-$R$ wire stands for one
+  code block, which may carry $k\geq1$ logical qubits. \\
+\begin{quantikz}[mid] & \lvl[qec count=729]{0} & \end{quantikz} &
+  Multiplicity: the wire carries $N$ blocks of the same kind in parallel ($\times 729$ raw
+  Bell-pair halves on one link). \\
+\begin{quantikz}[mid] \setwiretype{c} & & \end{quantikz} &
+  A classical wire: measurement outcomes, syndromes or heralds. \\
+\begin{quantikz}[mid] & \qchannel{f_{\mathrm{in}}} & \end{quantikz} &
+  A noisy channel: the half of a Bell pair sent over a link, depolarized to fidelity
+  $f_{\mathrm{in}}$. \\
+\begin{quantikz}[mid, row sep={0.6cm,between origins}]
+  & \lvl{1} & \qrswap[qec out={}]{BSM}{}{} & \\ & \lvl{1} & & \end{quantikz} &
+  A wire that ends at a gadget: its qubits are consumed there (measured, or swapped away). \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Gadgets}
+
+Each gadget below is drawn with the text fields it carries. $R$ is the level of the wires it
+acts on; ``stub'' is its classical output, a short double line with a label.
+
+\begin{center}
+\small
+\begin{tabular}{G{4.6cm} T{2.4cm} T{8.8cm}}
+\toprule
+Glyph & Gadget & Text and wires \\ \midrule
+\multicolumn{3}{l}{\textit{Gadgets on the blocks of one node}} \\
+\begin{quantikz}[mid, row sep={0.9cm,between origins}]
+  \qsource{2}{Bell}{herald}{$\ket{\Phi^+}$} & \\ &
+\end{quantikz} &
+Source &
+  A box with an output fan: prepares a state, here a Bell pair on two wires at $R=0$. Text:
+  name, validation (\textit{val}), and the state produced (\textit{type}). \\
+\begin{quantikz}[mid]
+  \qsource{1}{cat}{verify (3)}{$\ket{\mathrm{GHZ}_m}$} &
+\end{quantikz} &
+Cat-state preparation &
+  The same shape: an $m$-qubit cat state $\ket{\mathrm{GHZ}_m}$ used as an ancilla.
+  \textit{val:} verify ($v$) means verified with $v$ verifier qubits; empty means unverified. \\
+\begin{quantikz}[mid]
+  & \qsynd{1}{XZZXI}{Shor} &
+\end{quantikz} &
+Syndrome extraction &
+  A trapezoid whose wide side faces its stub: measures the Pauli string written on it
+  ($XZZXI$). The corner note is the method: \textit{bare} (one ancilla) or \textit{Shor}
+  (through a cat state). Stub: the \emph{syndrome}. \\
+\begin{quantikz}[mid]
+  & \qencode{1}{913}{r} &
+\end{quantikz} &
+Encoder &
+  An input funnel, a box and an output fan: level-$(R{-}1)$ blocks in, one level-$R$ block out,
+  by $r$ rounds of extraction of every generator of the code named on it (913). Stub: the
+  \emph{syndrome set}, sent to the receiver. \\
+\begin{quantikz}[mid]
+  & \qdecode{1}{lookup}{r} &
+\end{quantikz} &
+Decoder &
+  A trapezoid with a doubled wide edge: consumes a syndrome set (the stub, here an input),
+  measures its own over $r$ rounds and corrects the block. Text: decoder type
+  (\textit{lookup}, \textit{logical}, \textit{teleport}) and $r$. The block keeps its level. \\
+\begin{quantikz}[mid]
+  & \qmeasure{1}{\bar X}{transv.} & &
+\end{quantikz} &
+Logical measurement &
+  A D shape: measures the logical operator written on it ($\bar X$); the corner note is the
+  method. The wire becomes classical. \\
+\begin{quantikz}[mid]
+  & \qconvert{1}{913}{923} &
+\end{quantikz} &
+Code conversion &
+  A parallelogram: switches the block from one code to another (913 $\to$ 923); the level is
+  unchanged. \\
+\begin{quantikz}[mid, row sep={0.8cm,between origins}]
+  & \qctrl{1} & \\ & \qlgate{P_i}{R} &
+\end{quantikz} &
+Logical gates &
+  A box labelled $P_i^{(R)}$ is a logical single-qubit gate at level $R$. A trapezoid joined to
+  it is the control side of a multi-qubit gate; its narrow side faces the target. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\small
+\begin{tabular}{G{4.6cm} T{2.4cm} T{8.8cm}}
+\toprule
+Glyph & Gadget & Text and wires \\ \midrule
+\multicolumn{3}{l}{\textit{Gadgets that act across network nodes}} \\
+\begin{quantikz}[mid]
+  & \qtransmit{1}{B} &
+\end{quantikz} &
+Transmission &
+  An arrow: the state is sent to another node, named after ``to''. \\
+\begin{quantikz}[mid, row sep={0.6cm,between origins}]
+  & \qswap{BSM}{A}{A_m}{B_m}{B} & \\ & & \\ & & \\ & &
+\end{quantikz} &
+Entanglement swap &
+  A tall box with circled ports on four wires: Alice $A$, Alice's memory $A_m$, Bob's memory
+  $B_m$ and Bob $B$. A Bell-state measurement (BSM) on $A_m$ and $B_m$ leaves $A$ and $B$
+  entangled; the memory wires end. Text: \textit{logical} BSM (not fault tolerant) or
+  \textit{transversal} BSM (fault tolerant). Stub: the \emph{logical syndromes} (BSM outcomes). \\
+\begin{quantikz}[mid, row sep={0.7cm,between origins}]
+  & \qrswap[qec out={}]{BSM}{}{} & \\ & &
+\end{quantikz} &
+Swap at a repeater &
+  The same gadget drawn on the repeater's two registers only, $R_i[1]$ and $R_i[2]$; used in
+  repeater chains, where the far ends are on distant wires. \\
+\begin{quantikz}[mid, row sep={0.6cm,between origins}]
+  & \qdistill{4}{2}{DEJMPS}{1} & \\ & & \\ & & \\ & &
+\end{quantikz} &
+Distillation &
+  Narrows from its inputs to its outputs: $n$ wires in, the top $m<n$ out, the others consumed
+  (here $4 \to 2$). Text: protocol and rounds. Stub: the \emph{herald} (success flag). \\
+\begin{quantikz}[mid, row sep={0.7cm,between origins}]
+  & \qtele{EC}{D}{A}{B} & \\ & & \\ & &
+\end{quantikz} &
+Teleportation-based EC &
+  A hexagon with circled ports: the data block $D$ is teleported through an encoded Bell pair
+  $(A, B)$, which corrects it; $D$ and $A$ are measured, the corrected data leaves on $B$.
+  Stub: the \emph{Bell outcomes}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Classical outputs point down by default and up when the gadget is flipped. When the receiver of
+a syndrome set is drawn in the same diagram, the stub is replaced by a classical wire running
+from the sender's encoder to the receiver's decoder, as in Fig.~\ref{fig:round}.
+
+
+
+\section{Nodes, sites and zoom-ins}
+
+\begin{center}
+\begin{tabular}{G{6.2cm} T{9.6cm}}
+\toprule
+Glyph & Meaning \\ \midrule
+\begin{quantikz}[mid, row sep={0.55cm,between origins}]
+  \qnode{2}{$R_1$} & & \\ & &
+\end{quantikz} &
+  A node band: the wires inside it are the registers of one network node. An end node ($A$,
+  $B$) has one register; a repeater $R_i$ has two, $R_i[1]$ facing the left link and $R_i[2]$
+  the right one. \\
+\begin{quantikz}[mid]
+  \qsite[qec site color=red]{1}{2}{Bob} & \gate{U} & &
+\end{quantikz} &
+  A site: a translucent region marking where (at which node) the operations inside it happen. \\
+\begin{quantikz}[mid, column sep=0.35cm, row sep={0.6cm,between origins}]
+  & \ctrl{1}\qexpand[2,steps=1]{gadget} & \\ & \targ{} &
+\end{quantikz} &
+  A zoom-in frame: the circuit inside is the implementation of the gadget named below it. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Example: one round of distillation on a link}
+
+\begin{figure}[h]
+\centering
+\begin{quantikz}[row sep={1.2cm,between origins}, column sep=0.4cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl[qec count=9]{0} & & &
+    \qencode[qec to=1]{1}{913}{r} & \lvl{1} & \\
+  \qnode{1}{$B$} & \lvl[qec count=9]{0} & \qchannel{f_{\mathrm{in}}} & \lvl{1} &
+    \qdecode{1}{lookup}{r} & \lvl{1} &
+\end{quantikz}
+\caption{One round of 913 on the link $A$--$B$.}
+\label{fig:round}
+\end{figure}
+
+Fig.~\ref{fig:round} reads from left to right:
+\begin{enumerate}
+\item A source prepares 9 Bell pairs between $A$ and $B$ (one wire per node, $\times 9$, $R=0$).
+\item $B$'s halves cross the channel and arrive with fidelity $f_{\mathrm{in}}$.
+\item $A$ encodes its 9 halves into one 913 block ($R=0 \to 1$) and sends the syndrome set to $B$
+  (the classical wire). At that moment $B$'s 9 halves form the partner level-1 block, so $B$'s
+  wire is marked $R=1$ before its decoder.
+\item $B$'s lookup decoder compares its own syndromes with $A$'s and corrects its block. $A$ and
+  $B$ now share one logical Bell pair at $R=1$.
+\end{enumerate}
+A protocol with more rounds repeats this on level-1 blocks ($\times 9$ level-1 pairs make one
+level-2 pair), and repeater chains add swaps between rounds.
+
+\section{Protocol composition}
+
+A whole protocol is summarized by a \emph{composition diagram} (Fig.~\ref{fig:composition}).
+\begin{itemize}
+\item \textbf{Nodes:} the boxes $A, R_1, \dots, R_{n_R}, B$ on a line.
+\item \textbf{Links:} the solid lines between neighbouring nodes. The codes written under a link
+  are the rounds applied on that link, in order from top to bottom.
+\item \textbf{Swap levels:} each dotted bracket is a level of the swap tree. It joins the span
+  created by the swaps at that level ($A$--$R_2$ and $R_2$--$B$ after the swaps at $R_1$ and
+  $R_3$, then $A$--$B$ after the swap at $R_2$). Codes written on a bracket are the rounds
+  applied on that span after its swap. A blank bracket is a swap with no distillation.
+\item \textbf{Labels:} $C_i$ is the code of round $i$; a figure may print the codes instead.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\begin{tabular}{r l @{\qquad} r l}
+\code{111} (CCC) & \qchain[link length=1.25cm]{3}{CCC}{} &
+\code{3XX} & \qchain[link length=1.25cm]{3}{3XX}{} \\ \noalign{\vspace{10pt}}
+\code{X1X} & \qchain[link length=1.25cm]{3}{X1X}{} &
+\code{2X}, codes & \qchain[labels=codes, link length=1.25cm]{1}{2X}{913,923}
+\end{tabular}
+\caption{Composition diagrams on three repeaters, and one on one repeater with the codes
+printed.}
+\label{fig:composition}
+\end{figure}
+
+\textbf{Placement string.} The same composition is written as a string with one character per
+level of the swap tree, from the links up. \code{C} (or \code{1}) applies one code at that
+level, \code{X} applies none, and a digit $d$ applies $d$ codes, one after another. A chain with
+$n_R$ repeaters, $n_R+1$ a power of two, has $L = \log_2(n_R+1)+1$ levels; level $\ell$ spans
+$2^{\ell-1}$ links. On 3R:
+\begin{itemize}
+\item \code{3XX}: three rounds on every link, then only swaps.
+\item \code{111} (the TQE paper's CCC): one round on the links, one on $A$--$R_2$ and
+  $R_2$--$B$, one on $A$--$B$.
+\item \code{X1X}: swap first, then one round on $A$--$R_2$ and $R_2$--$B$, then swap.
+\end{itemize}
+The codes are listed separately, round by round, as $a \to b \to c$ ($913 \to 923 \to 933$).
+
+\section{Symbols}
+
+\begin{center}
+\small
+\begin{tabular}{T{3.6cm} T{12.2cm}}
+\toprule
+Symbol & Meaning \\ \midrule
+\multicolumn{2}{l}{\textit{Levels, codes and rounds}} \\
+$R$ & Encoding level of a wire: the number of distillation rounds it has been through; $R=0$ is physical. \\
+$\llbracket n,k,d\rrbracket$; 513, 913, 923, 933 & Stabilizer code with $n$ physical qubits, $k$ logical qubits, distance $d$; shorthand for $\llbracket 5,1,3\rrbracket$, $\llbracket 9,1,3\rrbracket$, $\llbracket 9,2,3\rrbracket$, $\llbracket 9,3,3\rrbracket$. \\
+$C_i$; $a \to b \to c$ & Code used in distillation round $i$; a protocol with codes $a$, $b$, $c$ in rounds 1, 2, 3. \\
+$r$ & Number of syndrome-extraction rounds inside one encoder or decoder (not distillation rounds). \\
+\textit{val:}, \textit{type:}, \textit{rounds:}, $r{=}$ & Text fields of a gadget: validation, type or state produced, and number of extraction rounds. \\
+$/\!/\,R{=}r\,/\!/$, $\times N$ & Level marker: the wire is at level $r$; it carries $N$ blocks. \\
+\multicolumn{2}{l}{\textit{Network}} \\
+$A$, $B$; $R_i$; $n_R$ & End nodes (Alice and Bob); the $i$-th repeater; the number of repeaters. \\
+0R, 1R, 3R & Chains $A$--$B$, $A$--$R$--$B$ and $A$--$R_1$--$R_2$--$R_3$--$B$. \\
+$R_i[1]$, $R_i[2]$ & The registers of repeater $R_i$ that face the left and the right link. \\
+$A_m$, $B_m$ & Alice's and Bob's memory blocks in an entanglement swap; measured by the swap. \\
+$f_{\mathrm{in}}$ & Fidelity of one raw Bell pair after one link's depolarizing channel. \\
+\code{C}, \code{X}, digit & Placement-string characters: one code, none, that many codes at a swap-tree level. \\
+$L$; $\ell$ & Number of levels of the swap tree, $L = \log_2(n_R+1)+1$; a level, which spans $2^{\ell-1}$ links ($\ell=1$: the links). \\
+$\ket{\Phi^+}$ & The Bell state $(\ket{00}+\ket{11})/\sqrt2$ that every link's source prepares. \\
+\multicolumn{2}{l}{\textit{Inside gadgets}} \\
+$m$; $\ket{\mathrm{GHZ}_m}$ & Number of qubits of a cat state; the $m$-qubit cat state $(\ket{0\cdots0}+\ket{1\cdots1})/\sqrt2$. \\
+$XZZXI$, $\bar X$, $\bar Z$ & A Pauli string measured by syndrome extraction; logical Pauli operators of a block. \\
+$s_i$; $s$, $s'$ & Syndrome of generator $i$; the sender's and the receiver's syndrome sets. The lookup table is applied to $s \oplus s'$. \\
+$P_{\mathrm{corr}}$ & The correction chosen by the lookup table, applied in the Pauli frame. \\
+$\bar m_X$, $\bar m_Z$ & Outcomes of the logical $\bar X\bar X$ and $\bar Z\bar Z$ measurements of a logical swap. \\
+$H^{\otimes n}$, $X^{\otimes n}$ & A gate or operator applied transversally to all $n$ qubits of a block. \\
+$P_i^{(R)}$ & Logical single-qubit gate $P_i$ at level $R$. \\
+$D$; $(A, B)$ & Data block and encoded Bell pair of a teleportation-based EC step. \\
+\textit{syndrome}, \textit{syndrome set}, \textit{logical syndromes}, \textit{herald}, \textit{Bell outcomes} & Labels of the classical outputs (stubs): one syndrome; all syndromes of an encoder or decoder; the outcomes of a swap's Bell-state measurement; the success flag of a distillation; the outcomes of a teleportation-based EC step. \\
+FT, bare & Fault-tolerant and bare versions of a gadget or protocol. FT: verified cat states, $r=3$ folded by \code{agree}, transversal swap. Bare: one ancilla, $r=1$, logical swap. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{For the authors: QuLtikz macros}
+
+\small
+\begin{tabular}{T{5.4cm} T{10.4cm}}
+\toprule
+Glyph & Macro \\ \midrule
+level marker, count & \verb|\lvl[qec count=N]{R}| \\
+classical wire; channel & \verb|\setwiretype{c}|; \verb|\qchannel{f_{\mathrm{in}}}| \\
+source, cat state & \verb|\qsource[opts]{wires}{name}{validation}{type}| \\
+syndrome extraction & \verb|\qsynd[opts]{wires}{Pauli string}{type}| \\
+encoder; decoder & \verb|\qencode[opts]{wires}{code}{r}|; \verb|\qdecode[opts]{wires}{type}{r}| \\
+logical measurement; conversion & \verb|\qmeasure[opts]{wires}{basis}{type}|; \verb|\qconvert[opts]{wires}{from}{to}| \\
+logical gates & \verb|\qlgate[opts]{P_i}{R}|, \verb|\qctrl[opts]{k}| \\
+transmission & \verb|\qtransmit[opts]{wires}{destination}| \\
+swaps & \verb|\qswap[opts]{name}{A}{A_m}{B_m}{B}|, \verb|\qrswap[opts]{name}{L}{R}| \\
+distillation; teleportation EC & \verb|\qdistill[opts]{in}{out}{name}{rounds}|; \verb|\qtele[opts]{name}{D}{A}{B}| \\
+routed syndrome set & \verb|\qencode[qec to=k]...| (decoder $k$ rows below, same column) \\
+node band; site; zoom-in & \verb|\qnode{rows}{name}|; \verb|\qsite{wires}{steps}{name}|; \verb|\qexpand[...]{name}| \\
+composition diagram & \verb|\qchain[labels=codes]{n_R}{placement}{codes}| \\
+\bottomrule
+\end{tabular}
+
+\end{document}
