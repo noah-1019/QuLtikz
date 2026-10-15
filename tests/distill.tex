@@ -1,0 +1,25 @@
+% Regression test: entanglement distillation \qdistill.
+% scripts/check.py asserts, for diagram 1 (4 in, 2 out) and diagram 2 (the same, qec flip):
+%   * the shape's left edge spans all four rows, its right edge only the two kept rows
+%   * the kept rows continue after the gadget, the other two stop
+%   * the herald stub points down (diagram 1) or up (diagram 2)
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{0} & \qdistill{4}{2}{DEJMPS}{1} & & \\
+  & \lvl{0} & & & \\
+  & \lvl{0} & & & \\
+  & \lvl{0} & & &
+\end{quantikz}
+
+\vspace{1.2cm}
+
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{0} & \qdistill[qec flip]{4}{2}{BBPSSW}{2} & & \\
+  & \lvl{0} & & & \\
+  & \lvl{0} & & & \\
+  & \lvl{0} & & &
+\end{quantikz}
+\end{document}

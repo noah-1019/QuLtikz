@@ -1,0 +1,23 @@
+% Regression test: teleportation-based EC \qtele (hexagon on three rows).
+% scripts/check.py asserts, for both diagrams:
+%   * a hexagon with three equal port circles inside its rectangle part
+%   * rows D and A stop at the gadget, row B continues
+%   * diagram 2 (qec ports out={D'}) has a fourth circle, on row B's output
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qtele{Knill EC}{D}{A}{B} & & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & &
+\end{quantikz}
+
+\vspace{1.2cm}
+
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qtele[qec ports out={D'}, qec out={}]{Knill EC}{D}{A}{B} & & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & &
+\end{quantikz}
+\end{document}

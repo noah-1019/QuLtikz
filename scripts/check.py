@@ -276,9 +276,174 @@ def pymupdf_rect(bbox):
     return pymupdf.Rect(bbox)
 
 
+def gadget_drawings(page):
+    """Filled, stroked, opaque paths = gadget shapes (wires are unfilled, label boxes
+    unstroked, \\qsite regions translucent)."""
+    return [d for d in page.get_drawings() if d.get("fill") is not None and d.get("color") is not None
+            and (d.get("fill_opacity") is None or d["fill_opacity"] > 0.99)]
+
+
 def gadget_bodies(page):
-    """Filled and stroked paths = gadget shapes (wires are unfilled, label boxes unstroked)."""
-    return [d["rect"] for d in page.get_drawings() if d.get("fill") is not None and d.get("color") is not None]
+    return [d["rect"] for d in gadget_drawings(page)]
+
+
+def vertices(d):
+    """Corner points of a path made of straight lines and curves."""
+    pts = []
+    for it in d["items"]:
+        if it[0] in ("l", "c"):
+            pts += [it[1], it[-1]]
+    return pts
+
+
+def sites(page):
+    return [d for d in page.get_drawings() if d.get("fill") is not None
+            and d.get("fill_opacity") is not None and d["fill_opacity"] < 0.99]
+
+
+def row_ys(h, x_max, n):
+    """y of the n wires that enter from the left (segments ending before x_max)."""
+    ys = sorted({round(s[0] * 2) / 2 for s in h if s[2] <= x_max + 1})
+    return ys if len(ys) == n else None
+
+
+def right_of(h, y, x, tol=1.2):
+    return [s for s in h if abs(s[0] - y) < tol and s[1] >= x - 1]
+
+
+def is_classical(segs, y):
+    """Two thin parallel lines, about +-0.85bp off the row, nothing on the row itself."""
+    ys = {round(s[0] - y, 1) for s in segs}
+    return bool(segs) and all(same(s[3], THIN) for s in segs) and len(ys) == 2 and all(abs(abs(d) - 0.85) < 0.3 for d in ys)
+
+
+def test_measure(doc):
+    page = doc[0]
+    h = segments(page)
+    ds = sorted((d for d in gadget_drawings(page) if any(it[0] == "c" for it in d["items"])), key=lambda d: d["rect"].y0)
+    if len(ds) != 3:
+        return fail(f"measure: expected 3 D shapes, found {len(ds)}")
+    edge = []    # right end of each shape's straight part = the node's east side
+    for i, d in enumerate(ds, 1):
+        xl = max(p.x for it in d["items"] if it[0] == "l" for p in (it[1], it[2]))
+        edge.append(xl)
+        # PyMuPDF's rect reaches the Bezier control points; the half ellipse reaches 3/4 of that
+        bulge = 0.75 * (d["rect"].x1 - xl)
+        (ok if same(bulge, 2.5 * 72 / 25.4, 0.3) else fail)(f"measure {i}: round side bulges {bulge:.2f}bp (measure bulge 2.5mm)")
+    ys = row_ys(h, min(d["rect"].x0 for d in ds), 4)
+    if not ys:
+        return fail("measure: could not find the four rows")
+    (ok if all(same(s[3], THICK) for y in ys for s in h if abs(s[0] - y) < 0.3 and s[2] <= ds[0]["rect"].x0 + 1) else fail)(
+        "measure: all rows logical before the measurements")
+    (ok if is_classical(right_of(h, ys[0], edge[0]), ys[0]) else fail)("measure: row 1 classical after \\qmeasure")
+    r2 = right_of(h, ys[1], edge[1], 0.3)
+    (ok if r2 and all(same(s[3], THICK) for s in r2) else fail)("measure: row 2 (qec level out=1) stays logical")
+    (ok if is_classical(right_of(h, ys[2], edge[2]), ys[2]) and is_classical(right_of(h, ys[3], edge[2]), ys[3]) else fail)(
+        "measure: rows 3-4 classical after the 2-wire measurement")
+
+
+def test_distill(doc):
+    page = doc[0]
+    h = segments(page)
+    ds = sorted((d for d in gadget_drawings(page) if len(d["items"]) == 5), key=lambda d: d["rect"].y0)
+    if len(ds) != 2:
+        return fail(f"distill: expected 2 distillation shapes, found {len(ds)}")
+    stubs = [s for s in segments(page, horizontal=False) if same(s[3], 2.49, 0.05)]
+    for n, (d, keep_top) in enumerate(zip(ds, (True, False)), 1):
+        r = d["rect"]
+        pts = vertices(d)
+        left = [p.y for p in pts if abs(p.x - r.x0) < 0.3]
+        right = [p.y for p in pts if abs(p.x - r.x1) < 0.3]
+        frac = (max(right) - min(right)) / (max(left) - min(left))
+        (ok if 0.4 < frac < 0.6 else fail)(f"distill {n}: right edge spans the kept half ({frac:.2f} of the left edge)")
+        ys = sorted({round(s[0] * 2) / 2 for s in h if s[2] <= r.x0 + 1 and r.y0 < s[0] < r.y1})
+        if len(ys) != 4:
+            fail(f"distill {n}: expected 4 input rows, found {len(ys)}")
+            continue
+        goes = [bool(right_of(h, y, r.x1, 0.3)) for y in ys]
+        want = [True, True, False, False] if keep_top else [False, False, True, True]
+        (ok if goes == want else fail)(f"distill {n}: kept rows continue, the others stop {goes}")
+        mine = [s for s in stubs if r.x0 < s[0] < r.x1]
+        down = mine and (mine[0][1] >= r.y1 - 1 if keep_top else mine[0][2] <= r.y0 + 1)
+        (ok if down else fail)(f"distill {n}: herald stub points {'down' if keep_top else 'up'}")
+
+
+def test_convert(doc):
+    page = doc[0]
+    ds = [d for d in gadget_drawings(page) if len(d["items"]) == 4]
+    if len(ds) != 1:
+        return fail(f"convert: expected 1 parallelogram, found {len(ds)}")
+    it = ds[0]["items"]
+    hz = [i for i in it if abs(i[1].y - i[2].y) < 0.05]
+    sl = [i for i in it if abs(i[1].y - i[2].y) >= 0.05]
+    good = len(hz) == 2 and len(sl) == 2
+    if good:
+        lens = [abs(i[1].x - i[2].x) for i in hz]
+        dxs = [(i[2].x - i[1].x) / (i[2].y - i[1].y) for i in sl]
+        offset = abs(min(hz[0][1].x, hz[0][2].x) - min(hz[1][1].x, hz[1][2].x))
+        good = same(lens[0], lens[1], 0.1) and same(dxs[0], dxs[1], 0.01) and offset > 3
+    (ok if good else fail)("convert: parallelogram (equal horizontal edges, parallel slanted sides)")
+    text = page.get_text()
+    (ok if "Steane" in text and "RM" in text and "\u2192" in text else fail)("convert: label reads Steane -> RM")
+    h = segments(page)
+    r = ds[0]["rect"]
+    y = (r.y0 + r.y1) / 2
+    w = [s[3] for s in h if abs(s[0] - y) < 0.3 and (s[2] <= r.x0 + 1 or s[1] >= r.x1 - 1)]
+    (ok if w and all(same(x, THICK) for x in w) else fail)("convert: the wire stays logical on both sides")
+
+
+def test_teleport(doc):
+    page = doc[0]
+    h = segments(page)
+    cs = circles(page)
+    ds = sorted((d for d in gadget_drawings(page) if len(d["items"]) == 6), key=lambda d: d["rect"].y0)
+    if len(ds) != 2:
+        return fail(f"teleport: expected 2 hexagons, found {len(ds)}")
+    for n, d in enumerate(ds, 1):
+        r = d["rect"]
+        mine = [c for c in cs if r.contains(c)]
+        xc = (r.x0 + r.x1) / 2
+        ins = sorted((c for c in mine if c.x1 < xc), key=lambda c: c.y0)
+        outs = [c for c in mine if c.x0 > xc]
+        (ok if len(ins) == 3 and max(c.width for c in mine) - min(c.width for c in mine) < 0.3 else fail)(
+            f"teleport {n}: three equal input port circles inside the hexagon")
+        if len(ins) != 3:
+            continue
+        ys = [(c.y0 + c.y1) / 2 for c in ins]
+        goes = [bool(right_of(h, y, r.x1 - 10, 0.3)) for y in ys]
+        (ok if goes == [False, False, True] else fail)(f"teleport {n}: D and A stop, B continues {goes}")
+        want = 1 if n == 2 else 0
+        good = len(outs) == want and all(same((o.y0 + o.y1) / 2, ys[2], 0.3) for o in outs)
+        (ok if good else fail)(f"teleport {n}: {want} output circle(s) on row B")
+
+
+def test_network(doc):
+    page = doc[0]
+    h = segments(page)
+    arrows = [d for d in gadget_drawings(page) if len(d["items"]) == 7]
+    if len(arrows) != 1:
+        return fail(f"network: expected 1 transmit arrow, found {len(arrows)}")
+    pts = vertices(arrows[0])
+    tip = max(pts, key=lambda p: p.x)
+    shaft = sorted({round(p.x, 1) for p in pts})[-2]
+    (ok if tip.x - shaft > 5 else fail)(f"network: arrow head reaches {tip.x - shaft:.1f}bp past the shaft")
+    on = [s for s in h if abs(s[0] - tip.y) < 0.3 and s[1] <= tip.x and s[2] > tip.x + 1]
+    (ok if on else fail)("network: the wire continues from the arrow's tip")
+    words = page.get_text("words")
+    text = " ".join(w[4] for w in words)
+    (ok if "to Bob" in text else fail)("network: transmit label reads 'to Bob'")
+    ss = sorted(sites(page), key=lambda d: d["rect"].x0)
+    if len(ss) != 2:
+        return fail(f"network: expected 2 site regions, found {len(ss)}")
+    blue, red = (ss[0].get("fill"), ss[1].get("fill"))
+    (ok if blue and red and blue[2] > 0.9 > blue[0] and red[0] > 0.9 > red[2] else fail)(
+        f"network: site colours blue and red {blue} {red}")
+    wire_seq = [d["seqno"] for d in page.get_drawings() if d.get("fill") is None and d.get("color") is not None]
+    (ok if max(d["seqno"] for d in ss) < min(wire_seq) else fail)("network: sites are drawn under every wire")
+    for d, name in zip(ss, ("Alice", "Bob")):
+        r = d["rect"]
+        lab = [w for w in words if w[4] == name and w[3] <= r.y0 + 2 and r.x0 - 1 <= w[0] <= r.x0 + 15]
+        (ok if lab else fail)(f"network: site '{name}' labelled above its top left corner")
 
 
 def check_stub_labels(name, doc):
@@ -418,7 +583,8 @@ def test_level_colors(doc):
     (ok if not rest else fail)("level-colors: level colors={} switches colouring off")
 
 
-GEOMETRY_TESTS = {"level-colors": test_level_colors, "expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
+GEOMETRY_TESTS = {"measure": test_measure, "distill": test_distill, "convert": test_convert,
+                  "teleport": test_teleport, "network": test_network, "level-colors": test_level_colors, "expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
 

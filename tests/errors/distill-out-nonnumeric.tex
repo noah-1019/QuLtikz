@@ -1,0 +1,11 @@
+% Expected-failure test: a non-numeric wires-out argument.
+% expect: Package qultikz Error: \qdistill in cell 1-2: wires out must be a positive integer smaller than wires in (2), got `one'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qdistill{2}{one}{DEJMPS}{1} & \\
+  & & 
+\end{quantikz}
+\end{document}

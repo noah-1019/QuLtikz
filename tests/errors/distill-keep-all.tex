@@ -1,0 +1,11 @@
+% Expected-failure test: \qdistill must output fewer wires than it takes.
+% expect: Package qultikz Error: \qdistill in cell 1-2: wires out must be a positive integer smaller than wires in (2), got `2'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qdistill{2}{2}{DEJMPS}{1} & \\
+  & & 
+\end{quantikz}
+\end{document}

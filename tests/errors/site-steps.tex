@@ -1,0 +1,10 @@
+% Expected-failure test: \qsite with a non-numeric steps argument.
+% expect: Package qultikz Error: \qsite in cell 1-1: steps must be a positive integer, got `three'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  \qsite{1}{three}{Alice} & \gate{H} & 
+\end{quantikz}
+\end{document}

@@ -43,6 +43,12 @@
 \newdimen\qec@portgap   \qec@portgap=2.5pt % clearance between a port circle and the gadget's edge
 \newdimen\qec@stublen   \qec@stublen=4mm   % length of the classical output stub
 \newdimen\qec@lww       \qec@lww=1.6pt     % line width of logical (R>=1) wires
+\newdimen\qec@bulge     \qec@bulge=2.5mm   % bulge of the logical measurement's round side
+\newdimen\qec@point     \qec@point=3mm     % points of the teleportation hexagon
+\newdimen\qec@head      \qec@head=3.5mm    % length of the transmit arrow's head
+\newdimen\qec@headov    \qec@headov=2.5pt  % how far the arrow head sticks out above/below
+\def\qec@sitecolor{blue}                    % default colour of \qsite regions
+\def\qec@siteop{0.12}                       % fill opacity of \qsite regions
 
 \newcommand\qecnamefont{\normalsize}
 \newcommand\qecfieldfont{\scriptsize}
@@ -52,6 +58,8 @@
 \newcommand\qecvallabel{val:}
 \newcommand\qectypelabel{type:}
 \newcommand\qecroundslabel{rounds:}
+\newcommand\qectransmitlabel{to}           % \qtransmit reads "to <destination>"
+\newcommand\qecsitefont{\small\bfseries}
 
 \pgfkeys{/qec/.is family, /qec,
   fan width/.code        = {\global\qec@fanw=\dimexpr#1\relax},
@@ -67,6 +75,12 @@
   note font/.code        = {\gdef\qecnotefont{#1}},
   level format/.code     = {\gdef\qeclevelformat##1{#1}},
   level colors/.code     = {\qec@setlevelcolors{#1}},
+  measure bulge/.code    = {\global\qec@bulge=\dimexpr#1\relax},
+  teleport point/.code   = {\global\qec@point=\dimexpr#1\relax},
+  arrow head/.code       = {\global\qec@head=\dimexpr#1\relax},
+  site color/.code       = {\xdef\qec@sitecolor{#1}},
+  site opacity/.code     = {\xdef\qec@siteop{#1}},
+  site font/.code        = {\gdef\qecsitefont{#1}},
 }
 \newcommand\qecset[1]{\pgfkeys{/qec,#1}}
 
@@ -187,6 +201,95 @@
   }%
 }
 
+% D shape (logical measurement): flat left side, the right side bulges out by \qec@bulgecur
+% beyond the node rectangle (a half ellipse), like quantikz's measurement D.
+\pgfdeclareshape{qec dshape}{%
+  \qec@inheritrect
+  \backgroundpath{%
+    \qec@getcorners
+    \edef\qec@xr{\the\dimexpr\qec@xb+\qec@bulgecur*4/3\relax}% Bezier control: half ellipse
+    \pgfpathmoveto{\pgfqpoint{\qec@xa}{\qec@ya}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\qec@ya}}%
+    \pgfpathcurveto{\pgfqpoint{\qec@xr}{\qec@ya}}{\pgfqpoint{\qec@xr}{\qec@yb}}{\pgfqpoint{\qec@xb}{\qec@yb}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xa}{\qec@yb}}%
+    \pgfpathclose
+  }%
+}
+
+% Distillation: full height on the input (left) side; the right side spans only the kept
+% rows, the fraction \qec@keepcur (= wires out / wires in) of the height, at the top (or at
+% the bottom with qec flip).  The edge facing the herald stub stays flat up to 60% of the
+% width so the stub starts on it.  The rectangle's corner that is cut off only ever meets
+% rows that stop at the gadget, so no wire ends there.
+\pgfdeclareshape{qec distill}{%
+  \qec@inheritrect
+  \backgroundpath{%
+    \qec@getcorners
+    \pgfmathsetlengthmacro\qec@xm{\qec@xa+0.6*(\qec@xb-\qec@xa)}%
+    \ifqec@up  % kept rows at the bottom, stub up
+      \pgfmathsetlengthmacro\qec@yo{\qec@ya+(\qec@yb-\qec@ya)*(\qec@keepcur)}%
+      \let\qec@yf\qec@yb \let\qec@yk\qec@ya
+    \else      % kept rows at the top, stub down
+      \pgfmathsetlengthmacro\qec@yo{\qec@yb-(\qec@yb-\qec@ya)*(\qec@keepcur)}%
+      \let\qec@yf\qec@ya \let\qec@yk\qec@yb
+    \fi
+    \pgfpathmoveto{\pgfqpoint{\qec@xa}{\qec@yf}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xm}{\qec@yf}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\qec@yo}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\qec@yk}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xa}{\qec@yk}}%
+    \pgfpathclose
+  }%
+}
+
+% Parallelogram (code conversion): bottom edge shifted left, top edge shifted right by
+% \qec@ohcur; both slanted sides lie outside the node rectangle.
+\pgfdeclareshape{qec para}{%
+  \qec@inheritrect
+  \backgroundpath{%
+    \qec@getcorners
+    \pgfpathmoveto{\pgfqpoint{\dimexpr\qec@xa-\qec@ohcur\relax}{\qec@ya}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\qec@ya}}%
+    \pgfpathlineto{\pgfqpoint{\dimexpr\qec@xb+\qec@ohcur\relax}{\qec@yb}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xa}{\qec@yb}}%
+    \pgfpathclose
+  }%
+}
+
+% Hexagon (teleportation-based EC): the node rectangle with a point of \qec@pointcur on the
+% left and on the right, at mid height.
+\pgfdeclareshape{qec hex}{%
+  \qec@inheritrect
+  \backgroundpath{%
+    \qec@getcorners
+    \pgfpathmoveto{\pgfqpoint{\qec@xa}{\qec@ya}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\qec@ya}}%
+    \pgfpathlineto{\pgfqpoint{\dimexpr\qec@xb+\qec@pointcur\relax}{\qec@yc}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\qec@yb}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xa}{\qec@yb}}%
+    \pgfpathlineto{\pgfqpoint{\dimexpr\qec@xa-\qec@pointcur\relax}{\qec@yc}}%
+    \pgfpathclose
+  }%
+}
+
+% Block arrow (transmit): the node rectangle is the shaft; the head starts at its right edge,
+% sticks out \qec@headov above and below, and ends \qec@headcur further right at mid height.
+% The outgoing wire runs under the head and leaves from its tip.
+\pgfdeclareshape{qec arrow}{%
+  \qec@inheritrect
+  \backgroundpath{%
+    \qec@getcorners
+    \pgfpathmoveto{\pgfqpoint{\qec@xa}{\qec@ya}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\qec@ya}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\dimexpr\qec@ya-\qec@headov\relax}}%
+    \pgfpathlineto{\pgfqpoint{\dimexpr\qec@xb+\qec@headcur\relax}{\qec@yc}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\dimexpr\qec@yb+\qec@headov\relax}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xb}{\qec@yb}}%
+    \pgfpathlineto{\pgfqpoint{\qec@xa}{\qec@yb}}%
+    \pgfpathclose
+  }%
+}
+
 %% ------------------------------------------------------------------
 %% TikZ styles (applied to the quantikz gate node through style={...})
 %% ------------------------------------------------------------------
@@ -197,9 +300,17 @@
     \qec@funnelfalse\qec@fanfalse\qec@upfalse\qec@dtopfalse
     \edef\qec@ohcur{\the\qec@oh}\edef\qec@fanwcur{\the\qec@fanw}\edef\qec@funwcur{\the\qec@funw}%
     \edef\qec@stublencur{\the\qec@stublen}%
+    \edef\qec@bulgecur{\the\qec@bulge}\edef\qec@pointcur{\the\qec@point}%
+    \edef\qec@headcur{\the\qec@head}\def\qec@keepcur{1}%
     \let\qec@outlabel\@empty\let\qec@notesw\@empty\let\qec@notese\@empty},
   qec block/.style   = {qec base, shape=qec block},
   qec trap/.style    = {qec base, shape=qec trap},
+  qec dshape/.style  = {qec base, shape=qec dshape},
+  qec distill/.style = {qec base, shape=qec distill},
+  qec para/.style    = {qec base, shape=qec para},
+  qec hex/.style     = {qec base, shape=qec hex},
+  qec arrow/.style   = {qec base, shape=qec arrow},
+  qec keep/.code     = {\def\qec@keepcur{#1}},        % distillation: kept fraction (pgfmath)
   qec funnel/.code   = {\qec@funneltrue\ifblank{#1}{}{\def\qec@funwcur{#1}}},
   qec funnel/.default= {},
   qec fan/.code      = {\qec@fantrue\ifblank{#1}{}{\def\qec@fanwcur{#1}}},
@@ -270,21 +381,27 @@
     \ifnum\pgfmatrixcurrentcolumn>\csname qec@dead@\qec@r\endcsname\relax
       \csgundef{qec@dead@\qec@r}\fi}{}}
 
-% record a pending level R for #2 rows starting at the current row (qec level out=R)
-\def\qec@setpending#1#2{%
-  \foreach\qec@i in {1,...,#2}{%
+% record a pending wire type #1 with level #2 (empty: no level) for #3 rows starting at the
+% current row: qec level out=R (type q or l, level R), or \qmeasure (type c, no level)
+\def\qec@setpending#1#2#3{%
+  \foreach\qec@i in {1,...,#3}{%
     \edef\qec@r{\the\numexpr\pgfmatrixcurrentrow+\qec@i-1\relax}%
     \csxdef{qec@pend@\qec@r}{\the\pgfmatrixcurrentcolumn}%
-    \csxdef{qec@pendlvl@\qec@r}{#1}}}
+    \csxdef{qec@pendtype@\qec@r}{#1}%
+    \csxdef{qec@pendlvl@\qec@r}{#2}}}
+% pending level R from a qec level out=R key (the type follows from R)
+\def\qec@setpendinglevel#1#2{% level, rows
+  \edef\qec@lt{\expandafter\qec@lvlkind\expandafter{#1}}%
+  \qec@setpending{\qec@lt}{#1}{#2}}
 % apply the current row's pending level once we are past the gadget's column
 \def\qec@applypending{%
   \ifcsdef{qec@pend@\the\pgfmatrixcurrentrow}{%
     \ifnum\pgfmatrixcurrentcolumn>\csname qec@pend@\the\pgfmatrixcurrentrow\endcsname\relax
-      \edef\qec@lv{\csname qec@pendlvl@\the\pgfmatrixcurrentrow\endcsname}%
-      % (\qec@lvlkind compares its argument unexpanded: hand it the level's text)
       \edef\qec@tmp{\noexpand\qec@orig@setwiretype[\the\pgfmatrixcurrentrow]%
-        {\expandafter\qec@lvlkind\expandafter{\qec@lv}}}\qec@tmp
-      \edef\qec@tmp{\noexpand\qec@setrowlevel{\the\pgfmatrixcurrentrow}{\qec@lv}}\qec@tmp
+        {\csname qec@pendtype@\the\pgfmatrixcurrentrow\endcsname}}\qec@tmp
+      \edef\qec@lv{\csname qec@pendlvl@\the\pgfmatrixcurrentrow\endcsname}%
+      \ifx\qec@lv\@empty \csgundef{qec@lvl@\the\pgfmatrixcurrentrow}%
+      \else\edef\qec@tmp{\noexpand\qec@setrowlevel{\the\pgfmatrixcurrentrow}{\qec@lv}}\qec@tmp\fi
       \qec@droppending{\the\pgfmatrixcurrentrow}%
     \fi}{}}
 % a \setwiretype after the gadget's column overrides a pending level
@@ -292,7 +409,7 @@
   \ifcsdef{qec@pend@#1}{%
     \ifnum\pgfmatrixcurrentcolumn>\csname qec@pend@#1\endcsname\relax
       \qec@droppending{#1}\fi}{}}
-\def\qec@droppending#1{\csgundef{qec@pend@#1}\csgundef{qec@pendlvl@#1}}
+\def\qec@droppending#1{\csgundef{qec@pend@#1}\csgundef{qec@pendtype@#1}\csgundef{qec@pendlvl@#1}}
 
 % resolve quantikz's automatic wire type, adding the logical type, stopped rows and
 % pending levels
@@ -410,9 +527,10 @@
   \qec@ifnum{#2}{\ifnum#2>\z@\qec@needrow{#1}{#2-1}\else\qec@badwires{#1}{#2}\fi}%
     {\qec@badwires{#1}{#2}}%
   \qec@scanopts{#3}%
-  \ifx\qec@lvlout\relax\else\edef\qec@n{\qec@w{#2}}\qec@setpending{\qec@lvlout}{\qec@n}\fi}
-\def\qec@badwires#1#2{\PackageError{qultikz}{\string#1 in cell \qec@cell: wires must be a
-  positive integer, got `\detokenize{#2}'}{\qec@help}}
+  \ifx\qec@lvlout\relax\else\edef\qec@n{\qec@w{#2}}\qec@setpendinglevel{\qec@lvlout}{\qec@n}\fi}
+\def\qec@badwires#1#2{\qec@badpos{#1}{wires}{#2}}
+\def\qec@badpos#1#2#3{\PackageError{qultikz}{\string#1 in cell \qec@cell: #2 must be a
+  positive integer, got `\detokenize{#3}'}{\qec@help}}
 % the diagram must have a row (current row + #2); checked at the end of the diagram
 \def\qec@needrow#1#2{%
   \edef\qec@tmp{\noexpand\qec@rowcheck{\string#1}{\qec@cell}%
@@ -436,9 +554,12 @@
   qec level out/.code = {\def\qec@lvlout{#1}},
   qec ports out/.code = {\def\qec@portsout{#1}},   % \qswap only
   qec ports out/.default = \qec@same,
+  qec flip/.code      = {\let\qec@scanflip\@empty},  % \qdistill needs to know in the cell
+  qec site color/.code = {\def\qec@sitecol{#1}},   % \qsite only
 }
-\def\qec@scanopts#1{\let\qec@lvlout\relax\let\qec@portsout\relax\pgfqkeys{/qec/scan}{#1}}
-\tikzset{qec level out/.code={}, qec ports out/.code={}}
+\def\qec@scanopts#1{\let\qec@lvlout\relax\let\qec@portsout\relax\let\qec@scanflip\relax
+  \let\qec@sitecol\relax\pgfqkeys{/qec/scan}{#1}}
+\tikzset{qec level out/.code={}, qec ports out/.code={}, qec site color/.code={}}
 
 %% ------------------------------------------------------------------
 %% User macros.  All gadget macros are expandable and must start a quantikz cell,
@@ -557,5 +678,93 @@
 \def\qec@ctrlabove#1{\ifnum\numexpr\pgfmatrixcurrentrow+(#1)<\@ne
   \PackageError{qultikz}{\string\qctrl\space in cell \qec@cell: target row
     \the\numexpr\pgfmatrixcurrentrow+(#1)\relax\space is above the first row}{\qec@help}\fi}
+
+%% ------------------------------------------------------------------
+%% More gadget kinds: logical measurement, distillation, code conversion, teleportation EC
+%% ------------------------------------------------------------------
+
+% \qmeasure[opts]{wires}{basis}{type}   logical measurement: D shape; the rows become
+%   classical after it (with qec level out=R they take level R instead)
+\NewExpandableDocumentCommand\qmeasure{O{}mmm}{%
+  \gate[wires=\qec@w{#2}, style={qec dshape, qec note sw={\unexpanded{#4}}, \unexpanded{#1},
+                                 qec finish}]%
+    {{\qec@notepad{#4}#3\qec@notepad{#4}}}%
+  \qec@tail\qmeasure{#2}{#1}%
+  \ifx\qec@lvlout\relax\edef\qec@n{\qec@w{#2}}\qec@setpending{c}{}{\qec@n}\fi}
+
+% \qdistill[opts]{wires in}{wires out}{name}{rounds}   entanglement distillation: the top
+%   <wires out> rows go on (the bottom ones with qec flip), the others stop; herald stub
+\NewExpandableDocumentCommand\qdistill{O{}mmmm}{%
+  \gate[wires=\qec@w{#2}, style={qec distill, qec keep={\qec@w{#3}/\qec@w{#2}}, qec out=herald,
+                                 \unexpanded{#1}, qec finish}]%
+    {{\qec@vbody{\qec@w{#2}}{\offinterlineskip\qec@namebox{#4}\qec@fieldline{\qecroundslabel}{#5}}}}%
+  \qec@tail\qdistill{#2}{#1}\qec@distilltail{#2}{#3}}
+\def\qec@distilltail#1#2{% wires in, wires out (after \qec@tail, so \qec@scanflip is set)
+  \edef\qec@n{\qec@w{#1}}%
+  \qec@ifnum{#2}{\ifnum#2>\z@\ifnum#2<\qec@n\relax\qec@distillstop{#2}\else\qec@baddistill{#2}\fi
+    \else\qec@baddistill{#2}\fi}{\qec@baddistill{#2}}}
+\def\qec@distillstop#1{%
+  \ifx\qec@scanflip\relax  % keep the top #1 rows: stop rows #1 .. n-1
+    \foreach\qec@k in {#1,...,\numexpr\qec@n-1\relax}{\qec@stoprow{\qec@k}}%
+  \else                    % keep the bottom #1 rows: stop rows 0 .. n-#1-1
+    \foreach\qec@k in {0,...,\numexpr\qec@n-#1-1\relax}{\qec@stoprow{\qec@k}}%
+  \fi}
+\def\qec@baddistill#1{\PackageError{qultikz}{\string\qdistill\space in cell \qec@cell: wires out
+  must be a positive integer smaller than wires in (\qec@n), got `\detokenize{#1}'}{\qec@help}}
+
+% \qconvert[opts]{wires}{from}{to}   code conversion / switching: parallelogram, "from -> to"
+\NewExpandableDocumentCommand\qconvert{O{}mmm}{%
+  \gate[wires=\qec@w{#2}, style={qec para, \unexpanded{#1}, qec finish}]%
+    {{\qec@vbody{\qec@w{#2}}{\qec@namebox{#3\,$\to$\,#4}}}}%
+  \qec@tail\qconvert{#2}{#1}}
+
+% \qtele[opts]{name}{D}{A}{B}   teleportation-based EC step on three consecutive rows: the
+%   data block D and an encoded Bell pair (A, B).  Hexagon with circled input ports (empty
+%   label = no circle); D and A are measured and stop, the corrected data leaves on row B.
+%   [qec ports out] circles the output with the label D; [qec ports out={D'}] with another.
+\NewExpandableDocumentCommand\qtele{O{}mmmm}{%
+  \gate[wires=3, style={qec hex, qec port pad, qec out={Bell outcomes}, \unexpanded{#1}, qec finish}]%
+    {{\hskip\qec@portroom\qec@vbody{2}{\hbox{\rotatebox{90}{\qecnamefont #2}}}\hskip\qec@portroom}}%
+  \qec@portat{0}{#3}\qec@portat{1}{#4}\qec@portat{2}{#5}%
+  \qec@stoprow{0}\qec@stoprow{1}\qec@needrow\qtele{2}%
+  \qec@scanopts{#1}%
+  \ifx\qec@portsout\relax\else
+    \ifx\qec@portsout\qec@same\qec@portoutat{2}{#3}\else
+      % (quantikz uses the label after the cell has ended: pass the text, not the macro)
+      \edef\qec@tmp{\noexpand\qec@portoutat{2}{\unexpanded\expandafter{\qec@portsout}}}\qec@tmp
+    \fi
+  \fi}
+
+%% ------------------------------------------------------------------
+%% Quantum networks: transmission and sites
+%% ------------------------------------------------------------------
+
+% \qtransmit[opts]{wires}{destination}   the state is sent to another location: a block
+%   arrow pointing right, labelled "to <destination>"
+\NewExpandableDocumentCommand\qtransmit{O{}mm}{%
+  \gate[wires=\qec@w{#2}, style={qec arrow, \unexpanded{#1}, qec finish}]%
+    {{\qec@vbody{\qec@w{#2}}{\qec@namebox{\textit{\qectransmitlabel}~#3}}}}%
+  \qec@tail\qtransmit{#2}{#1}}
+
+% \qsite[opts]{wires}{steps}{name}   a translucent region behind <wires> rows and <steps>
+%   columns starting at this cell, marking where (at which network node) those operations
+%   happen.  Drawn on the background layer, under the wires; the name sits above its top
+%   left corner.  [qec site color=red] picks the colour (default: \qecset{site color});
+%   other [opts] are TikZ keys for the region.  Like \gategroup, it can share a cell.
+\tikzset{
+  qec site/.style       = {draw=#1!55, fill=#1, fill opacity=\qec@siteop, thin,
+                           rounded corners=3pt, inner xsep=5pt, inner ysep=4pt},
+  qec site label/.style = {label position=north west, anchor=south west, yshift=1pt,
+                           inner sep=1pt, text=#1!65!black, font=\qecsitefont},
+}
+\NewDocumentCommand\qsite{O{}mmm}{%
+  \qec@scanopts{#1}%
+  \ifx\qec@sitecol\relax\let\qec@sitecol\qec@sitecolor\fi
+  \qec@ifnum{#2}{\ifnum#2>\z@\else\qec@badpos\qsite{wires}{#2}\fi}{\qec@badpos\qsite{wires}{#2}}%
+  \qec@ifnum{#3}{\ifnum#3>\z@\else\qec@badpos\qsite{steps}{#3}\fi}{\qec@badpos\qsite{steps}{#3}}%
+  \edef\qec@tmp{\noexpand\gategroup[wires=\qec@w{#2}, steps=\qec@w{#3}, background,
+    style={qec site={\qec@sitecol}, \unexpanded{#1}}, label style={qec site label={\qec@sitecol}}]}%
+  \qec@tmp{#4}%
+  \qec@needrow\qsite{\qec@w{#2}-1}}
 
 \endinput

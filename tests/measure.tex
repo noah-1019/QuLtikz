@@ -1,0 +1,17 @@
+% Regression test: logical measurement \qmeasure (D shape).
+% scripts/check.py asserts (rows top to bottom):
+%   * three D shapes: filled, with a curved right side that bulges past the straight part
+%   row 1: logical before the measurement, classical (double line) after it
+%   row 2 (qec level out=1): logical on both sides (non-destructive measurement)
+%   rows 3-4 (2-wire measurement): classical after it
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.9cm,between origins}]
+  & \lvl{1} & \qmeasure{1}{\bar X}{transversal} & & \\
+  & \lvl{1} & \qmeasure[qec level out=1]{1}{\bar Z}{} & & \\
+  & \lvl{1} & \qmeasure{2}{\bar Z\bar Z}{} & & \\
+  & \lvl{1} & & &
+\end{quantikz}
+\end{document}

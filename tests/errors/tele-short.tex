@@ -1,0 +1,12 @@
+% Expected-failure test: \qtele needs three rows starting at its own.
+% expect: Package qultikz Error: \qtele in cell 2-2 reaches row 4, but the diagram has only 3 rows
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & & \\
+  & \qtele{EC}{D}{A}{B} & \\
+  & & 
+\end{quantikz}
+\end{document}

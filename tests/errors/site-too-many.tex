@@ -1,0 +1,11 @@
+% Expected-failure test: a site spanning more rows than the diagram has.
+% expect: Package qultikz Error: \qsite in cell 1-1 reaches row 3, but the diagram has only 2 rows
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  \qsite{3}{2}{Alice} & \gate{H} & \\
+  & & 
+\end{quantikz}
+\end{document}
