@@ -106,13 +106,17 @@ stub label; `{}` removes it), plus any TikZ key. Global settings: `\qecset{...}`
 - Do not change quantikz itself; hooks live in the `.sty` behind `\ifdefined` guards
   that warn and degrade gracefully.
 
-## Open questions for Noah (ask, don't guess, before work that depends on them)
+## Design decisions (answered by Noah, 2026-10-14)
 
-1. Does one level-R wire stand for exactly one logical qubit (so a 2-in/2-out encoder
-   is a k=2 code)? Decides wire-count validation and how zoomed-in views map wires.
-2. Decoder semantics: consumes the syndrome set and stays at level R (current drawing),
-   or decodes R -> R-1? What exactly is its `r`?
-3. Multi-qubit gate: is the trapezoid the control side and the P box the target (current
-   reading)? The hand-drawn encoder fan had an X inside it: meaningful or not?
+1. **A level-R wire is one code block**, not one logical qubit: it may carry k >= 1
+   logical qubits. The package does not validate wire counts across encoders, and a
+   zoomed-in view maps one level-R wire to the n wires of its block (braced group).
+2. **The decoder keeps the level.** It consumes the syndrome set and its wire stays at level
+   R; `r` is the number of syndrome rounds it decodes.
+3. **Multi-qubit gate:** the trapezoid (`\qctrl`) is the control side and the P box the
+   target. The X in the hand-drawn encoder fan has no meaning, so there is no crossed-fan
+   option.
+
+New open questions go here; ask Noah before work that depends on them.
 
 See `ROADMAP.md` for what to work on next.

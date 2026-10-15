@@ -7,17 +7,17 @@ passes, the relevant PNGs have been inspected, and the reference sheet and
 Items tagged **NEEDS-NOAH** depend on a design decision: ask Noah the stated question
 first and record his answer in `CLAUDE.md` (Open questions section) before coding.
 
-## P0: settle the semantics (NEEDS-NOAH)
+## P0: settle the semantics (done, see CLAUDE.md "Design decisions")
 
-1. **Wire meaning.** Does one level-R wire stand for exactly one logical qubit?
+1. ~~**Wire meaning.**~~ Done: a wire is a code block, no wire-count check. Does one level-R wire stand for exactly one logical qubit?
    If yes: add an optional check (`\qecset{check wires=true}`) that warns when an
    encoder's input and output wire counts differ in ways the code parameters forbid,
    and make the zoom-in example map one logical wire to a braced group of n wires.
    Acceptance: documented rule in the reference sheet; a test that exercises it.
-2. **Decoder.** Confirm whether a decoder keeps the level (current drawing) or maps
+2. ~~**Decoder.**~~ Done: keeps level R, `r` = syndrome rounds. Confirm whether a decoder keeps the level (current drawing) or maps
    R -> R-1, and what `r` means. Adjust the reference-sheet text (and level marker
    handling if it changes level). Acceptance: reference sheet states the rule.
-3. **Multi-qubit gate and encoder fan.** Confirm the trapezoid = control reading and
+3. ~~**Multi-qubit gate and encoder fan.**~~ Done: trapezoid = control, X meaningless. Confirm the trapezoid = control reading and
    whether the X inside the hand-drawn encoder fan means something. If the X is
    meaningful, add it as an option on `qec block` (e.g. `qec crossed fan`).
 

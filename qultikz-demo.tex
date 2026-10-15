@@ -40,7 +40,8 @@ Wires &
   \lstick{\scriptsize logical, round $R$} & \lvl{R} & &
 \end{quantikz}} &
 plain wire; \cs{setwiretype}\marg{c}; \cs{lvl}\marg{R} marks the level, and any $R\neq0$
-makes the wire logical (thick). Without a marker: \cs{setwiretype}\marg{l}. \\[6pt]
+makes the wire logical (thick). Without a marker: \cs{setwiretype}\marg{l}.
+A level-$R$ wire is one code block (it may carry $k\ge1$ logical qubits). \\[6pt]
 
 Syndrome extraction &
 {\begin{quantikz}
@@ -63,20 +64,23 @@ Multi-qubit logical gate &
   \setwiretype{l} & \qlgate{P_i}{R} & \\
   \setwiretype{l} & \qctrl{-1} &
 \end{quantikz}} &
-\cs{qctrl}\oarg{opts}\marg{k}: target $k$ rows away ($k<0$: above). The narrow side faces the target. \\[6pt]
+\cs{qctrl}\oarg{opts}\marg{k}: the trapezoid is the control side, the $P$ box the target,
+$k$ rows away ($k<0$: above). The narrow side faces the target. \\[6pt]
 
 Encoder &
 {\begin{quantikz}[row sep={1.15cm,between origins}]
   & \lvl{R-1} & \qencode{2}{Name}{r} & \lvl{R} & \\
   & \lvl{R-1} & & \lvl{R} &
 \end{quantikz}} &
-\cs{qencode}\oarg{opts}\marg{wires}\marg{name}\marg{rounds} \\[6pt]
+\cs{qencode}\oarg{opts}\marg{wires}\marg{name}\marg{rounds}: level $R{-}1$ blocks in,
+level $R$ blocks out \\[6pt]
 
 Decoder &
 {\begin{quantikz}
   & \lvl{R} & \qdecode{1}{Type}{r} & \lvl{R} &
 \end{quantikz}} &
-\cs{qdecode}\oarg{opts}\marg{wires}\marg{type}\marg{r} \\[16pt]
+\cs{qdecode}\oarg{opts}\marg{wires}\marg{type}\marg{r}: consumes the syndrome set of
+$r$ rounds; the wire keeps its level $R$ \\[16pt]
 
 Entanglement swap &
 {\begin{quantikz}[row sep={0.75cm,between origins}]
