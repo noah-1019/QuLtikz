@@ -1,0 +1,11 @@
+% Expected-failure test: the target of \qctrl{3} lies below the last row.
+% expect: Package qultikz Error: \qctrl in cell 1-2 reaches row 4, but the diagram has only 2 rows
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qctrl{3} & \\
+  & \gate{X} &
+\end{quantikz}
+\end{document}

@@ -1,0 +1,11 @@
+% Expected-failure test: the target of \qctrl{-2} lies above the first row.
+% expect: Package qultikz Error: \qctrl in cell 2-2: target row 0 is above the first row
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \gate{X} & \\
+  & \qctrl{-2} &
+\end{quantikz}
+\end{document}

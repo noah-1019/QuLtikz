@@ -1,0 +1,11 @@
+% Expected-failure test: a non-numeric wires argument.
+% expect: Package qultikz Error: \qsource in cell 1-1: wires must be a positive integer, got `two'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  \qsource{two}{SPDC}{}{} & \\
+  & &
+\end{quantikz}
+\end{document}

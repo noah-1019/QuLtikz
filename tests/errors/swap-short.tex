@@ -1,0 +1,13 @@
+% Expected-failure test: \qswap needs four rows starting at its own; only three remain.
+% expect: Package qultikz Error: \qswap in cell 2-2 reaches row 5, but the diagram has only 4 rows
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & & \\
+  & \qswap{BSM}{A}{A_m}{B_m}{B} & \\
+  & & \\
+  & &
+\end{quantikz}
+\end{document}

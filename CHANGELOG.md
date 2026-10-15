@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.4 (2026-10-14)
+
+- Argument errors name the macro and the cell instead of failing deep inside pgf:
+  non-numeric or zero `wires`, `\qctrl` with k = 0 or a non-integer k, a `\qctrl` target
+  outside the diagram, and gadgets (including `\qswap`'s four rows) that reach past the
+  last row. Example:
+  `Package qultikz Error: \qswap in cell 2-2 reaches row 5, but the diagram has only 4 rows`.
+- `make check-errors` (also run by `make check`) compiles `tests/errors/*.tex` and
+  asserts that each fails with the message in its `% expect:` header.
+
 ## v0.3.1 (2026-10-14)
 
 - quantikz version guard: the log reports (as `\PackageInfo`, never a warning) whether

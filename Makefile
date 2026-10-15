@@ -1,6 +1,7 @@
 # qultikz: build, test and check.  Run from the repository root.
 #   make          build the demo and every test in tests/
-#   make check    build, then run scripts/check.py (log + geometry checks)
+#   make check    build, then run scripts/check.py (log + geometry checks) and check-errors
+#   make check-errors  compile tests/errors/*.tex, each must fail with its expected message
 #   make png      build, then render every page to build/png/ for visual review
 #   make clean    remove build/
 
@@ -12,7 +13,7 @@ TESTS    := $(wildcard tests/*.tex)
 TESTPDF  := $(patsubst tests/%.tex,$(BUILD)/tests/%.pdf,$(TESTS))
 DEMOPDF  := $(BUILD)/qultikz-demo.pdf
 
-.PHONY: all demo tests check png clean
+.PHONY: all demo tests check check-errors png clean
 
 all: demo tests
 demo: $(DEMOPDF)
@@ -30,6 +31,10 @@ $(BUILD)/tests/%.pdf: tests/%.tex qultikz.sty qecgadgets.sty | $(BUILD)/tests
 
 check: all
 	@python3 scripts/check.py $(BUILD)
+	@LATEX=$(LATEX) python3 scripts/check_errors.py $(BUILD)
+
+check-errors:
+	@LATEX=$(LATEX) python3 scripts/check_errors.py $(BUILD)
 
 png: all | $(BUILD)/png
 	@for f in $(DEMOPDF) $(TESTPDF); do \

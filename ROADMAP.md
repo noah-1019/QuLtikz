@@ -28,7 +28,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
    if it differs. `make check` currently fails on package warnings, so make this one
    an info message (`\PackageInfo`) and assert in `check.py` that hooks are active
    (e.g. the logical-width test passing is the proof).
-5. **Argument validation with clear errors.** `\qctrl{0}`, `\qswap` with fewer than four
+5. ~~**Argument validation with clear errors.**~~ Done in v0.4. `\qctrl{0}`, `\qswap` with fewer than four
    rows below it, non-numeric `wires`. Use `\PackageError` with a message naming the cell
    (`\the\pgfmatrixcurrentrow-\the\pgfmatrixcurrentcolumn`). Acceptance: add
    `tests/errors/*.tex` that are expected to fail, and a `make check-errors` target that

@@ -1,0 +1,11 @@
+% Expected-failure test: a gadget spanning more rows than the diagram has.
+% expect: Package qultikz Error: \qsynd in cell 1-2 reaches row 3, but the diagram has only 2 rows
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qsynd{3}{ZZZ}{} & \\
+  & & 
+\end{quantikz}
+\end{document}

@@ -40,7 +40,8 @@ def ok(msg):
 
 # --------------------------------------------------------------------------- logs
 def check_logs():
-    logs = sorted(BUILD.rglob("*.log"))
+    # build/errors/ holds the expected-failure tests (scripts/check_errors.py)
+    logs = sorted(l for l in BUILD.rglob("*.log") if l.relative_to(BUILD).parts[0] != "errors")
     if not logs:
         fail(f"no .log files under {BUILD}/ (run `make` first)")
     for log in logs:

@@ -25,7 +25,10 @@ The convention, which every change must preserve:
   This is the user-facing documentation: keep it in sync with the public API.
 - `tests/*.tex` – regression and smoke tests (`standalone` class). Each file's header says
   what `scripts/check.py` asserts about it.
+- `tests/errors/*.tex` – expected-failure tests; the `% expect:` header holds the
+  message the first error must contain. Add one for every new `\PackageError`.
 - `scripts/check.py` – log checks + geometry checks on the built PDFs (PyMuPDF).
+- `scripts/check_errors.py` – runs the expected-failure tests (`make check-errors`).
 - `Makefile` – the only build entry point.
 - `ROADMAP.md` – prioritised work with acceptance criteria. `CHANGELOG.md` – history.
 - `.claude/rules/tex-internals.md` – how the package hooks into quantikz and the TeX
@@ -36,7 +39,8 @@ The convention, which every change must preserve:
 
 ```sh
 make            # build demo + every test into build/
-make check      # build, then scripts/check.py; must end "0 failure(s)"
+make check      # build, scripts/check.py, then check-errors; both must report 0 failure(s)
+make check-errors  # tests/errors/*.tex must each FAIL with their `% expect:` message
 make png        # render every page to build/png/ (DPI=150 by default; make png DPI=300)
 make clean
 ```

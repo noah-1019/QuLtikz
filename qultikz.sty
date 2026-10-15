@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.3.1 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.4 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -315,6 +315,46 @@
 \newcommand\qec@notepad[1]{\ifblank{#1}{}{\hbox{\qecnotefont\phantom{#1}\,}}}
 
 %% ------------------------------------------------------------------
+%% Argument validation.  Gadget macros are expandable, so they only *test* their arguments
+%% (expandably) before the \gate, substitute a safe value, and report from the cell tail.
+%% Checks that need the diagram's row count are deferred to the end of the diagram; they
+%% are prepended to \tikzcd@savedpaths so they run before any wire or gate is drawn
+%% (otherwise pgf's "No shape named ..." error comes first).
+%% ------------------------------------------------------------------
+% \qec@ifnum{x}{true}{false}: is x a non-negative integer written with digits only?
+\def\qec@ifnum#1{\ifblank{#1}{\@secondoftwo}{%
+  \if\relax\detokenize\expandafter{\romannumeral-0#1}\relax
+    \expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}}
+% \qec@ifint{x}{true}{false}: same, with an optional leading minus sign
+\def\qec@ifint#1{\ifblank{#1}{\@secondoftwo}{\qec@ifnum{\qec@stripminus#1\qec@nil}}}
+% (no conditional may survive into the \detokenize, so close it before producing tokens)
+\def\qec@stripminus#1#2\qec@nil{\ifx-#1\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
+  {#2}{#1#2}}
+% wires argument as passed on to \gate: the value if it is a positive integer, else 1
+\def\qec@w#1{\qec@ifnum{#1}{\ifnum#1>0 #1\else 1\fi}{1}}
+\def\qec@cell{\the\pgfmatrixcurrentrow-\the\pgfmatrixcurrentcolumn}
+\def\qec@help{See the qultikz reference sheet (qultikz-demo.pdf) for the arguments.}
+% cell tail of every multi-wire gadget: validate wires, then defer the row-count check
+\newcommand\qec@chkwires[2]{% #1 macro, #2 wires argument
+  \qec@ifnum{#2}{\ifnum#2>\z@\qec@needrow{#1}{#2-1}\else\qec@badwires{#1}{#2}\fi}%
+    {\qec@badwires{#1}{#2}}}
+\def\qec@badwires#1#2{\PackageError{qultikz}{\string#1 in cell \qec@cell: wires must be a
+  positive integer, got `\detokenize{#2}'}{\qec@help}}
+% the diagram must have a row (current row + #2); checked at the end of the diagram
+\def\qec@needrow#1#2{%
+  \edef\qec@tmp{\noexpand\qec@rowcheck{\string#1}{\qec@cell}%
+    {\the\numexpr\pgfmatrixcurrentrow+#2\relax}}%
+  \ifdefined\tikzcd@savedpaths\expandafter\gpreto\expandafter\tikzcd@savedpaths\expandafter{\qec@tmp}\fi}
+% (\endtikzcd redefines \errmessage while it draws; use the saved original)
+\def\qec@rowcheck#1#2#3{% macro, cell, required row
+  \ifnum#3>\pgfmatrixcurrentrow
+    \begingroup\ifdefined\tikzcd@errmessage\let\errmessage\tikzcd@errmessage\fi
+    \PackageError{qultikz}{#1 in cell #2 reaches row #3, but the diagram has only
+      \the\pgfmatrixcurrentrow\space rows}{\qec@help}%
+    \endgroup
+  \fi}
+
+%% ------------------------------------------------------------------
 %% User macros.  All gadget macros are expandable and must start a quantikz cell,
 %% exactly like \gate.  [opts] = extra TikZ keys for the node (qec flip, qec out=..., red, ...)
 %% ------------------------------------------------------------------
@@ -329,31 +369,40 @@
 % fan/funnel width grows with the number of wires so multi-wire glyphs keep their proportions
 \def\qec@scaled#1#2{\the\dimexpr#2*\numexpr#1+1\relax/2\relax}
 
+% In the gadgets below, \qec@w{#2} is the wires argument made safe for \gate (1 if it is
+% not a positive integer); \qec@chkwires in the cell tail reports the bad value.
+
 % \qsource[opts]{wires}{name}{validation}{type}   ancilla / cat / entanglement source (R=0 out)
 \NewExpandableDocumentCommand\qsource{O{}mmmm}{%
-  \gate[wires=#2, style={qec block, qec fan=\qec@scaled{#2}{\qec@fanw}, \unexpanded{#1}, qec finish}]%
-    {{\qec@vbody{#2}{\offinterlineskip\qec@namebox{#3}\qec@fieldline{\qecvallabel}{#4}%
-       \qec@fieldline{\qectypelabel}{#5}}\hskip\qec@scaled{#2}{\qec@fanw}}}}
+  \gate[wires=\qec@w{#2}, style={qec block, qec fan=\qec@scaled{\qec@w{#2}}{\qec@fanw},
+                                 \unexpanded{#1}, qec finish}]%
+    {{\qec@vbody{\qec@w{#2}}{\offinterlineskip\qec@namebox{#3}\qec@fieldline{\qecvallabel}{#4}%
+       \qec@fieldline{\qectypelabel}{#5}}\hskip\qec@scaled{\qec@w{#2}}{\qec@fanw}}}%
+  \qec@chkwires\qsource{#2}}
 
 % \qencode[opts]{wires}{name}{rounds}   level R-1 wires in (funnel) -> level R wires out (fan)
 \NewExpandableDocumentCommand\qencode{O{}mmm}{%
-  \gate[wires=#2, style={qec block, qec funnel=\qec@scaled{#2}{\qec@funw},
-                         qec fan=\qec@scaled{#2}{\qec@fanw}, qec out={syndrome set},
+  \gate[wires=\qec@w{#2}, style={qec block, qec funnel=\qec@scaled{\qec@w{#2}}{\qec@funw},
+                         qec fan=\qec@scaled{\qec@w{#2}}{\qec@fanw}, qec out={syndrome set},
                          \unexpanded{#1}, qec finish}]%
-    {{\hskip\qec@scaled{#2}{\qec@funw}\qec@vbody{#2}{\offinterlineskip\qec@namebox{#3}%
-       \qec@fieldline{\qecroundslabel}{#4}}\hskip\qec@scaled{#2}{\qec@fanw}}}}
+    {{\hskip\qec@scaled{\qec@w{#2}}{\qec@funw}\qec@vbody{\qec@w{#2}}{\offinterlineskip
+       \qec@namebox{#3}\qec@fieldline{\qecroundslabel}{#4}}\hskip\qec@scaled{\qec@w{#2}}{\qec@fanw}}}%
+  \qec@chkwires\qencode{#2}}
 
 % \qsynd[opts]{wires}{Pauli string}{type}   syndrome extraction, classical syndrome out
 \NewExpandableDocumentCommand\qsynd{O{}mmm}{%
-  \gate[wires=#2, style={qec trap, qec out=syndrome, qec note sw={\unexpanded{#4}},
+  \gate[wires=\qec@w{#2}, style={qec trap, qec out=syndrome, qec note sw={\unexpanded{#4}},
                          \unexpanded{#1}, qec finish}]%
-    {{\qec@notepad{#4}#3\qec@notepad{#4}}}}
+    {{\qec@notepad{#4}#3\qec@notepad{#4}}}%
+  \qec@chkwires\qsynd{#2}}
 
-% \qdecode[opts]{wires}{type / name}{r}   decoder, consumes a syndrome set
+% \qdecode[opts]{wires}{type / name}{r}   decoder: consumes the syndrome set of r rounds,
+%                                         the wire keeps its level
 \NewExpandableDocumentCommand\qdecode{O{}mmm}{%
-  \gate[wires=#2, style={qec trap, qec double top, qec out={syndrome set},
+  \gate[wires=\qec@w{#2}, style={qec trap, qec double top, qec out={syndrome set},
                          qec note se={\ifblank{#4}{}{$r{=}#4$}}, \unexpanded{#1}, qec finish}]%
-    {{\ifblank{#4}{\text{#3}}{\qec@notepad{$r{=}#4$}\text{#3}\qec@notepad{$r{=}#4$}}}}}
+    {{\ifblank{#4}{\text{#3}}{\qec@notepad{$r{=}#4$}\text{#3}\qec@notepad{$r{=}#4$}}}}%
+  \qec@chkwires\qdecode{#2}}
 
 % \qswap[opts]{name}{A}{A_m}{B_m}{B}   entanglement swap on four consecutive wires
 %   (Alice, Alice's memory, Bob's memory, Bob).  The four labels become the circled ports;
@@ -363,7 +412,7 @@
   \gate[wires=4, style={qec block, qec port pad, qec out={logical syndromes}, \unexpanded{#1}, qec finish}]%
     {{\hskip\qec@portroom\qec@vbody{2}{\hbox{\rotatebox{90}{\qecnamefont #2}}}\hskip\qec@portroom}}%
   \qec@portat{0}{#3}\qec@portat{1}{#4}\qec@portat{2}{#5}\qec@portat{3}{#6}%
-  \qec@stoprow{1}\qec@stoprow{2}}
+  \qec@stoprow{1}\qec@stoprow{2}\qec@needrow\qswap{3}}
 % circled input label on row (current + #1) of a multi-wire gadget
 \newcommand\qec@portat[2]{\ifblank{#2}{}{%
   \edef\qec@tmp{\noexpand\gateinput[label style={qec port},
@@ -378,9 +427,19 @@
 % \qctrl[opts]{k}   control side of a logical multi-qubit gate; target is k rows away
 %                   (k>0: target below, k<0: target above).  Narrow side faces the target.
 \NewExpandableDocumentCommand\qctrl{O{}m}{%
+  \qec@ifint{#2}{\ifnumequal{#2}{0}{\qec@ctrlbad{#1}{#2}}{\qec@ctrl{#1}{#2}}}{\qec@ctrlbad{#1}{#2}}}
+\def\qec@ctrl#1#2{%
   \ifnumgreater{#2}{0}%
-    {\gate[style={qec trap, \unexpanded{#1}, qec finish}]{\hphantom{XX}}\wire[d][#2]{a}}%
+    {\gate[style={qec trap, \unexpanded{#1}, qec finish}]{\hphantom{XX}}\wire[d][#2]{a}%
+     \qec@needrow\qctrl{#2}}%
     {\gate[style={qec trap, qec flip, \unexpanded{#1}, qec finish}]{\hphantom{XX}}%
-     \wire[u][\number\numexpr0-(#2)\relax]{a}}}
+     \wire[u][\number\numexpr0-(#2)\relax]{a}\qec@ctrlabove{#2}}}
+% invalid k: draw the control alone and report
+\def\qec@ctrlbad#1#2{\gate[style={qec trap, \unexpanded{#1}, qec finish}]{\hphantom{XX}}%
+  \PackageError{qultikz}{\string\qctrl\space in cell \qec@cell: k must be a nonzero integer
+    (rows from the control to the target), got `\detokenize{#2}'}{\qec@help}}
+\def\qec@ctrlabove#1{\ifnum\numexpr\pgfmatrixcurrentrow+(#1)<\@ne
+  \PackageError{qultikz}{\string\qctrl\space in cell \qec@cell: target row
+    \the\numexpr\pgfmatrixcurrentrow+(#1)\relax\space is above the first row}{\qec@help}\fi}
 
 \endinput

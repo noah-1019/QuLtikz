@@ -1,0 +1,11 @@
+% Expected-failure test: \qctrl{x} is not a row offset.
+% expect: Package qultikz Error: \qctrl in cell 2-2: k must be a nonzero integer (rows from the control to the target), got `x'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \gate{X} & \\
+  & \qctrl{x} &
+\end{quantikz}
+\end{document}

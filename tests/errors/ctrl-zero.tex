@@ -1,0 +1,11 @@
+% Expected-failure test: \qctrl{0} has no target row.
+% expect: Package qultikz Error: \qctrl in cell 1-2: k must be a nonzero integer (rows from the control to the target), got `0'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qctrl{0} & \\
+  & \gate{X} &
+\end{quantikz}
+\end{document}
