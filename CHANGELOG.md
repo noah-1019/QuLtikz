@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.1 (2026-10-15)
+
+- `\qchain` pictures sit on their node row (`baseline=-0.5ex`), so a label next to one, such
+  as a table's row label, lines up with the nodes.
+- `paper_figs/`: QuLtikz figures for the paper draft "Adaptive Entanglement Distillation Under
+  Realistic Noise", one per applicable section, as PDFs (`make paper-figs`).
+
 ## v0.11 (2026-10-14)
 
 Repeater chains and multi-round distillation (designed with Noah, see CLAUDE.md):

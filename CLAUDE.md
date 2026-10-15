@@ -32,6 +32,8 @@ The convention, which every change must preserve:
 - `docs/*.png` – committed renders of the reference sheet for README.md (`make readme-png`).
 - `examples/*.tex` – CCC and 3XX on 3R (913, FT and bare) and their composition diagrams;
   built by `make`, structure checked by `check.py` (`check_protocol`).
+- `paper_figs/` – figures for the paper draft, one per section (`README.md` maps them);
+  `make paper-figs` rebuilds the PDFs in place. Keep them in step with the draft.
 - `tests/*.tex` – regression and smoke tests (`standalone` class). Each file's header says
   what `scripts/check.py` asserts about it.
 - `tests/errors/*.tex` – expected-failure tests; the `% expect:` header holds the
@@ -51,6 +53,7 @@ make            # build demo + every test into build/
 make check      # build, scripts/check.py, then check-errors; both must report 0 failure(s)
 make check-errors  # tests/errors/*.tex must each FAIL with their `% expect:` message
 make png        # render every page to build/png/ (DPI=150 by default; make png DPI=300)
+make paper-figs  # rebuild paper_figs/*.pdf (the paper draft's figures)
 make LATEX=lualatex check   # same with LuaLaTeX (build-lualatex/); also LATEX=xelatex
 make clean
 ```

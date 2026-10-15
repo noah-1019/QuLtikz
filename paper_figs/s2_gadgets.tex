@@ -1,0 +1,44 @@
+% Sec. II (Introduction): the five gadgets every protocol in the paper is built from, and one
+% protocol composed of them (one round of 913 on each link of a one-repeater chain, then the
+% swap at the repeater).
+\documentclass[border=6pt,varwidth=24cm]{standalone}
+\usepackage{amsmath,array}
+\usepackage{qultikz}
+\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
+\begin{document}
+\begin{tabular}{*{5}{>{\centering\arraybackslash}m{4.1cm}}}
+\begin{quantikz}[mid]
+  \qsource{1}{cat}{verify}{$\ket{\mathrm{GHZ}}$} &
+\end{quantikz} &
+\begin{quantikz}[mid]
+  & \qsynd{1}{XZZXI}{Shor} &
+\end{quantikz} &
+\begin{quantikz}[mid]
+  & \qencode{1}{913}{r} &
+\end{quantikz} &
+\begin{quantikz}[mid]
+  & \qdecode{1}{lookup}{r} &
+\end{quantikz} &
+\begin{quantikz}[mid, row sep={0.75cm,between origins}]
+  & \qrswap[qec out={}]{BSM}{}{} \\
+  & &
+\end{quantikz} \\[4pt]
+(1) cat state preparation & (2) syndrome extraction & (3) encoder & (4) decoder &
+(5) entanglement swap
+\end{tabular}
+
+\bigskip
+
+\begin{center}
+\begin{quantikz}[row sep={1.2cm,between origins}, column sep=0.35cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl[qec count=9]{0} & & &
+    \qencode[qec to=1]{1}{913}{r} & \lvl{1} & & \\
+  \qnode{2}{$R$} & \lvl[qec count=9]{0} & \qchannel{f_{\mathrm{in}}} & \lvl{1} &
+    \qdecode{1}{lookup}{r} & \lvl{1} & \qrswap[qec out={}]{BSM}{}{} & \\
+  \qsource{2}{Bell}{}{} & \lvl[qec count=9]{0} & & &
+    \qencode[qec to=1]{1}{913}{r} & \lvl{1} & & \\
+  \qnode{1}{$B$} & \lvl[qec count=9]{0} & \qchannel{f_{\mathrm{in}}} & \lvl{1} &
+    \qdecode{1}{lookup}{r} & \lvl{1} & &
+\end{quantikz}
+\end{center}
+\end{document}

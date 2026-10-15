@@ -1,0 +1,18 @@
+% Sec. III.A (Classical control gates): a classically controlled correction applied
+% dynamically (left) is replaced by Pauli frame tracking (right): the circuit runs without it,
+% and the readout bits are updated afterwards, b_i <- b_i + {U, S_i}.
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  \lstick{block} & \lvl{R} & & \gate{X_2} & \meter{} & \setwiretype{c} \rstick{$b$} \\
+  \lstick{syndrome} \setwiretype{c} & & & \wire[u][1]{c} & &
+\end{quantikz}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  \lstick{block} & \lvl{R} & & \meter{} & \setwiretype{c} &
+    \gate[2,style={dashed}]{b_i \leftarrow b_i + \{X_2, S_i\}} & \rstick{$b'$} \\
+  \lstick{syndrome} \setwiretype{c} & & & & & &
+\end{quantikz}
+\end{document}

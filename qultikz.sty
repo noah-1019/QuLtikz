@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.11 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/15 v0.11.1 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -1064,7 +1064,9 @@
 \cs_new_protected:Npn \__qec_chain_draw:n #1
   {
     \fp_set:Nn \l__qec_chain_L_fp { \dim_to_decimal_in_unit:nn { \l__qec_chain_link_dim } { 1cm } }
-    \begin{tikzpicture}
+    % baseline on the node row, so text next to the diagram (a table's row label) lines up
+    % with the nodes
+    \begin{tikzpicture}[baseline=-0.5ex]
       % links, then the node boxes on top of them
       \int_step_inline:nnn { 0 } { #1 }
         { \use:e { \exp_not:N \qec@chain@link { \fp_eval:n { ##1 * \l__qec_chain_L_fp } }

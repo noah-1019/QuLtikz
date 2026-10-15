@@ -127,6 +127,11 @@ Verified against quantikz 1.0.1 (2023/05/24), file
   with PyMuPDF (`check.py`), not from PNGs.
 - A dimension stored as a string must never directly follow a digit: `4\qec@x/3` with
   `\qec@x` = `7.1pt` is 47.1pt/3. Write `\qec@x*4/3`.
+- In a `tabular`, `\\[len]` only stretches a row to at least that depth. A `\qchain` or
+  quantikz picture is deeper already, so rows touch. Space them with `\addlinespace[...]`
+  (booktabs) or `\noalign{\vspace{...}}`.
+- `make` compares whole-second mtimes: a file edited in the same second as its PDF was built
+  counts as up to date. `touch` it again (after a `sleep 1`) when a rebuild seems ignored.
 - The Makefile captures console output in `*.stdout`. Never `*.out`, which is hyperref's
   bookmark file (the manual uses hyperref).
 - `check.py`'s `wire_rows` picks the y values with the most horizontal stroke. Long outlines

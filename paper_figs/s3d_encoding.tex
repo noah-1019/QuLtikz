@@ -1,0 +1,18 @@
+% Sec. III.D (Encoding): the encoder takes level R-1 blocks to a level R block by measuring
+% every stabilizer generator, r rounds in a row (here the four generators of 513), folded by
+% agree or majority.
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \lvl{R-1} & \qencode{1}{513}{r} & \lvl{R} &
+\end{quantikz}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[column sep=0.3cm]
+  & \lvl{R-1} & \qsynd[qec flip, qec out={$s_1$}]{1}{XZZXI}{}\qexpand[1,steps=4]{one round of
+    the four generators, repeated $r$ times and folded by \texttt{agree}}
+  & \qsynd[qec flip, qec out={$s_2$}]{1}{IXZZX}{} & \qsynd[qec flip, qec out={$s_3$}]{1}{XIXZZ}{}
+  & \qsynd[qec flip, qec out={$s_4$}]{1}{ZXIXZ}{} & \lvl{R} &
+\end{quantikz}
+\end{document}

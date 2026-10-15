@@ -1,0 +1,41 @@
+% Sec. III.F (Entanglement swap): the swap gadget on Alice's and Bob's blocks and their
+% memories A_m, B_m, in both versions, and what it does on the memory blocks.
+% (1) Logical swap (not fault tolerant): measures the logical operators XX and ZZ of the two
+%     memory blocks with bare extraction.
+% (2) Transversal swap (fault tolerant): a Bell measurement on every pair of physical qubits
+%     (transversal CNOT, H, measure all n), decoded classically to the logical outcome.
+\documentclass[border=6pt,varwidth=24cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
+\begin{document}
+\begin{quantikz}[mid, row sep={0.75cm,between origins}]
+  & \lvl{R} & \qswap{logical BSM}{A}{A_m}{B_m}{B} & \lvl{R} & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & \lvl{R} &
+\end{quantikz}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[mid, row sep={1.0cm,between origins}, column sep=0.4cm]
+  \lstick{$A_m$} & \lvl{R} & \qsynd[qec out={}]{2}{\bar X\bar X}{bare}\qexpand[2,steps=2]{logical
+    swap: not fault tolerant} & \qsynd[qec out={}]{2}{\bar Z\bar Z}{bare} & \setwiretype{c} &
+    \rstick[2]{$\bar m_X, \bar m_Z$} \\
+  \lstick{$B_m$} & \lvl{R} & & & \setwiretype{n} &
+\end{quantikz}
+
+\bigskip\bigskip
+
+\begin{quantikz}[mid, row sep={0.75cm,between origins}]
+  & \lvl{R} & \qswap{transversal BSM}{A}{A_m}{B_m}{B} & \lvl{R} & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & \lvl{R} &
+\end{quantikz}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[mid, row sep={1.0cm,between origins}, column sep=0.4cm]
+  \lstick{$A_m$} & \qwbundle{n} & \ctrl{1}\qexpand[2,steps=5]{transversal swap: fault tolerant}
+    & \gate{H^{\otimes n}} & \meter{} & \setwiretype{c} & \gate[2]{\text{lookup}} &
+    \rstick[2]{logical Bell outcome} \\
+  \lstick{$B_m$} & \qwbundle{n} & \targ{} & & \meter{} & \setwiretype{c} & &
+\end{quantikz}
+\end{document}

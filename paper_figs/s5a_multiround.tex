@@ -1,0 +1,14 @@
+% Sec. V.A (Input vs output fidelity): the protocols of Fig. 24, as compositions: one round of
+% 913 on 0R, and 1, 2 and 3 rounds of 913 on every link of the 3R chain before the swaps
+% (1XX, 2XX, 3XX).
+\documentclass[border=6pt,varwidth=20cm]{standalone}
+\usepackage{amsmath,array}
+\usepackage{qultikz}
+\begin{document}
+\begin{tabular}{r l @{\qquad} r l}
+0R, \texttt{1} & \qchain[labels=codes]{0}{1}{913} &
+3R, \texttt{1XX} & \qchain[labels=codes, link length=1.3cm]{3}{1XX}{913} \\ \noalign{\vspace{12pt}}
+3R, \texttt{2XX} & \qchain[labels=codes, link length=1.3cm]{3}{2XX}{913,913} &
+3R, \texttt{3XX} & \qchain[labels=codes, link length=1.3cm]{3}{3XX}{913,913,913}
+\end{tabular}
+\end{document}

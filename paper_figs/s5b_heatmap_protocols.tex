@@ -1,0 +1,17 @@
+% Sec. V.B (Heatmaps): the protocols compared in Figs. 25-27, on 0R, 1R and 3R, with every
+% round on every link before the swaps (the paper plan's convention; placements R, RX, RXX).
+\documentclass[border=6pt,varwidth=24cm]{standalone}
+\usepackage{amsmath,array,booktabs}
+\usepackage{qultikz}
+\begin{document}
+\begin{tabular}{l c c c}
+\toprule
+protocol & 0R & 1R & 3R \\ \midrule
+913 & \qchain[labels=codes, link length=0.95cm]{0}{1}{913} & \qchain[labels=codes, link length=0.95cm]{1}{1X}{913} & \qchain[labels=codes, link length=0.95cm]{3}{1XX}{913} \\ \addlinespace[12pt]
+913 $\to$ 913 & \qchain[labels=codes, link length=0.95cm]{0}{2}{913,913} & \qchain[labels=codes, link length=0.95cm]{1}{2X}{913,913} & \qchain[labels=codes, link length=0.95cm]{3}{2XX}{913,913} \\ \addlinespace[12pt]
+913 $\to$ 913 $\to$ 913 & \qchain[labels=codes, link length=0.95cm]{0}{3}{913,913,913} & \qchain[labels=codes, link length=0.95cm]{1}{3X}{913,913,913} & \qchain[labels=codes, link length=0.95cm]{3}{3XX}{913,913,913} \\ \addlinespace[12pt]
+913 $\to$ 923 $\to$ 933 & \qchain[labels=codes, link length=0.95cm]{0}{3}{913,923,933} & \qchain[labels=codes, link length=0.95cm]{1}{3X}{913,923,933} & \qchain[labels=codes, link length=0.95cm]{3}{3XX}{913,923,933} \\ \addlinespace[12pt]
+923 $\to$ 923 $\to$ 923 & \qchain[labels=codes, link length=0.95cm]{0}{3}{923,923,923} & \qchain[labels=codes, link length=0.95cm]{1}{3X}{923,923,923} & \qchain[labels=codes, link length=0.95cm]{3}{3XX}{923,923,923} \\ \addlinespace[12pt]
+\bottomrule
+\end{tabular}
+\end{document}

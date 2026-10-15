@@ -1,0 +1,17 @@
+% Sec. VI (Protocol configuration): every placement of up to three rounds of 913 on the 3R
+% chain, one character per level of the swap tree (X: no round, a digit: that many rounds;
+% 111 is the TQE paper's CCC), drawn as compositions; C_i is the code of round i.
+\documentclass[border=6pt,varwidth=24cm]{standalone}
+\usepackage{amsmath,array}
+\usepackage{qultikz}
+\begin{document}
+\begin{tabular}{r l @{\qquad} r l}
+\texttt{XXX} & \qchain[link length=1.1cm]{3}{XXX}{} & \texttt{1XX} & \qchain[link length=1.1cm]{3}{1XX}{} \\ \noalign{\vspace{12pt}}
+\texttt{X1X} & \qchain[link length=1.1cm]{3}{X1X}{} & \texttt{XX1} & \qchain[link length=1.1cm]{3}{XX1}{} \\ \noalign{\vspace{12pt}}
+\texttt{11X} & \qchain[link length=1.1cm]{3}{11X}{} & \texttt{1X1} & \qchain[link length=1.1cm]{3}{1X1}{} \\ \noalign{\vspace{12pt}}
+\texttt{X11} & \qchain[link length=1.1cm]{3}{X11}{} & \texttt{111} & \qchain[link length=1.1cm]{3}{111}{} \\ \noalign{\vspace{12pt}}
+\texttt{2XX} & \qchain[link length=1.1cm]{3}{2XX}{} & \texttt{X2X} & \qchain[link length=1.1cm]{3}{X2X}{} \\ \noalign{\vspace{12pt}}
+\texttt{XX2} & \qchain[link length=1.1cm]{3}{XX2}{} & \texttt{3XX} & \qchain[link length=1.1cm]{3}{3XX}{} \\ \noalign{\vspace{12pt}}
+\texttt{X3X} & \qchain[link length=1.1cm]{3}{X3X}{} & \texttt{XX3} & \qchain[link length=1.1cm]{3}{XX3}{} \\ \noalign{\vspace{12pt}}
+\end{tabular}
+\end{document}

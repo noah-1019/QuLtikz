@@ -1,0 +1,20 @@
+% Sec. III.E (Decoding): the receiver's decoder measures the same generators (r rounds),
+% compares its syndromes with the sender's syndrome set, and the lookup table gives the
+% correction, applied in the Pauli frame; the block keeps its level.
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \lvl{R} & \qdecode{1}{lookup}{r} & \lvl{R} &
+\end{quantikz}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[row sep={1.3cm,between origins}, column sep=0.3cm]
+  & \lvl{R} & \qsynd[qec flip, qec out={$s'_1$}]{1}{XZZXI}{}\qexpand[2,steps=5]{$r$ rounds of
+    the generators, then the lookup table on $s \oplus s'$}
+  & \qsynd[qec flip, qec out={$s'_2$}]{1}{IXZZX}{} & \qsynd[qec flip, qec out={$s'_3$}]{1}{XIXZZ}{}
+  & \qsynd[qec flip, qec out={$s'_4$}]{1}{ZXIXZ}{} & \gate{P_{\mathrm{corr}}} & \lvl{R} & \\
+  \lstick{sender's syndrome set $s$} \setwiretype{c} & & & & & &
+    \gate{\text{lookup}}\wire[u][1]{c} & &
+\end{quantikz}
+\end{document}

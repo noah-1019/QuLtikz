@@ -1,0 +1,34 @@
+% Sec. III.C (Syndrome extraction): the gadget for the 513 stabilizer ZXXZI.
+% Top: bare extraction, one ancilla, and the circuit it stands for (not fault tolerant).
+% Bottom: Shor-style extraction consumes a verified cat state (m = 4, one cat qubit per
+% non-identity Pauli); repeated r >= 3 times and folded by agree, it is fault tolerant.
+\documentclass[border=6pt,varwidth=20cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
+\begin{document}
+\begin{quantikz}[mid]
+  & \lvl{R} & \qsynd{1}{ZXXZI}{bare} & \lvl{R} &
+\end{quantikz}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[mid, row sep={0.6cm,between origins}, column sep=0.35cm]
+  \lstick{$A[1]$} & \qexpand[6,steps=7]{bare extraction, $r{=}1$} & & \control{} & & & & & \\
+  \lstick{$A[2]$} & & & & \targ{} & & & & \\
+  \lstick{$A[3]$} & & & & & \targ{} & & & \\
+  \lstick{$A[4]$} & & & & & & \control{} & & \\
+  \lstick{$A[5]$} & & & & & & & & \\
+  \lstick{$\ket0$} & & \gate{H} & \ctrl{-5} & \ctrl{-4} & \ctrl{-3} & \ctrl{-2} & \gate{H} & \meter{}
+\end{quantikz}
+
+\bigskip\bigskip
+
+\begin{quantikz}[mid, row sep={1.0cm,between origins}]
+  \lstick{block} & \lvl{R} & \qsynd{2}{ZXXZI}{Shor} & \lvl{R} & \\
+  \qsource{1}{cat}{verify}{$\ket{\mathrm{GHZ}_4}$} & \lvl{0} & & \setwiretype{n} &
+\end{quantikz}
+\qquad
+\begin{minipage}{6.5cm}\small
+Shor-style: the cat state is consumed by the extraction; repeated $r$ times and folded by
+\texttt{agree} (or \texttt{majority}).
+\end{minipage}
+\end{document}

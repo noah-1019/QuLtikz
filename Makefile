@@ -15,13 +15,18 @@ TESTS    := $(wildcard tests/*.tex)
 TESTPDF  := $(patsubst tests/%.tex,$(BUILD)/tests/%.pdf,$(TESTS))
 EXAMPLES := $(wildcard examples/*.tex)
 EXPDF    := $(patsubst examples/%.tex,$(BUILD)/examples/%.pdf,$(EXAMPLES))
+# figures for the paper draft: built in build/, the PDFs copied into paper_figs/ (committed)
+PFIGS    := $(wildcard paper_figs/*.tex)
+PFPDF    := $(patsubst paper_figs/%.tex,paper_figs/%.pdf,$(PFIGS))
+PFPROTO  := $(patsubst %,paper_figs/s6_protocol_%.pdf,ccc_3r_913_ft ccc_3r_913_bare 3xx_3r_913_ft 3xx_3r_913_bare)
 DEMOPDF  := $(BUILD)/qultikz-demo.pdf
 DOCPDF   := $(BUILD)/docs/qultikz-doc.pdf
 
-.PHONY: all demo doc tests examples check check-errors png readme-png clean
+.PHONY: all demo doc tests examples paper-figs check check-errors png readme-png clean
 
 all: demo doc tests examples
 examples: $(EXPDF)
+paper-figs: $(PFPDF) $(PFPROTO)
 demo: $(DEMOPDF)
 doc: $(DOCPDF)
 tests: $(TESTPDF)
@@ -41,6 +46,15 @@ $(BUILD)/examples/%.pdf: examples/%.tex qultikz.sty | $(BUILD)/examples
 	@echo "latex  $<"
 	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/examples $< > $(BUILD)/examples/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/examples/$*.log | head -40; exit 1; }
+
+paper_figs/%.pdf: paper_figs/%.tex qultikz.sty | $(BUILD)/paper_figs
+	@echo "latex  $<"
+	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/paper_figs $< > $(BUILD)/paper_figs/$*.stdout \
+	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/paper_figs/$*.log | head -40; exit 1; }
+	@cp $(BUILD)/paper_figs/$*.pdf $@
+
+paper_figs/s6_protocol_%.pdf: $(BUILD)/examples/%.pdf
+	@cp $< $@
 
 $(BUILD)/tests/%.pdf: tests/%.tex qultikz.sty qecgadgets.sty | $(BUILD)/tests
 	@echo "latex  $<"
@@ -66,7 +80,7 @@ readme-png: $(DEMOPDF) $(EXPDF)
 	@python3 scripts/readme_png.py $(BUILD)/examples/composition_3r.pdf 1:docs/composition-3r.png
 	@python3 scripts/readme_png.py $(BUILD)/examples/ccc_3r_913_bare.pdf 1:docs/ccc-3r-913-bare.png
 
-$(BUILD) $(BUILD)/tests $(BUILD)/png $(BUILD)/docs $(BUILD)/examples:
+$(BUILD) $(BUILD)/tests $(BUILD)/png $(BUILD)/docs $(BUILD)/examples $(BUILD)/paper_figs:
 	@mkdir -p $@
 
 clean:

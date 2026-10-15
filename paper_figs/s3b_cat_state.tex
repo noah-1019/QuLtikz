@@ -1,0 +1,37 @@
+% Sec. III.B (Cat state preparation): the cat-state source gadget, unverified (top) and
+% verified (bottom), and the circuit each one stands for (m = 4; the verified cat checks
+% neighbouring pairs with 3 verifier qubits and is kept only if all read 0).
+\documentclass[border=6pt,varwidth=20cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
+\begin{document}
+\begin{quantikz}[mid]
+  \qsource{1}{cat}{}{$\ket{\mathrm{GHZ}_4}$} &
+\end{quantikz}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[mid, row sep={0.7cm,between origins}, column sep=0.4cm]
+  \lstick{$\ket0$} & \gate{H}\qexpand[4,steps=4]{unverified cat ($m{=}4$)} & \ctrl{1} & \ctrl{2} &
+    \ctrl{3} & \rstick[4]{$\ket{\mathrm{GHZ}_4}$} \\
+  \lstick{$\ket0$} & & \targ{} & & & \\
+  \lstick{$\ket0$} & & & \targ{} & & \\
+  \lstick{$\ket0$} & & & & \targ{} &
+\end{quantikz}
+
+\bigskip\bigskip
+
+\begin{quantikz}[mid]
+  \qsource{1}{cat}{verify (3)}{$\ket{\mathrm{GHZ}_4}$} &
+\end{quantikz}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[mid, row sep={0.7cm,between origins}, column sep=0.3cm]
+  \lstick{$\ket0$} & \gate{H}\qexpand[7,steps=11]{verified cat ($m{=}4$, 3 verifier qubits; kept if all read 0)}
+    & \ctrl{1} & \ctrl{2} & \ctrl{3} & \ctrl{4} & & & & & & \rstick[4]{$\ket{\mathrm{GHZ}_4}$} \\
+  \lstick{$\ket0$} & & \targ{} & & & & \ctrl{3} & \ctrl{4} & & & & \\
+  \lstick{$\ket0$} & & & \targ{} & & & & & \ctrl{3} & \ctrl{4} & & \\
+  \lstick{$\ket0$} & & & & \targ{} & & & & & & \ctrl{3} & \\
+  \lstick{$\ket0$} & & & & & \targ{} & \targ{} & & & & & \meter{} \\
+  \lstick{$\ket0$} & & & & & & & \targ{} & \targ{} & & & \meter{} \\
+  \lstick{$\ket0$} & & & & & & & & & \targ{} & \targ{} & \meter{}
+\end{quantikz}
+\end{document}
