@@ -1,0 +1,107 @@
+---
+paths:
+  - "qultikz.sty"
+  - "qecgadgets.sty"
+  - "tests/**"
+  - "docs/**/*.tex"
+---
+
+# How qultikz hooks into quantikz (read before changing the .sty)
+
+Verified against quantikz 1.0.1 (2023/05/24), file
+`tikzlibraryquantikz2.code.tex`. Line numbers below refer to that file.
+
+## Execution order inside a diagram
+
+- The `quantikz` environment is a `tikzcd` matrix. Cells run **row by row, left to
+  right**. A cell in row 2 runs after every cell of row 1, including those in later columns.
+- `\gate[...]{...}` (l. 1105) expands to `|[inner sep=...]|` + code. Everything after it in
+  the cell, including our trailing code, is typed into the **cell node's text** (math
+  mode, inside a box). `\pgfmatrixcurrentrow/column` are valid there, so per-cell
+  bookkeeping (`\qec@stoprow`, ports, argument checks) goes after the `\gate`.
+- The visible gadget node is **not** created in the cell. `\gate` appends
+  `\gate@end{style}{label style}{options}{text}` to `\tikzcd@atendsavedpaths`, which
+  runs after the matrix is complete (in `\endtikzcd`, l. 140ff). It draws a `fit` node
+  over the cells `row..row+wires-1`, and cells that don't exist are skipped silently.
+  **Consequence:** TikZ keys in a gadget's `style={...}` run after the matrix ends, when
+  `\pgfmatrixcurrentrow` is the last row. A key that must act per cell (level
+  propagation, output ports) cannot be implemented as TikZ code. Instead the gadget macro
+  runs `\qec@scanopts{opts}` in its cell tail. That parses `[opts]` under `/qec/scan`
+  and ignores unknown keys. The same key also exists as a no-op TikZ key so the node style
+  accepts it.
+- `\gateinput/\gateoutput` (l. 1418) and `\gategroup` (l. 1516) append to
+  `\tikzcd@atendlabels`, which runs after the gate nodes.
+- Order at the end of the diagram: `\tikzcd@savedpaths` (the wires), then
+  `\tikzcd@atendsavedpaths` (gates), then `\tikzcd@atendlabels`, then `\tikzcd@atendslices`,
+  then `\resetwiretypes`.
+  To run checks before anything is drawn, `\gpreto` them onto `\tikzcd@savedpaths`
+  (`\qec@needrow`). On `\tikzcd@atendsavedpaths` they would run too late: an arrow (a
+  `\qctrl` connector) to a row that doesn't exist fails in `\tikzcd@savedpaths` first.
+  Both macros are reset at the start of every diagram.
+- While it draws, `\endtikzcd` redefines `\errmessage` (to point at the "culprit arrow"),
+  and that breaks `\PackageError`. Deferred errors restore the saved original:
+  `\let\errmessage\tikzcd@errmessage` in a group (see `\qec@rowcheck`).
+
+## Wires
+
+- Every non-empty cell ends with `\wire{a}` (`execute at end cell`, l. 1758), and empty
+  cells call it too (l. 119). It draws the wire **from the left neighbour into this
+  cell**: `\fullwire{l}{l}{a}{}`.
+  The type `a` is resolved **at the end of this cell** from `wire@type@<row>` (set by
+  `\setwiretype`, global) and `wire@type@override@<row>-<col>`. So a `\setwiretype`
+  inside a cell already applies to the wire entering that cell. A `\lvl` cell's left
+  segment therefore has the new level's type.
+- qultikz wraps `\fullwire` (guarded by `\ifdefined\fullwire`):
+  - type `l` (logical) is drawn as a single `\arrow` with `qec logical line`;
+  - `\qec@autotype` also applies the deferred per-row state below.
+- **Deferred per-row state.** A cell can't set the type of a row whose earlier cells run
+  later (rows below). Instead it records `qec@dead@<row> = <col>` (stopped rows: the
+  memory rows of `\qswap`) or `qec@pend@<row> = <col>` (pending type from
+  `qec level out`). `\qec@autotype` applies the state when it resolves a cell with
+  column > `<col>` in that row. The `\setwiretype` hook clears both. All of it is
+  forgotten in the `\resetwiretypes` hook at the end of each diagram.
+- **Row levels** (for `level colors`): `qec@lvl@<row>` holds the detokenized level of the
+  row's current wire. `\lvl` sets it, and so does an applied pending level; any
+  `\setwiretype` clears it. `\qec@ink` turns it into `draw=<colour>,` for the `\fullwire`
+  wrapper (q and l wires only, never c/b).
+- `\qec@lvlkind` (expl3 `\str_if_eq:nnTF`) compares its argument **unexpanded**. Hand it
+  the level's text (`\expandafter`), never a macro that holds the level.
+- `\setwiretype` is defined with `\newcommand` plus an optional argument, so the real
+  macro is `\csname\string\setwiretype\endcsname`. Hook that one, not `\setwiretype`.
+
+## Macro shape rules
+
+- Gadget macros are `\NewExpandableDocumentCommand`: quantikz has to see `|[...]|` at
+  the start of the cell after expansion. Anything non-expandable (`\PackageError`,
+  `\xdef`, `\pgfkeys`) must come **after** the `\gate[...]{...}` in the cell. Use only
+  expandable tests (etoolbox `\ifblank`, `\ifnumgreater`, `\qec@ifnum`) before it.
+  An expandable test must close every conditional *before* it produces tokens that end up
+  inside `\detokenize` (see `\qec@stripminus`). Otherwise you get "Incomplete \if".
+- `\gate` `\edef`s its options. Anything inside `style={...}` that must reach the node
+  verbatim needs `\unexpanded{...}`, which is how `[opts]` gets passed through.
+- Numbers that reach `\gate[wires=...]` must be valid integers even when the user's
+  argument isn't. Pass `\qec@w{#2}` (falls back to 1) and report the error from the tail.
+
+## Shapes
+
+- Custom shapes inherit the rectangle's anchors and border (`\qec@inheritrect`), so
+  quantikz's wire ends and `fit` logic are unchanged. Draw anything that must reach
+  beyond the node rectangle (trapezoid overhang) in the background path. Never move the
+  anchors.
+
+## TeX pitfalls already hit
+
+- `\qec@getcorners` must subtract `outer sep`, or every shape grows by the outer sep.
+- Multi-wire labels are `\smash`ed (`\qec@vbody`). Otherwise quantikz inflates the
+  spanned rows to the label height.
+- Port circles: a fixed `minimum size` (`port size`) and `inner sep=0pt`. With a
+  label-dependent size, `A_m` got a bigger circle than `A`.
+- `pdftoppm` at 150 dpi makes some 0.8pt wires look thicker than others. Judge widths
+  with PyMuPDF (`check.py`), not from PNGs.
+- The Makefile captures console output in `*.stdout`. Never `*.out`, which is hyperref's
+  bookmark file (the manual uses hyperref).
+- PyMuPDF span boxes come from font metrics, and LuaTeX/XeTeX report taller ones. Compare
+  text positions by the horizontal extent and the vertical centre (`ink_rect` in check.py).
+- `\PackageError` text gets wrapped at 79 columns in the `.log`.
+  `scripts/check_errors.py` compiles with `max_print_line=10000` so that expected
+  messages can be matched.
