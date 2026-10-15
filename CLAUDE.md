@@ -1,6 +1,6 @@
-# qecgadgets
+# QuLtikz
 
-A LaTeX package, layered on quantikz, for drawing quantum error correction and
+QuLtikz (`qultikz.sty`, formerly `qecgadgets`) is a LaTeX package, layered on quantikz, for drawing quantum error correction and
 quantum-network protocols at the *gadget* level. Owner: Noah (QEC / quantum networking
 researcher; also maintains a Julia simulation framework for teleportation-based EC
 protocols that will eventually emit these figures).
@@ -16,8 +16,12 @@ The convention, which every change must preserve:
 
 ## Files
 
-- `qecgadgets.sty` – the package (single file).
-- `qecgadgets-demo.tex` – reference sheet of the convention + two worked examples.
+- `qultikz.sty` – the package (single file). Load with `\usepackage{qultikz}`.
+- `qecgadgets.sty` – compatibility shim for the old name; only `\RequirePackage{qultikz}`.
+  Never add code to it. Macro names (`\qecset`, `qec ...` keys, `\q...` gadgets) and
+  the internal `\qec@` prefix deliberately kept the old prefix: renaming them would break
+  documents.
+- `qultikz-demo.tex` – reference sheet of the convention + two worked examples.
   This is the user-facing documentation: keep it in sync with the public API.
 - `tests/*.tex` – regression and smoke tests (`standalone` class). Each file's header says
   what `scripts/check.py` asserts about it.
@@ -44,7 +48,7 @@ install it rather than accept the skip.
 
 ## Workflow for every change
 
-1. Read the relevant part of `qecgadgets.sty` and the internals rule file first.
+1. Read the relevant part of `qultikz.sty` and the internals rule file first.
 2. Add or extend a test in `tests/` that exercises the change. If the property can be
    measured (positions, line widths, containment, presence/absence of wires), add an
    assertion to `scripts/check.py` and describe it in the test's header comment.
@@ -55,7 +59,7 @@ install it rather than accept the skip.
    Low-resolution rasters make some 0.8pt wires look thicker than others; judge line
    widths from `check.py`/PyMuPDF numbers, not from the picture.
 5. If the public API or appearance changed, update the reference sheet in
-   `qecgadgets-demo.tex`, add a `CHANGELOG.md` entry, and bump the version in
+   `qultikz-demo.tex`, add a `CHANGELOG.md` entry, and bump the version in
    `\ProvidesPackage` (minor for new features, patch for fixes).
 6. Report back with: what changed, the check output, and the PNG(s) you inspected.
 

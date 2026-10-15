@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Automated checks for qecgadgets.
+"""Automated checks for QuLtikz (qultikz.sty).
 
 Usage:  python3 scripts/check.py [build_dir]      (normally via `make check`)
 
 1. Logs: every .log under build_dir must have no TeX errors and no
-   "Package qecgadgets/quantikz Warning". Overfull boxes are reported, not fatal.
+   "Package qultikz/qecgadgets/quantikz Warning". Overfull boxes are reported, not fatal.
 2. Geometry: the regression PDFs in build_dir/tests are opened with PyMuPDF
    (pip install pymupdf) and measured. Each tests/<name>.tex states in its header
    what is asserted here; keep the two in sync when you add a test.
@@ -46,7 +46,7 @@ def check_logs():
     for log in logs:
         txt = log.read_text(errors="replace")
         errs = [l for l in txt.splitlines() if l.startswith("!") or re.match(r"^\S+\.tex:\d+: ", l)]
-        pkg = re.findall(r"Package (?:qecgadgets|quantikz) Warning:[^\n]*", txt)
+        pkg = re.findall(r"Package (?:qultikz|qecgadgets|quantikz) Warning:[^\n]*", txt)
         overfull = re.findall(r"Overfull \\hbox[^\n]*", txt)
         name = log.relative_to(BUILD)
         if errs:
@@ -183,7 +183,20 @@ def test_wires(doc):
         f"wires: \\qctrl connector between logical rows is logical width {[round(s[3], 2) for s in v]}")
 
 
-GEOMETRY_TESTS = {"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires}
+def test_legacy_name(doc):
+    log = (BUILD / "tests" / "legacy-name.log").read_text(errors="replace")
+    loaded = [n for n in ("qecgadgets.sty", "qultikz.sty") if re.search(re.escape(n) + r"[\s)]", log)]
+    (ok if len(loaded) == 2 else fail)(f"legacy-name: \\usepackage{{qecgadgets}} loads the shim and qultikz.sty {loaded}")
+    page = doc[0]
+    h = segments(page)
+    rows, _ = wire_rows(h, 2)
+    widths = [[s[3] for s in on_row(h, y)] for y in rows]
+    good = len(rows) == 2 and all(same(w, THIN) for w in widths[0]) and all(same(w, THICK) for w in widths[1])
+    (ok if good else fail)("legacy-name: physical and logical widths drawn through the shim")
+
+
+GEOMETRY_TESTS = {"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
+                  "legacy-name": test_legacy_name}
 
 
 def check_geometry():

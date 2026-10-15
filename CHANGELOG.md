@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3 (2026-10-14)
+
+- **Renamed to QuLtikz.** The package file is now `qultikz.sty`
+  (`\usepackage{qultikz}`); the reference sheet is `qultikz-demo.tex`. All macros and
+  keys keep their names (`\qsource`, `\qecset`, `qec flip`, ...).
+  `\usepackage{qecgadgets}` keeps working through a shim that loads `qultikz`.
+
 ## v0.2 (2026-10-14)
 
 - **Breaking:** `\qswap[opts]{name}{A}{A_m}{B_m}{B}` replaces `\qswap[opts]{wires}{name}`.
