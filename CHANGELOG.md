@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.5 (2026-10-14)
+
+- New node key `qec stub length=<dim>` sets one gadget's classical stub length
+  (the global `\qecset{stub length=...}` stays the default).
+- Stub labels are drawn on the background colour, so they stay legible where they cross a
+  wire.
+- Reference sheet documents `qec flip`, `qec out={}` and `qec stub length` as the tools
+  against stub collisions; the smoke test no longer has one (checked by `check.py`).
+
 ## v0.4 (2026-10-14)
 
 - Argument errors name the macro and the cell instead of failing deep inside pgf:

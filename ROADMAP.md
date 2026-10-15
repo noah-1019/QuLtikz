@@ -33,7 +33,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
    (`\the\pgfmatrixcurrentrow-\the\pgfmatrixcurrentcolumn`). Acceptance: add
    `tests/errors/*.tex` that are expected to fail, and a `make check-errors` target that
    asserts each fails with its expected message.
-6. **Stub collisions.** Classical stubs can run into gadgets on the rows below
+6. ~~**Stub collisions.**~~ Done in v0.5. Classical stubs can run into gadgets on the rows below
    (see `build/png/gadgets-1.png`: the 2-wire encoder's stub hits the Rep-3 encoder).
    Add a per-node key `qec stub length=<dim>` and document `qec flip`/`qec out={}` as the
    layout tools. Optional: draw the stub label with a white background so it stays

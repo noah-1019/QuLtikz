@@ -1,6 +1,8 @@
 % Smoke test: every public gadget macro and option in one place.
-% scripts/check.py asserts only that it compiles with no TeX errors and no
-% qultikz/quantikz warnings; inspect build/png/gadgets-1.png by eye after changes.
+% scripts/check.py asserts that it compiles with no TeX errors and no
+% qultikz/quantikz warnings, and that no classical stub label overlaps a gadget
+% (the [[4,2,2]] encoder uses qec flip so its stub clears the Rep-3 encoder below).
+% Inspect build/png/gadgets-1.png by eye after changes.
 \documentclass[border=6pt,varwidth=30cm]{standalone}
 \usepackage{amsmath}
 \usepackage{qultikz}
@@ -9,7 +11,7 @@
 % sources (1 and 2 wires), encoder (2 wires), syndrome extraction (normal + flipped),
 % decoder (normal + flipped), logical gates
 \begin{quantikz}[row sep={1.2cm,between origins}, column sep=0.35cm]
-  \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$} & \lvl{0} & \qencode{2}{[[4,2,2]]}{2} & \lvl{1} &
+  \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$} & \lvl{0} & \qencode[qec flip]{2}{[[4,2,2]]}{2} & \lvl{1} &
     \qsynd[qec flip]{1}{XXXX}{flag} & \qdecode[qec flip]{1}{lookup}{3} & \qlgate{H}{1} & \\
   & \lvl{0} & & \lvl{1} &
     \qsynd{1}{ZZZZ}{Shor} & \qdecode{1}{MWPM}{} & \qctrl{-1} & \\

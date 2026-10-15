@@ -1,0 +1,23 @@
+% Regression test: classical output stubs.
+% scripts/check.py asserts:
+%   * diagram 1: the per-node key sets each stub's length: the stubs of
+%     `qec stub length=2mm`, `=8mm` and the default (4mm, after the 8mm one, so the key
+%     does not leak) differ by 6mm and 2mm
+%   * diagram 2: the stub label that lands on the wire below has a background-coloured
+%     box behind its text (it stays legible)
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[column sep=1.2cm]
+  & \qsynd[qec stub length=2mm]{1}{ZZ}{} & \qsynd[qec stub length=8mm]{1}{ZZ}{} &
+    \qsynd{1}{ZZ}{} &
+\end{quantikz}
+
+\vspace{1cm}
+
+\begin{quantikz}[row sep={0.9cm,between origins}]
+  & \qsynd[qec stub length=4.2mm]{1}{XX}{} & & \\
+  & & &
+\end{quantikz}
+\end{document}

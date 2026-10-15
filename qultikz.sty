@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.4 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.5 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -171,6 +171,7 @@
   qec base/.code={%
     \qec@funnelfalse\qec@fanfalse\qec@upfalse\qec@dtopfalse
     \edef\qec@ohcur{\the\qec@oh}\edef\qec@fanwcur{\the\qec@fanw}\edef\qec@funwcur{\the\qec@funw}%
+    \edef\qec@stublencur{\the\qec@stublen}%
     \let\qec@outlabel\@empty\let\qec@notesw\@empty\let\qec@notese\@empty},
   qec block/.style   = {qec base, shape=qec block},
   qec trap/.style    = {qec base, shape=qec trap},
@@ -181,9 +182,11 @@
   qec flip/.code     = {\qec@uptrue},                 % output side up instead of down
   qec double top/.code = {\qec@dtoptrue\edef\qec@ohcur{\the\qec@decoh}},
   qec out/.code      = {\def\qec@outlabel{#1}},       % classical stub label; {} = no stub
+  qec stub length/.code = {\edef\qec@stublencur{\the\dimexpr#1\relax}}, % this node's stub only
   qec note sw/.code  = {\def\qec@notesw{#1}},         % small note, narrow-side left corner
   qec note se/.code  = {\def\qec@notese{#1}},         % small note, narrow-side right corner
-  qec stub/.style    = {font=\qecstubfont, inner sep=1pt, pin distance=\qec@stublen,
+  % the label gets the background colour so it stays legible where it crosses a wire
+  qec stub/.style    = {font=\qecstubfont, inner sep=1pt, pin distance=\qec@stublen, fill=\qec@bg,
                         pin edge={draw=black, thick, -, double=\qec@bg, double distance=0.9pt}},
   qec note/.style    = {font=\qecnotefont, inner sep=1.5pt},
   qec port/.style    = {draw, circle, thin, inner sep=0pt, minimum size=\qec@portd, anchor=west,
@@ -196,7 +199,8 @@
   qec finish/.code={%
     \ifqec@up \def\qec@nside{north}\def\qec@ang{90}\else\def\qec@nside{south}\def\qec@ang{-90}\fi
     \ifx\qec@outlabel\@empty\else
-      \edef\qec@tmp{\noexpand\tikzset{pin={[qec stub]\qec@ang:{\unexpanded\expandafter{\qec@outlabel}}}}}%
+      \edef\qec@tmp{\noexpand\tikzset{pin={[qec stub,pin distance=\qec@stublencur]%
+        \qec@ang:{\unexpanded\expandafter{\qec@outlabel}}}}}%
       \qec@tmp
     \fi
     \ifx\qec@notesw\@empty\else

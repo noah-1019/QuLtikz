@@ -96,8 +96,11 @@ the two memory wires stop at the swap automatically \\
 
 \medskip\noindent
 Options for every gadget, passed in \oarg{opts}: \key{qec flip} puts the output side on top,
-\key{qec out=}\marg{label} relabels the classical stub (\key{qec out=\{\}} removes it), and
+\key{qec out=}\marg{label} relabels the classical stub (\key{qec out=\{\}} removes it),
+\key{qec stub length=}\marg{dim} sets this gadget's stub length, and
 any TikZ key (\key{fill=blue!10}, \key{dashed}, \dots) styles the node.
+When a stub runs into a gadget below, these three keys are the layout tools: flip the
+gadget, shorten its stub, or route the classical output yourself with \cs{wire}.
 Sizes and fonts are set globally with \cs{qecset}\marg{fan width=5mm, overhang=3mm, \dots}.
 
 \newpage

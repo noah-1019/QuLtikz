@@ -211,7 +211,59 @@ def test_version_guard(doc):
     (ok if good else fail)("version-guard: hooks still active with a different quantikz date")
 
 
-GEOMETRY_TESTS = {"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
+STUB_LABELS = {"syndrome", "syndrome set", "logical syndromes", "s"}
+
+
+def stub_label_spans(page):
+    out = []
+    for b in page.get_text("dict")["blocks"]:
+        for line in b.get("lines", []):
+            text = "".join(s["text"] for s in line["spans"]).strip()
+            if text in STUB_LABELS:
+                out.append((text, pymupdf_rect(line["bbox"])))
+    return out
+
+
+def pymupdf_rect(bbox):
+    import pymupdf
+    return pymupdf.Rect(bbox)
+
+
+def gadget_bodies(page):
+    """Filled and stroked paths = gadget shapes (wires are unfilled, label boxes unstroked)."""
+    return [d["rect"] for d in page.get_drawings() if d.get("fill") is not None and d.get("color") is not None]
+
+
+def check_stub_labels(name, doc):
+    hits = []
+    for page in doc:
+        bodies = gadget_bodies(page)
+        for text, r in stub_label_spans(page):
+            inner = r + (1, 1, -1, -1)    # ignore glyph-box slack at the edges
+            hits += [f"'{text}' at ({r.x0:.0f},{r.y0:.0f})" for b in bodies if inner.intersects(b)]
+    (ok if not hits else fail)(f"{name}: no stub label overlaps a gadget {hits}")
+
+
+def test_gadgets(doc):
+    check_stub_labels("gadgets", doc)
+
+
+def test_stubs(doc):
+    page = doc[0]
+    stubs = sorted((s for s in segments(page, horizontal=False) if same(s[3], 2.49, 0.05)), key=lambda s: s[0])
+    if len(stubs) != 4:
+        return fail(f"stubs: expected 4 stubs, found {len(stubs)}")
+    l2, l8, l4 = (s[2] - s[1] for s in stubs[:3])
+    mm = 72 / 25.4
+    (ok if same(l8 - l2, 6 * mm, 0.3) and same(l4 - l2, 2 * mm, 0.3) else fail)(
+        f"stubs: qec stub length 2mm/8mm/default = {l2:.2f}/{l8:.2f}/{l4:.2f}bp (expect differences 6mm, 2mm)")
+    labels = [r for t, r in stub_label_spans(page) if r.x0 > stubs[3][0] - 30]
+    backs = [d["rect"] for d in page.get_drawings() if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") is None]
+    (ok if labels and any(b.contains(labels[0] + (0.5, 0.5, -0.5, -0.5)) for b in backs) else fail)(
+        "stubs: stub label over a wire has a background box")
+
+
+GEOMETRY_TESTS = {"gadgets": test_gadgets, "stubs": test_stubs, "swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
 
@@ -230,6 +282,7 @@ def check_geometry():
             fail(f"{pdf} missing (is tests/{name}.tex still there?)")
             continue
         fn(pymupdf.open(pdf))
+    check_stub_labels("qultikz-demo", pymupdf.open(BUILD / "qultikz-demo.pdf"))
 
 
 if __name__ == "__main__":
