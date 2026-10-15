@@ -1,0 +1,13 @@
+%% Drawing for notation.tex: round_link.  `make paper-figs` builds it into
+%% ../notation_figs/round_link.pdf, which notation.tex includes.
+\documentclass[border=1pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={1.2cm,between origins}, column sep=0.4cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl[qec count=9]{0} & & &
+    \qencode[qec to=1]{1}{913}{r} & \lvl{1} & \\
+  \qnode{1}{$B$} & \lvl[qec count=9]{0} & \qchannel{f_{\mathrm{in}}} & \lvl{1} &
+    \qdecode{1}{lookup}{r} & \lvl{1} &
+\end{quantikz}
+\end{document}

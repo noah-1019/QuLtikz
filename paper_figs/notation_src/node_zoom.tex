@@ -1,0 +1,10 @@
+%% Drawing for notation.tex: node_zoom.  `make paper-figs` builds it into
+%% ../notation_figs/node_zoom.pdf, which notation.tex includes.
+\documentclass[border=1pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[column sep=0.35cm, row sep={0.6cm,between origins}]
+  & \ctrl{1}\qexpand[2,steps=1]{gadget} & \\ & \targ{} &
+\end{quantikz}
+\end{document}

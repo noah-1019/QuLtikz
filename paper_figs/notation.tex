@@ -1,14 +1,20 @@
 % Notation of the gadget-level protocol diagrams (QuLtikz), with examples: text and figures
-% meant to be adapted into the paper when the framework is introduced.  Built by
-% `make paper-figs` into notation.pdf.  The symbols follow the draft's Table I.
+% meant to be adapted into the paper when the framework is introduced.  The symbols follow the
+% draft's Table I.  Needs only standard packages and the PDFs in notation_figs/.
 \documentclass[10pt]{article}
 \usepackage[letterpaper,margin=2cm]{geometry}
-\usepackage{amsmath,amssymb,array,booktabs,stmaryrd}
-\usepackage{qultikz}
+\usepackage{amsmath,amssymb,array,booktabs,stmaryrd,graphicx}
+% Every drawing is a precompiled PDF in notation_figs/ (sources in notation_src/, built with
+% QuLtikz by `make paper-figs`), so this file compiles without QuLtikz: copy it together with
+% the notation_figs/ folder.
+\graphicspath{{notation_figs/}{paper_figs/notation_figs/}}
+\providecommand\ket[1]{\left|#1\right\rangle}
+% a composition diagram with its node row on the text line (the node boxes are 0.6cm tall), so
+% the label next to it lines up with the nodes
+\newcommand\chainfig[1]{\raisebox{\dimexpr-\height+0.3cm+0.5ex\relax}{\includegraphics{#1}}}
 \setlength\parindent{0pt}
 \setlength\parskip{0.45\baselineskip}
 \renewcommand\arraystretch{1.25}
-\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
 \newcommand\cs[1]{{\ttfamily\char`\\#1}}
 \newcommand\code[1]{{\ttfamily #1}}
 \newcolumntype{G}[1]{>{\centering\arraybackslash}m{#1}}
@@ -42,23 +48,22 @@ on which blocks) and in detail for its implementation (which codes and parameter
 \begin{tabular}{G{6.2cm} T{9.6cm}}
 \toprule
 Glyph & Meaning \\ \midrule
-\begin{quantikz}[mid] & & \end{quantikz} &
+\includegraphics{wire_physical} &
   A physical wire: one qubit, or one block of physical qubits ($R=0$). \\
-\begin{quantikz}[mid] & \lvl{0} & \end{quantikz} &
+\includegraphics{wire_level0} &
   Level marker: the wire is at encoding level $R=0$ (physical). \\
-\begin{quantikz}[mid] & \lvl{1} & \end{quantikz} &
+\includegraphics{wire_level1} &
   A logical wire at level $R=1$: one code block, drawn thick. A level-$R$ wire stands for one
   code block, which may carry $k\geq1$ logical qubits. \\
-\begin{quantikz}[mid] & \lvl[qec count=729]{0} & \end{quantikz} &
+\includegraphics{wire_count} &
   Multiplicity: the wire carries $N$ blocks of the same kind in parallel ($\times 729$ raw
   Bell-pair halves on one link). \\
-\begin{quantikz}[mid] \setwiretype{c} & & \end{quantikz} &
+\includegraphics{wire_classical} &
   A classical wire: measurement outcomes, syndromes or heralds. \\
-\begin{quantikz}[mid] & \qchannel{f_{\mathrm{in}}} & \end{quantikz} &
+\includegraphics{wire_channel} &
   A noisy channel: the half of a Bell pair sent over a link, depolarized to fidelity
   $f_{\mathrm{in}}$. \\
-\begin{quantikz}[mid, row sep={0.6cm,between origins}]
-  & \lvl{1} & \qrswap[qec out={}]{BSM}{}{} & \\ & \lvl{1} & & \end{quantikz} &
+\includegraphics{wire_end} &
   A wire that ends at a gadget: its qubits are consumed there (measured, or swapped away). \\
 \bottomrule
 \end{tabular}
@@ -75,54 +80,38 @@ acts on; ``stub'' is its classical output, a short double line with a label.
 \toprule
 Glyph & Gadget & Text and wires \\ \midrule
 \multicolumn{3}{l}{\textit{Gadgets on the blocks of one node}} \\
-\begin{quantikz}[mid, row sep={0.9cm,between origins}]
-  \qsource{2}{Bell}{herald}{$\ket{\Phi^+}$} & \\ &
-\end{quantikz} &
+\includegraphics{gadget_source} &
 Source &
   A box with an output fan: prepares a state, here a Bell pair on two wires at $R=0$. Text:
   name, validation (\textit{val}), and the state produced (\textit{type}). \\
-\begin{quantikz}[mid]
-  \qsource{1}{cat}{verify (3)}{$\ket{\mathrm{GHZ}_m}$} &
-\end{quantikz} &
+\includegraphics{gadget_cat} &
 Cat-state preparation &
   The same shape: an $m$-qubit cat state $\ket{\mathrm{GHZ}_m}$ used as an ancilla.
   \textit{val:} verify ($v$) means verified with $v$ verifier qubits; empty means unverified. \\
-\begin{quantikz}[mid]
-  & \qsynd{1}{XZZXI}{Shor} &
-\end{quantikz} &
+\includegraphics{gadget_synd} &
 Syndrome extraction &
   A trapezoid whose wide side faces its stub: measures the Pauli string written on it
   ($XZZXI$). The corner note is the method: \textit{bare} (one ancilla) or \textit{Shor}
   (through a cat state). Stub: the \emph{syndrome}. \\
-\begin{quantikz}[mid]
-  & \qencode{1}{913}{r} &
-\end{quantikz} &
+\includegraphics{gadget_encoder} &
 Encoder &
   An input funnel, a box and an output fan: level-$(R{-}1)$ blocks in, one level-$R$ block out,
   by $r$ rounds of extraction of every generator of the code named on it (913). Stub: the
   \emph{syndrome set}, sent to the receiver. \\
-\begin{quantikz}[mid]
-  & \qdecode{1}{lookup}{r} &
-\end{quantikz} &
+\includegraphics{gadget_decoder} &
 Decoder &
   A trapezoid with a doubled wide edge: consumes a syndrome set (the stub, here an input),
   measures its own over $r$ rounds and corrects the block. Text: decoder type
   (\textit{lookup}, \textit{logical}, \textit{teleport}) and $r$. The block keeps its level. \\
-\begin{quantikz}[mid]
-  & \qmeasure{1}{\bar X}{transv.} & &
-\end{quantikz} &
+\includegraphics{gadget_measure} &
 Logical measurement &
   A D shape: measures the logical operator written on it ($\bar X$); the corner note is the
   method. The wire becomes classical. \\
-\begin{quantikz}[mid]
-  & \qconvert{1}{913}{923} &
-\end{quantikz} &
+\includegraphics{gadget_convert} &
 Code conversion &
   A parallelogram: switches the block from one code to another (913 $\to$ 923); the level is
   unchanged. \\
-\begin{quantikz}[mid, row sep={0.8cm,between origins}]
-  & \qctrl{1} & \\ & \qlgate{P_i}{R} &
-\end{quantikz} &
+\includegraphics{gadget_lgates} &
 Logical gates &
   A box labelled $P_i^{(R)}$ is a logical single-qubit gate at level $R$. A trapezoid joined to
   it is the control side of a multi-qubit gate; its narrow side faces the target. \\
@@ -136,34 +125,24 @@ Logical gates &
 \toprule
 Glyph & Gadget & Text and wires \\ \midrule
 \multicolumn{3}{l}{\textit{Gadgets that act across network nodes}} \\
-\begin{quantikz}[mid]
-  & \qtransmit{1}{B} &
-\end{quantikz} &
+\includegraphics{gadget_transmit} &
 Transmission &
   An arrow: the state is sent to another node, named after ``to''. \\
-\begin{quantikz}[mid, row sep={0.6cm,between origins}]
-  & \qswap{BSM}{A}{A_m}{B_m}{B} & \\ & & \\ & & \\ & &
-\end{quantikz} &
+\includegraphics{gadget_swap} &
 Entanglement swap &
   A tall box with circled ports on four wires: Alice $A$, Alice's memory $A_m$, Bob's memory
   $B_m$ and Bob $B$. A Bell-state measurement (BSM) on $A_m$ and $B_m$ leaves $A$ and $B$
   entangled; the memory wires end. Text: \textit{logical} BSM (not fault tolerant) or
   \textit{transversal} BSM (fault tolerant). Stub: the \emph{logical syndromes} (BSM outcomes). \\
-\begin{quantikz}[mid, row sep={0.7cm,between origins}]
-  & \qrswap[qec out={}]{BSM}{}{} & \\ & &
-\end{quantikz} &
+\includegraphics{gadget_rswap} &
 Swap at a repeater &
   The same gadget drawn on the repeater's two registers only, $R_i[1]$ and $R_i[2]$; used in
   repeater chains, where the far ends are on distant wires. \\
-\begin{quantikz}[mid, row sep={0.6cm,between origins}]
-  & \qdistill{4}{2}{DEJMPS}{1} & \\ & & \\ & & \\ & &
-\end{quantikz} &
+\includegraphics{gadget_distill} &
 Distillation &
   Narrows from its inputs to its outputs: $n$ wires in, the top $m<n$ out, the others consumed
   (here $4 \to 2$). Text: protocol and rounds. Stub: the \emph{herald} (success flag). \\
-\begin{quantikz}[mid, row sep={0.7cm,between origins}]
-  & \qtele{EC}{D}{A}{B} & \\ & & \\ & &
-\end{quantikz} &
+\includegraphics{gadget_tele} &
 Teleportation-based EC &
   A hexagon with circled ports: the data block $D$ is teleported through an encoded Bell pair
   $(A, B)$, which corrects it; $D$ and $A$ are measured, the corrected data leaves on $B$.
@@ -184,19 +163,13 @@ from the sender's encoder to the receiver's decoder, as in Fig.~\ref{fig:round}.
 \begin{tabular}{G{6.2cm} T{9.6cm}}
 \toprule
 Glyph & Meaning \\ \midrule
-\begin{quantikz}[mid, row sep={0.55cm,between origins}]
-  \qnode{2}{$R_1$} & & \\ & &
-\end{quantikz} &
+\includegraphics{node_band} &
   A node band: the wires inside it are the registers of one network node. An end node ($A$,
   $B$) has one register; a repeater $R_i$ has two, $R_i[1]$ facing the left link and $R_i[2]$
   the right one. \\
-\begin{quantikz}[mid]
-  \qsite[qec site color=red]{1}{2}{Bob} & \gate{U} & &
-\end{quantikz} &
+\includegraphics{node_site} &
   A site: a translucent region marking where (at which node) the operations inside it happen. \\
-\begin{quantikz}[mid, column sep=0.35cm, row sep={0.6cm,between origins}]
-  & \ctrl{1}\qexpand[2,steps=1]{gadget} & \\ & \targ{} &
-\end{quantikz} &
+\includegraphics{node_zoom} &
   A zoom-in frame: the circuit inside is the implementation of the gadget named below it. \\
 \bottomrule
 \end{tabular}
@@ -206,12 +179,7 @@ Glyph & Meaning \\ \midrule
 
 \begin{figure}[h]
 \centering
-\begin{quantikz}[row sep={1.2cm,between origins}, column sep=0.4cm]
-  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl[qec count=9]{0} & & &
-    \qencode[qec to=1]{1}{913}{r} & \lvl{1} & \\
-  \qnode{1}{$B$} & \lvl[qec count=9]{0} & \qchannel{f_{\mathrm{in}}} & \lvl{1} &
-    \qdecode{1}{lookup}{r} & \lvl{1} &
-\end{quantikz}
+\includegraphics{round_link}
 \caption{One round of 913 on the link $A$--$B$.}
 \label{fig:round}
 \end{figure}
@@ -246,10 +214,10 @@ A whole protocol is summarized by a \emph{composition diagram} (Fig.~\ref{fig:co
 \begin{figure}[h]
 \centering
 \begin{tabular}{r l @{\qquad} r l}
-\code{111} (CCC) & \qchain[link length=1.25cm]{3}{CCC}{} &
-\code{3XX} & \qchain[link length=1.25cm]{3}{3XX}{} \\ \noalign{\vspace{10pt}}
-\code{X1X} & \qchain[link length=1.25cm]{3}{X1X}{} &
-\code{2X}, codes & \qchain[labels=codes, link length=1.25cm]{1}{2X}{913,923}
+\code{111} (CCC) & \chainfig{chain_ccc} &
+\code{3XX} & \chainfig{chain_3xx} \\ \noalign{\vspace{10pt}}
+\code{X1X} & \chainfig{chain_x1x} &
+\code{2X}, codes & \chainfig{chain_2x_codes}
 \end{tabular}
 \caption{Composition diagrams on three repeaters, and one on one repeater with the codes
 printed.}

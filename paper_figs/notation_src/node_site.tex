@@ -1,0 +1,10 @@
+%% Drawing for notation.tex: node_site.  `make paper-figs` builds it into
+%% ../notation_figs/node_site.pdf, which notation.tex includes.
+\documentclass[border=1pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  \qsite[qec site color=red]{1}{2}{Bob} & \gate{U} & &
+\end{quantikz}
+\end{document}

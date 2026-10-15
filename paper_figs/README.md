@@ -21,6 +21,13 @@ Every source's header comment describes what it shows, and can serve as a captio
 Its last section maps each glyph to its QuLtikz macro. That section is for the authors, not
 the paper.
 
+`notation.tex` does not need QuLtikz: every drawing in it is a precompiled PDF in
+`notation_figs/`. To use it in Overleaf, upload `notation.tex` and the `notation_figs/` folder
+side by side; it also needs amsmath, amssymb, array, booktabs, stmaryrd and graphicx, all of
+which Overleaf has. The drawings' sources are in `notation_src/` (one standalone file each),
+and `make paper-figs` rebuilds them. `make check` verifies that `notation.tex` still compiles
+without QuLtikz.
+
 | Section | File | Shows |
 | --- | --- | --- |
 | II Introduction | `s2_gadgets.pdf` | The five gadgets (cat state, syndrome extraction, encoder, decoder, entanglement swap), and one protocol built from them: one round of 913 on each link of a one-repeater chain, then the swap. |

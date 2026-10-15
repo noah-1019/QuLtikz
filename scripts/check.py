@@ -58,6 +58,11 @@ def check_logs():
             warn(f"{name}: {o}")
         if not errs and not pkg:
             ok(f"{name}: no errors or package warnings")
+        # paper_figs/notation.tex must compile without QuLtikz (it includes precompiled PDFs),
+        # so the notes can go to Overleaf with just its notation_figs/ folder
+        if log.stem == "notation":
+            (ok if "qultikz.sty" not in txt else fail)(f"{name}: compiles without QuLtikz")
+            continue
         # version guard + hooks (ROADMAP 4): informational lines, see tests/version-guard.tex
         want = ("quantikz is newer than the tested 2023/05/24" if log.stem == "version-guard"
                 else "quantikz 2023/05/24 is the tested version")

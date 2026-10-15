@@ -34,6 +34,9 @@ The convention, which every change must preserve:
   built by `make`, structure checked by `check.py` (`check_protocol`).
 - `paper_figs/` – figures for the paper draft, one per section (`README.md` maps them);
   `make paper-figs` rebuilds the PDFs in place. Keep them in step with the draft.
+  `paper_figs/notation.tex` includes its drawings as precompiled PDFs (`notation_figs/`, built
+  from `notation_src/`) so it compiles without QuLtikz on Overleaf. To change a drawing, edit
+  its source in `notation_src/`, never the `.tex` (check.py fails if it loads QuLtikz).
 - `tests/*.tex` – regression and smoke tests (`standalone` class). Each file's header says
   what `scripts/check.py` asserts about it.
 - `tests/errors/*.tex` – expected-failure tests; the `% expect:` header holds the
