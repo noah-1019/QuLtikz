@@ -60,6 +60,13 @@ Verified against quantikz 1.0.1 (2023/05/24), file
   `qec level out`). `\qec@autotype` applies the state when it resolves a cell with
   column > `<col>` in that row. The `\setwiretype` hook clears both. All of it is
   forgotten in the `\resetwiretypes` hook at the end of each diagram.
+- Pending state stores a wire **type** (`qec@pendtype@<row>`) and an optional level.
+  `qec level out=R` gives the type from R, and `\qmeasure` gives type `c` with no level.
+- Labels handed to `\gateinput/\gateoutput` are used after the cell has ended. Pass
+  their **text** (`\edef` + `\unexpanded\expandafter`), never a macro that is local to the
+  cell (see `\qtele`'s `qec ports out`).
+- `\qsite` is a `\gategroup` with quantikz's `background` key. That draws it on the
+  `background` layer, under the wires (`quantback`) and the gadgets (`main`).
 - **Row levels** (for `level colors`): `qec@lvl@<row>` holds the detokenized level of the
   row's current wire. `\lvl` sets it, and so does an applied pending level; any
   `\setwiretype` clears it. `\qec@ink` turns it into `draw=<colour>,` for the `\fullwire`
@@ -98,6 +105,8 @@ Verified against quantikz 1.0.1 (2023/05/24), file
   label-dependent size, `A_m` got a bigger circle than `A`.
 - `pdftoppm` at 150 dpi makes some 0.8pt wires look thicker than others. Judge widths
   with PyMuPDF (`check.py`), not from PNGs.
+- A dimension stored as a string must never directly follow a digit: `4\qec@x/3` with
+  `\qec@x` = `7.1pt` is 47.1pt/3. Write `\qec@x*4/3`.
 - The Makefile captures console output in `*.stdout`. Never `*.out`, which is hyperref's
   bookmark file (the manual uses hyperref).
 - PyMuPDF span boxes come from font metrics, and LuaTeX/XeTeX report taller ones. Compare

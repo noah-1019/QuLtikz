@@ -36,19 +36,28 @@ and works with pdfLaTeX, LuaLaTeX and XeLaTeX.
 | `\qswap[opts]{name}{A}{A_m}{B_m}{B}` | entanglement swap; the memory rows stop |
 | `\qlgate[opts]{P_i}{R}`, `\qctrl[opts]{k}` | logical single- and multi-qubit gates |
 | `\lvl{R}` | level marker |
+| `\qmeasure[opts]{wires}{basis}{type}` | logical measurement (rows turn classical) |
+| `\qdistill[opts]{in}{out}{name}{rounds}` | entanglement distillation |
+| `\qconvert[opts]{wires}{from}{to}` | code conversion / switching |
+| `\qtele[opts]{name}{D}{A}{B}` | teleportation-based EC step |
+| `\qtransmit[opts]{wires}{destination}` | send the state to another location ("to Bob") |
+| `\qsite[opts]{wires}{steps}{name}` | translucent region marking the network site of part of the circuit |
 | `\qexpand[gategroup opts]{name}` | zoom-in frame around the circuit of one gadget |
 
 Useful options include `qec flip`, `qec out={...}`, `qec stub length=...`,
-`qec level out=R`, `qec ports out` and `\qecset{level colors={0=black,1=blue!70!black}}`.
+`qec level out=R`, `qec ports out`, `qec site color=red`, `qec site label=below` and
+`\qecset{level colors={0=black,1=blue!70!black}}`.
 Bad arguments stop with an error that names the cell, e.g.
 `\qswap in cell 2-2 reaches row 5, but the diagram has only 4 rows`.
+
+![Protocol and network gadgets](docs/network-gadgets.png)
 
 ![Worked examples](docs/examples.png)
 
 ## Documentation
 
 - `qultikz-demo.pdf`: the reference sheet. It has every gadget, a page of options with
-  their defaults, and the two worked examples above.
+  their defaults, and the worked examples above.
 - `build/docs/qultikz-doc.pdf` (run `make`): the manual. It covers every macro and key,
   the error messages, and common pitfalls.
 

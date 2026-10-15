@@ -95,6 +95,65 @@ the two memory wires stop at the swap automatically \\
 \end{tabular}}
 
 \newpage
+\section*{Protocol and network gadgets}
+
+{\small
+\begin{tabular}{>{\raggedright}p{2.3cm} c >{\raggedright\arraybackslash}p{5.2cm}}
+\toprule
+Gadget & Glyph & Macro \\ \midrule
+
+Logical measurement &
+{\begin{quantikz}
+  & \lvl{R} & \qmeasure{1}{\bar X}{Type} & &
+\end{quantikz}} &
+\cs{qmeasure}\oarg{opts}\marg{wires}\marg{basis}\marg{type}: the rows turn classical after
+it (\key{qec level out=}\marg{R}: they stay quantum) \\[6pt]
+
+Entanglement distillation &
+{\begin{quantikz}[row sep={0.6cm,between origins}]
+  & \lvl{0} & \qdistill{4}{2}{Name}{r} & \\
+  & \lvl{0} & & \\
+  & \lvl{0} & & \\
+  & \lvl{0} & &
+\end{quantikz}} &
+\cs{qdistill}\oarg{opts}\marg{wires in}\marg{wires out}\marg{name}\marg{rounds}: the top
+\marg{wires out} rows go on (the bottom ones with \key{qec flip}), the others stop \\[16pt]
+
+Code conversion &
+{\begin{quantikz}
+  & \lvl{R} & \qconvert{1}{Code$_1$}{Code$_2$} & \lvl{R} &
+\end{quantikz}} &
+\cs{qconvert}\oarg{opts}\marg{wires}\marg{from}\marg{to}; the level stays \\[6pt]
+
+Teleportation-based EC &
+{\begin{quantikz}[row sep={0.75cm,between origins}]
+  & \lvl{R} & \qtele{Name}{D}{A}{B} & & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & \lvl{R} &
+\end{quantikz}} &
+\cs{qtele}\oarg{opts}\marg{name}\marg{D}\marg{A}\marg{B}: data block $D$ and an encoded Bell
+pair $A,B$; $D$ and $A$ are measured, the data leaves on row $B$
+(\key{qec ports out} circles it) \\[16pt]
+
+Transmission &
+{\begin{quantikz}
+  & \lvl{R} & \qtransmit{1}{Bob} & \lvl{R} &
+\end{quantikz}} &
+\cs{qtransmit}\oarg{opts}\marg{wires}\marg{destination}: the state is sent to another
+location \\[6pt]
+
+Network site &
+{\begin{quantikz}[row sep={0.6cm,between origins}]
+  \qsite{2}{3}{Alice} & \gate{U} & & \qsite[qec site color=red]{2}{2}{Bob} & & \\
+  & & & & &
+\end{quantikz}} &
+\cs{qsite}\oarg{opts}\marg{wires}\marg{steps}\marg{name}: a translucent region behind
+\marg{wires} rows and \marg{steps} columns from its cell, marking where those operations
+happen; \key{qec site color=}\marg{colour} \\
+\bottomrule
+\end{tabular}}
+
+\newpage
 \section*{Options}
 
 \noindent Node keys, passed to a gadget in \oarg{opts}:
@@ -105,13 +164,16 @@ the two memory wires stop at the swap automatically \\
 \toprule
 Key & Effect \\ \midrule
 \key{qec flip} & output side on top: the classical stub points up, a trapezoid's narrow side
-  faces up \\
+  faces up; \cs{qdistill} keeps its bottom rows \\
 \key{qec out=}\marg{label} & relabels the classical stub; \key{qec out=\{\}} removes it \\
 \key{qec stub length=}\marg{dim} & this gadget's stub length (default: \key{stub length}) \\
 \key{qec level out=}\marg{R} & the gadget's rows switch to level $R$ after it (thick for
-  $R\neq0$) without a \cs{lvl} cell; \cs{qsource}, \cs{qencode}, \cs{qsynd}, \cs{qdecode} \\
-\key{qec ports out} & \cs{qswap} only: circles the outputs of rows $A$ and $B$ too, with the
-  input labels; \key{qec ports out=\{$A'$\}\{$B'$\}} with other labels \\
+  $R\neq0$) without a \cs{lvl} cell; every gadget with a \marg{wires} argument \\
+\key{qec ports out} & \cs{qswap}: circles the outputs of rows $A$ and $B$ too, with the
+  input labels; \key{qec ports out=\{$A'$\}\{$B'$\}} with other labels. \cs{qtele}: circles
+  the output on row $B$ (label $D$, or \key{qec ports out=\{$D'$\}}) \\
+\key{qec site color=}\marg{colour} & \cs{qsite} only: colour of the region and its name
+  (default: \key{site color}) \\
 any TikZ key & styles the node: \key{fill=blue!10}, \key{dashed}, \dots \\
 \bottomrule
 \end{tabular}}
@@ -145,6 +207,12 @@ Key & Default & Meaning \\ \midrule
 \key{field font} & \cs{scriptsize} & \textit{val:}, \textit{type:}, \textit{rounds:} lines \\
 \key{note font} & \cs{scriptsize} & corner notes (type, $r$) \\
 \key{level format} & \verb|R{=}#1| & label of \cs{lvl} (math mode) \\
+\key{measure bulge} & 2.5mm & how far \cs{qmeasure}'s round side bulges out \\
+\key{teleport point} & 3mm & points of the \cs{qtele} hexagon \\
+\key{arrow head} & 3.5mm & length of the \cs{qtransmit} arrow head \\
+\key{site color} & blue & default colour of \cs{qsite} regions \\
+\key{site opacity} & 0.12 & fill opacity of \cs{qsite} regions \\
+\key{site font} & small bold & names of \cs{qsite} regions \\
 \key{level colors} & off & \verb|{0=black,1=blue!70!black}|: tints quantum and logical wires,
   and the markers, by the level set by \cs{lvl} or \key{qec level out}; \verb|{}| turns it off \\
 \bottomrule
@@ -196,6 +264,25 @@ Encoder stubs are switched off here with \key{qec out=\{\}}; the top-row gadgets
 \end{quantikz}
 \end{center}
 
+\bigskip
+\section*{Example: sending half of an encoded Bell pair to Bob}
+
+\begin{center}
+\begin{quantikz}[row sep={1.5cm,between origins}, column sep=0.3cm]
+  \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$}\qsite{2}{5}{Alice} & \lvl{0} &
+    \qencode[qec flip]{1}{Steane}{1} & \lvl{1} & \qsynd[qec flip]{1}{X^{\otimes 7}}{Steane} &
+    & & \rstick{$A$} \\
+  & \lvl{0} & \qencode[qec out={}]{1}{Steane}{1} & \lvl{1} & \qtransmit{1}{Bob} &
+    \qsynd{1}{X^{\otimes 7}}{Steane}\qsite[qec site color=red, qec site label=below]{1}{2}{Bob} &
+    \qdecode{1}{lookup}{3} & \rstick{$B$}
+\end{quantikz}
+\end{center}
+
+\noindent
+\cs{qsite} regions mark where each operation happens; \cs{qtransmit} moves the logical
+qubit from Alice's site to Bob's.
+
+\bigskip
 \noindent
 The frame is \verb|\qexpand[3,steps=2]{Rep-3 ($r{=}0$)}|, a \cs{gategroup} in the
 zoom-in style. One level-$R$ wire stands for a whole code block, so the zoomed-in view maps

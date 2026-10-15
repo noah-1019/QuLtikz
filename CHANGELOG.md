@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.10 (2026-10-14)
+
+- New gadgets (ROADMAP 9):
+  - `\qmeasure[opts]{wires}{basis}{type}`: logical measurement, a D shape. The rows
+    become classical after it (`qec level out=R` keeps them quantum).
+  - `\qdistill[opts]{wires in}{wires out}{name}{rounds}`: entanglement distillation. The
+    right edge spans the kept rows (top, or bottom with `qec flip`), the others stop, and
+    there is a herald stub.
+  - `\qconvert[opts]{wires}{from}{to}`: code conversion / switching, a parallelogram.
+  - `\qtele[opts]{name}{D}{A}{B}`: teleportation-based EC on three rows, a hexagon with
+    circled ports. D and A stop, the data leaves on row B, and there is a Bell-outcomes
+    stub.
+- Quantum networks:
+  - `\qtransmit[opts]{wires}{destination}`: a block arrow labelled "to destination".
+  - `\qsite[opts]{wires}{steps}{name}`: a translucent region behind part of the circuit
+    naming the site where it happens. It takes `qec site color=...` and
+    `qec site label=below`.
+- New `\qecset` keys: `measure bulge`, `teleport point`, `arrow head`, `site color`,
+  `site opacity`, `site font`, `stub background`.
+- **Appearance change:** stub labels no longer get a white box by default (inside a
+  `\qsite` it showed as a patch). `\qecset{stub background=white}` restores v0.5–v0.9.
+- `qec level out` now works on every gadget that takes a wires argument.
+- Reference sheet: a page for the new gadgets, and a network example.
+
 ## v0.9 (2026-10-14)
 
 - New `\qecset{level colors={0=black, 1=blue!70!black, ...}}`, off by default: quantum and

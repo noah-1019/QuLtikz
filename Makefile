@@ -53,7 +53,8 @@ png: all | $(BUILD)/png
 
 # docs/*.png: committed renders of the reference sheet for README.md
 readme-png: $(DEMOPDF)
-	@python3 scripts/readme_png.py $(DEMOPDF) 1:docs/reference-sheet.png 3:docs/examples.png
+	@python3 scripts/readme_png.py $(DEMOPDF) 1:docs/reference-sheet.png 2:docs/network-gadgets.png \
+	  4:docs/examples.png
 
 $(BUILD) $(BUILD)/tests $(BUILD)/png $(BUILD)/docs:
 	@mkdir -p $@

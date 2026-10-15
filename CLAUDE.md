@@ -9,7 +9,10 @@ The convention, which every change must preserve:
 
 1. **Gadget kind = shape.** Sources are a box with an output fan, encoders add an input
    funnel, syndrome extraction is a trapezoid, decoders are a trapezoid with a doubled
-   wide edge, the entanglement swap is a tall box with circled ports.
+   wide edge, the entanglement swap is a tall box with circled ports. Teleportation EC
+   is a hexagon with circled ports, logical measurement a D, and distillation narrows
+   from inputs to outputs. Code conversion is a parallelogram and transmission an arrow.
+   A network site is a translucent region behind the circuit, not a gadget.
 2. **Implementation = the text on the shape** (name, validation, type, rounds).
 3. **Encoding level = the wire.** `\lvl{R}` marks a wire's level; any level other than 0
    is a logical wire and is drawn thick. Gadgets never carry the level themselves.
@@ -92,6 +95,12 @@ All gadget macros are expandable and must be the first thing in a quantikz cell,
 | `\qswap[opts]{name}{A}{A_m}{B_m}{B}` | entanglement swap on 4 consecutive wires; memory rows stop |
 | `\qlgate[opts]{P_i}{R}` | logical single-qubit gate, label `P_i^{(R)}` |
 | `\qctrl[opts]{k}` | control side of a logical multi-qubit gate, target k rows away (k<0: above) |
+| `\qmeasure[opts]{wires}{basis}{type}` | logical measurement (D); rows turn classical after it |
+| `\qdistill[opts]{in}{out}{name}{rounds}` | entanglement distillation; the top `out` rows go on (bottom with `qec flip`), the rest stop |
+| `\qconvert[opts]{wires}{from}{to}` | code conversion / switching (parallelogram) |
+| `\qtele[opts]{name}{D}{A}{B}` | teleportation-based EC on 3 rows; D and A stop, data leaves on B |
+| `\qtransmit[opts]{wires}{dest}` | transmission to another location (arrow, "to dest") |
+| `\qsite[opts]{wires}{steps}{name}` | translucent network-site region behind the circuit (not a gadget; may share a cell) |
 | `\qexpand[gategroup opts]{name}` | zoom-in frame: `\gategroup` in the house style (dashed, rounded, name below) |
 | `\lvl[opts]{R}` | level marker, alone in a cell; sets the row to physical (R=0) or logical |
 | `\qport{A}`, `\qportout{A}` | legacy manual port circles (still supported) |
@@ -100,11 +109,14 @@ All gadget macros are expandable and must be the first thing in a quantikz cell,
 Node keys for `[opts]`: `qec flip` (output side on top), `qec out={label}` (classical
 stub label; `{}` removes it), `qec stub length=<dim>` (this gadget's stub), `qec level out=R` (the gadget's rows switch
 to level R's wire type after its column; `\qsource/\qencode/\qsynd/\qdecode` only),
-`qec ports out` / `qec ports out={A'}{B'}` (`\qswap` only: output circles on rows A and B),
+`qec ports out` / `qec ports out={A'}{B'}` (`\qswap`: output circles on rows A and B;
+`\qtele`: on row B), `qec site color=<colour>` and `qec site label=below` (`\qsite`),
 plus any TikZ key. Global settings: `\qecset{...}` with
 `fan width`, `funnel width`, `overhang`, `decoder overhang`, `stub length`, `port room`,
 `port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`,
-`level colors` (off by default; `{0=black,1=blue!70!black}` tints wires by level).
+`level colors` (off by default; `{0=black,1=blue!70!black}` tints wires by level),
+`stub background` (none), `measure bulge`, `teleport point`, `arrow head`, `site color`,
+`site opacity`, `site font`.
 
 ## Design rules
 

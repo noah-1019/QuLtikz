@@ -48,7 +48,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 8. ~~**Swap output ports.**~~ Done in v0.7. Optional circles on the outputs (`qec ports out` key, or a second
    macro), same size and padding rules as the inputs. Acceptance: geometry test like
    `test_swap` for the right-hand side.
-9. **More gadget kinds (NEEDS-NOAH for every glyph).** Candidates from Noah's protocols:
+9. ~~**More gadget kinds (NEEDS-NOAH for every glyph).**~~ Done in v0.10 (approved glyphs: D measurement, distillation taper, parallelogram conversion, hexagon teleportation EC), together with `\qtransmit` and `\qsite` for networks. Candidates from Noah's protocols:
    teleportation-based EC step, code conversion / code switching, entanglement
    distillation, logical measurement. For each: propose a shape consistent with the
    convention (kind = shape, implementation = text), get approval, implement as a

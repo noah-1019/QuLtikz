@@ -39,6 +39,7 @@
 \date{}
 
 \begin{document}
+\sloppy  % long macro names in running text
 \maketitle
 
 \tableofcontents
@@ -67,9 +68,12 @@ macro kept its name.
 
 Three rules, and every figure follows them:
 \begin{enumerate}
-\item \textbf{Gadget kind = shape.} A source is a box with an output fan; an encoder adds an
-  input funnel. Syndrome extraction is a trapezoid, and a decoder is a trapezoid whose
-  wide edge is doubled. The entanglement swap is a tall box with circled ports.
+\item \textbf{Gadget kind = shape.} A source is a box with an output fan; an encoder adds an input
+  funnel. Syndrome extraction is a trapezoid, and a decoder is a trapezoid whose
+  wide edge is doubled. The entanglement swap is a tall box with circled ports, and
+  teleportation-based EC a hexagon with circled ports. A logical measurement is a D; a
+  distillation narrows from its inputs to its outputs. A code conversion is a
+  parallelogram, and a transmission an arrow.
 \item \textbf{Implementation = text on the shape}: the name, validation, type and number
   of rounds.
 \item \textbf{Encoding level = the wire.} \cs{lvl}\marg{R} marks a wire's level. Any
@@ -236,6 +240,100 @@ whole code block, so the zoomed-in view maps it to the $n$ wires of that block.
 \end{quantikz}
 \end{example}
 
+\subsection{Logical measurement}
+\cs{qmeasure}\oarg{opts}\marg{wires}\marg{basis}\marg{type}. A D shape. The basis is set in
+math mode, and \marg{type} is a small corner note that may be empty. The measured rows
+become classical after it. With \key{qec level out=}\marg{R} they continue at level $R$
+instead, for a measurement that does not destroy the block.
+
+\begin{example}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qmeasure{1}{\bar X}{transversal} & & \\
+  & \lvl{1} & \qmeasure[qec level out=1]{1}{\bar Z}{} & &
+\end{quantikz}
+\end{example}
+
+\subsection{Entanglement distillation}
+\cs{qdistill}\oarg{opts}\marg{wires in}\marg{wires out}\marg{name}\marg{rounds}. The left
+edge spans all \marg{wires in} rows. The right edge spans only the \marg{wires out} rows that
+go on: the top ones, or the bottom ones with \key{qec flip}. The other rows stop at the
+gadget. The classical stub is the \emph{herald}. \marg{wires out} must be at least 1 and
+smaller than \marg{wires in}.
+
+\begin{example}
+\begin{quantikz}[row sep={0.75cm,between origins}]
+  & \lvl{0} & \qdistill{4}{2}{DEJMPS}{1} & & \\
+  & \lvl{0} & & & \\
+  & \lvl{0} & & & \\
+  & \lvl{0} & & &
+\end{quantikz}
+\end{example}
+
+\subsection{Code conversion}
+\cs{qconvert}\oarg{opts}\marg{wires}\marg{from}\marg{to}. A parallelogram labelled
+\emph{from}~$\to$~\emph{to}, for code conversion or code switching. It has no stub
+(\key{qec out=}\marg{label} adds one), and the wire keeps its level.
+
+\begin{example}
+\begin{quantikz}
+  & \lvl{1} & \qconvert{1}{Steane}{Reed--Muller} & \lvl{1} &
+\end{quantikz}
+\end{example}
+
+\subsection{Teleportation-based EC}
+\cs{qtele}\oarg{opts}\marg{name}\marg{D}\marg{A}\marg{B}. One teleportation-based (Knill)
+error-correction step on three consecutive rows: the data block $D$ and an encoded Bell
+pair $A$, $B$. The shape is a hexagon with circled input ports (an empty label leaves its
+circle out). $D$ and $A$ are measured in the Bell basis and stop. The corrected data
+leaves on row $B$, and the classical stub carries the \emph{Bell outcomes}.
+\key{qec ports out} circles the output with the label $D$, and
+\key{qec ports out=\{$D'$\}} with another label.
+
+\begin{example}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  \lstick{data} & \lvl{1} & \qtele[qec ports out]{Knill EC}{D}{A}{B} & & \\
+  \lstick[2]{$\ket{\overline{\Phi^+}}$} & \lvl{1} & & & \\
+  & \lvl{1} & & &
+\end{quantikz}
+\end{example}
+
+\section{Quantum networks}
+
+\subsection{Transmission}
+\cs{qtransmit}\oarg{opts}\marg{wires}\marg{destination}. The state is sent to another
+location: a block arrow pointing right, labelled ``to \emph{destination}''. The head sticks
+out of its column by \key{arrow head} (3.5mm), so give it at least that much
+\key{column sep}. Redefine \cs{qectransmitlabel} to change the word ``to''.
+
+\begin{example}
+\begin{quantikz}
+  & \lvl{1} & \qtransmit{1}{Bob} & \lvl{1} &
+\end{quantikz}
+\end{example}
+
+\subsection{Sites}
+\cs{qsite}\oarg{opts}\marg{wires}\marg{steps}\marg{name}. A translucent, rounded region
+behind \marg{wires} rows and \marg{steps} columns, starting at the cell it is in. It marks
+where (at which network node) those operations happen. It is drawn under the wires, and
+the name sits above its top left corner. Options:
+\key{qec site color=}\marg{colour} (default \key{site color}, blue);
+\key{qec site label=below} puts the name under the bottom left corner, which helps when
+sites are stacked. Any other key styles the region. Like \cs{gategroup}, \cs{qsite} can
+share a cell with a gadget, as long as it comes after it.
+
+\begin{example}
+\begin{quantikz}[row sep={1.1cm,between origins}, column sep=0.4cm]
+  \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$}\qsite{2}{3}{Alice} & \lvl{0} &
+    \qtransmit{1}{Bob} &
+    \qsynd{1}{ZZ}{}\qsite[qec site color=red]{1}{2}{Bob} & & \\
+  & \lvl{0} & & & &
+\end{quantikz}
+\end{example}
+
+Neighbouring sites leave the column gap between them free. Sites in the same columns
+but different rows can be stacked; use \key{qec site label=below} on the lower one if its
+name would land on the upper one's gadgets.
+
 \section{Node keys}\label{sec:keys}
 
 {\small
@@ -243,15 +341,18 @@ whole code block, so the zoomed-in view maps it to the $n$ wires of that block.
 \toprule
 Key & Effect \\ \midrule
 \key{qec flip} & output side on top: the stub points up, and a trapezoid's narrow side faces
-  up \\
+  up; \cs{qdistill} keeps its bottom rows \\
 \key{qec out=}\marg{label} & relabels the classical stub; \key{qec out=\{\}} removes it.
   Defaults: \emph{syndrome set} (\cs{qencode}, \cs{qdecode}), \emph{syndrome} (\cs{qsynd}),
-  \emph{logical syndromes} (\cs{qswap}); \cs{qsource} has none \\
+  \emph{logical syndromes} (\cs{qswap}), \emph{herald} (\cs{qdistill}), \emph{Bell
+  outcomes} (\cs{qtele}); the others have none \\
 \key{qec stub length=}\marg{dim} & this gadget's stub length (default: \key{stub length}) \\
-\key{qec level out=}\marg{R} & the gadget's rows switch to level $R$ after it; \cs{qsource},
-  \cs{qencode}, \cs{qsynd}, \cs{qdecode} \\
-\key{qec ports out}, \key{qec ports out=\{$A'$\}\{$B'$\}} & \cs{qswap} only: circled
-  outputs on rows $A$ and $B$ \\
+\key{qec level out=}\marg{R} & the gadget's rows switch to level $R$ after it; every gadget
+  with a \marg{wires} argument \\
+\key{qec ports out}, \key{qec ports out=\{$A'$\}\{$B'$\}} & \cs{qswap}: circled outputs on
+  rows $A$ and $B$; \cs{qtele}: on row $B$ (\key{qec ports out=\{$D'$\}}) \\
+\key{qec site color=}\marg{colour} & \cs{qsite}: colour of the region and its name \\
+\key{qec site label=below} & \cs{qsite}: name under the region instead of above \\
 any TikZ key & styles the node: \key{fill=blue!10}, \key{dashed}, \key{red}, \dots \\
 \bottomrule
 \end{tabular}}
@@ -278,13 +379,22 @@ Key & Default & Meaning \\ \midrule
 \key{note font} & \cs{scriptsize} & corner notes (type, $r$) \\
 \key{level format} & \verb|R{=}#1| & label of \cs{lvl}, in math mode \\
 \key{level colors} & off & level-to-colour map, e.g.\ \verb|{0=black,1=blue!70!black}| \\
+\key{stub background} & none & fill behind stub labels, e.g.\ \verb|white| to keep them
+  legible over a wire \\
+\key{measure bulge} & 2.5mm & how far \cs{qmeasure}'s round side bulges out \\
+\key{teleport point} & 3mm & points of the \cs{qtele} hexagon \\
+\key{arrow head} & 3.5mm & length of the \cs{qtransmit} head \\
+\key{site color} & blue & default colour of \cs{qsite} regions \\
+\key{site opacity} & 0.12 & fill opacity of \cs{qsite} regions \\
+\key{site font} & small bold & names of \cs{qsite} regions \\
 \bottomrule
 \end{tabular}}
 
 \smallskip
 More can be changed by redefining these macros with \cs{renewcommand}: \cs{qecstubfont}
 (stub labels, \cs{scriptsize}), \cs{qecexpandfont} (\cs{qexpand} labels), and the field
-labels \cs{qecvallabel}, \cs{qectypelabel}, \cs{qecroundslabel}. The styles
+labels \cs{qecvallabel}, \cs{qectypelabel}, \cs{qecroundslabel}, and \cs{qectransmitlabel}
+(the ``to'' of \cs{qtransmit}). The styles
 \key{qec expand} and \key{qec expand label} change every zoom-in frame, for example
 \verb|\tikzset{qec expand/.append style={blue}}|.
 
@@ -322,6 +432,10 @@ Bad arguments stop the run with a message that names the macro and the cell
 \item[Stubs can run into the next row.] Classical stubs point down by default. Where one
   meets a gadget below, use \key{qec flip}, \key{qec stub length=...} or
   \key{qec out=\{\}} and route the classical wire with \cs{wire}.
+\item[Shapes that reach past their column.] The trapezoids' overhang, the
+  \cs{qmeasure} bulge, the \cs{qtele} points, the \cs{qconvert} slant and the
+  \cs{qtransmit} head are drawn outside the cell. With a very small \key{column sep} they
+  touch their neighbours.
 \item[Swap memory rows stop.] To keep a memory qubit going after \cs{qswap}, put
   \cs{setwiretype}\marg{l} (or \marg{q}) in a later cell of its row.
 \end{description}
