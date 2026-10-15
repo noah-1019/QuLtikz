@@ -1,0 +1,26 @@
+% Regression test: entanglement swap with output ports (`qec ports out`).
+% scripts/check.py asserts, for both diagrams:
+%   * six port circles inside the swap box (>= 1.5pt clearance), all the same diameter
+%   * the two output circles sit on rows A and B (centred on the wire) at the right edge,
+%     mirroring the input circles (same distance to the box edge)
+% Diagram 1 reuses the input labels (bare key); diagram 2 gives its own ({A'}{B'}).
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qswap[qec ports out]{BSM}{A}{A_m}{B_m}{B} & \lvl{1} & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & \lvl{1} &
+\end{quantikz}
+
+\vspace{1.2cm}
+
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qswap[qec ports out={A'}{B'}, qec out={}]{BSM}{A}{A_m}{B_m}{B} & \lvl{1} & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & \lvl{1} &
+\end{quantikz}
+\end{document}

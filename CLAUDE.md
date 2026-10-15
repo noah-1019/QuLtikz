@@ -90,8 +90,9 @@ All gadget macros are expandable and must be the first thing in a quantikz cell,
 
 Node keys for `[opts]`: `qec flip` (output side on top), `qec out={label}` (classical
 stub label; `{}` removes it), `qec stub length=<dim>` (this gadget's stub), `qec level out=R` (the gadget's rows switch
-to level R's wire type after its column; `\qsource/\qencode/\qsynd/\qdecode` only), plus
-any TikZ key. Global settings: `\qecset{...}` with
+to level R's wire type after its column; `\qsource/\qencode/\qsynd/\qdecode` only),
+`qec ports out` / `qec ports out={A'}{B'}` (`\qswap` only: output circles on rows A and B),
+plus any TikZ key. Global settings: `\qecset{...}` with
 `fan width`, `funnel width`, `overhang`, `decoder overhang`, `stub length`, `port room`,
 `port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`.
 

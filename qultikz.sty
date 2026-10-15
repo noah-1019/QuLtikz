@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.6 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.7 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -399,9 +399,11 @@
 \pgfkeys{/qec/scan/.is family, /qec/scan,
   .unknown/.code     = {},
   qec level out/.code = {\def\qec@lvlout{#1}},
+  qec ports out/.code = {\def\qec@portsout{#1}},   % \qswap only
+  qec ports out/.default = \qec@same,
 }
-\def\qec@scanopts#1{\let\qec@lvlout\relax\pgfqkeys{/qec/scan}{#1}}
-\tikzset{qec level out/.code={}}
+\def\qec@scanopts#1{\let\qec@lvlout\relax\let\qec@portsout\relax\pgfqkeys{/qec/scan}{#1}}
+\tikzset{qec level out/.code={}, qec ports out/.code={}}
 
 %% ------------------------------------------------------------------
 %% User macros.  All gadget macros are expandable and must start a quantikz cell,
@@ -457,14 +459,30 @@
 %   (Alice, Alice's memory, Bob's memory, Bob).  The four labels become the circled ports;
 %   leave one empty for no circle.  The two memory wires stop at the swap; to keep one
 %   going, put \setwiretype{l} (or q) in the next cell of that row.
+%   [qec ports out] also circles the outputs of rows A and B with the same labels;
+%   [qec ports out={A'}{B'}] with other labels.
 \NewExpandableDocumentCommand\qswap{O{}mmmmm}{%
   \gate[wires=4, style={qec block, qec port pad, qec out={logical syndromes}, \unexpanded{#1}, qec finish}]%
     {{\hskip\qec@portroom\qec@vbody{2}{\hbox{\rotatebox{90}{\qecnamefont #2}}}\hskip\qec@portroom}}%
   \qec@portat{0}{#3}\qec@portat{1}{#4}\qec@portat{2}{#5}\qec@portat{3}{#6}%
-  \qec@stoprow{1}\qec@stoprow{2}\qec@needrow\qswap{3}}
+  \qec@stoprow{1}\qec@stoprow{2}\qec@needrow\qswap{3}%
+  \qec@scanopts{#1}\ifx\qec@portsout\relax\else\qec@swapportsout{#3}{#6}\fi}
+\def\qec@same{\qec@same}  % marker value of a bare `qec ports out'
+\def\qec@swapportsout#1#2{%
+  \ifx\qec@portsout\qec@same
+    \qec@portoutat{0}{#1}\qec@portoutat{3}{#2}%
+  \else
+    \expandafter\qec@swapportsout@\qec@portsout{}{}\qec@nil
+  \fi}
+\def\qec@swapportsout@#1#2#3\qec@nil{\qec@portoutat{0}{#1}\qec@portoutat{3}{#2}}
 % circled input label on row (current + #1) of a multi-wire gadget
 \newcommand\qec@portat[2]{\ifblank{#2}{}{%
   \edef\qec@tmp{\noexpand\gateinput[label style={qec port},
+    row=\the\numexpr\pgfmatrixcurrentrow+#1\relax]}%
+  \qec@tmp{$#2$}}}
+% circled output label on row (current + #1)
+\newcommand\qec@portoutat[2]{\ifblank{#2}{}{%
+  \edef\qec@tmp{\noexpand\gateoutput[label style={qec port out},
     row=\the\numexpr\pgfmatrixcurrentrow+#1\relax]}%
   \qec@tmp{$#2$}}}
 \newcommand\qport[1]{\gateinput[label style={qec port}]{$#1$}}

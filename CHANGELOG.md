@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7 (2026-10-14)
+
+- `\qswap[qec ports out]` circles the outputs of rows A and B with the input labels;
+  `qec ports out={A'}{B'}` uses other labels. Same size and padding as the inputs.
+
 ## v0.6 (2026-10-14)
 
 - New option `qec level out=R` on `\qsource`, `\qencode`, `\qsynd` and `\qdecode`: the

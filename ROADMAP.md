@@ -45,7 +45,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 
 ## P2: features
 
-8. **Swap output ports.** Optional circles on the outputs (`qec ports out` key, or a second
+8. ~~**Swap output ports.**~~ Done in v0.7. Optional circles on the outputs (`qec ports out` key, or a second
    macro), same size and padding rules as the inputs. Acceptance: geometry test like
    `test_swap` for the right-hand side.
 9. **More gadget kinds (NEEDS-NOAH for every glyph).** Candidates from Noah's protocols:

@@ -151,6 +151,44 @@ def test_swap(doc):
             (ok if after else fail)(f"swap: row {label} continues after the box")
 
 
+def test_swap_ports(doc):
+    page = doc[0]
+    cs = circles(page)
+    boxes = []
+    for d in page.get_drawings():
+        if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") is not None and any(it[0] == "re" for it in d["items"]):
+            r = d["rect"]
+            inside = [c for c in cs if r.contains(c)]
+            if len(inside) >= 3:
+                boxes.append((r, inside))
+    if len(boxes) != 2:
+        return fail(f"swap-ports: expected 2 swap boxes, found {len(boxes)}")
+    for n, (box, ports) in enumerate(sorted(boxes, key=lambda b: b[0].y0), 1):
+        if len(ports) != 6:
+            fail(f"swap-ports {n}: expected 6 port circles, found {len(ports)}")
+            continue
+        xc = (box.x0 + box.x1) / 2
+        ins = sorted((c for c in ports if c.x1 < xc), key=lambda c: c.y0)
+        outs = sorted((c for c in ports if c.x0 > xc), key=lambda c: c.y0)
+        margin = min(min(c.y0 - box.y0, box.y1 - c.y1, c.x0 - box.x0, box.x1 - c.x1) for c in ports)
+        (ok if margin >= 1.5 else fail)(f"swap-ports {n}: six circles inside the box (min clearance {margin:.2f}bp)")
+        ds = [c.width for c in ports]
+        (ok if max(ds) - min(ds) < 0.3 else fail)(f"swap-ports {n}: all port circles equal size")
+        if len(ins) != 4 or len(outs) != 2:
+            fail(f"swap-ports {n}: expected 4 input and 2 output circles, found {len(ins)} and {len(outs)}")
+            continue
+        rows_ok = all(same((o.y0 + o.y1) / 2, (i.y0 + i.y1) / 2, 0.3) for o, i in zip(outs, (ins[0], ins[3])))
+        (ok if rows_ok else fail)(f"swap-ports {n}: output circles on rows A and B")
+        din, dout = ins[0].x0 - box.x0, box.x1 - outs[0].x1
+        (ok if same(din, dout, 0.3) else fail)(
+            f"swap-ports {n}: outputs mirror the inputs (edge distance {din:.2f} vs {dout:.2f}bp)")
+        h = segments(page)
+        for o in outs:
+            y = (o.y0 + o.y1) / 2
+            centred = [s for s in on_row(h, y, 0.3) if s[1] >= box.x1 - 0.5]
+            (ok if centred else fail)(f"swap-ports {n}: output circle at y={y:.1f} centred on its wire")
+
+
 def test_swap_restart(doc):
     page = doc[0]
     found = swap_box(page, circles(page))
@@ -296,7 +334,7 @@ def test_level_out(doc):
         "level-out: no pending level leaks into the next diagram")
 
 
-GEOMETRY_TESTS = {"gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
+GEOMETRY_TESTS = {"swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
 
