@@ -1,0 +1,28 @@
+% Regression test: automatic level propagation with `qec level out=R`.
+% scripts/check.py asserts (rows numbered top to bottom; x0/x1 = the encoder's left/right edge):
+%   rows 1-2 (2-wire encoder, qec level out=1): physical left of the encoder, logical
+%     right of it; row 2's earlier cells run after the encoder's cell, and stay physical
+%   row 3 (qec level out=1, then \setwiretype{q} two cells later): logical from the
+%     encoder up to the \setwiretype cell, physical after it
+%   row 4 (qec level out=0 on a logical row): logical left, physical right
+%   diagram 2: no pending level leaks into the next diagram (all rows physical)
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={1cm,between origins}]
+  & & \qencode[qec level out=1, qec out={}]{2}{Steane}{1} & & & & \\
+  & & & & & & \\
+  & & \qencode[qec level out=1, qec out={}]{1}{Rep}{0} & & & \setwiretype{q} & \\
+  \setwiretype{l} & & \qdecode[qec level out=0, qec out={}]{1}{lookup}{} & & & &
+\end{quantikz}
+
+\vspace{1cm}
+
+\begin{quantikz}[row sep={1cm,between origins}]
+  & & & & & & \\
+  & & & & & & \\
+  & & & & & & \\
+  & & & & & &
+\end{quantikz}
+\end{document}

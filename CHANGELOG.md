@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6 (2026-10-14)
+
+- New option `qec level out=R` on `\qsource`, `\qencode`, `\qsynd` and `\qdecode`: the
+  gadget's rows take level R's wire type (thick unless R = 0) from the next column on,
+  with no `\lvl` cell. A later `\setwiretype` or `\lvl` in the row overrides it.
+
 ## v0.5 (2026-10-14)
 
 - New node key `qec stub length=<dim>` sets one gadget's classical stub length

@@ -263,7 +263,40 @@ def test_stubs(doc):
         "stubs: stub label over a wire has a background box")
 
 
-GEOMETRY_TESTS = {"gadgets": test_gadgets, "stubs": test_stubs, "swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
+def test_level_out(doc):
+    page = doc[0]
+    h = segments(page)
+    bodies = gadget_bodies(page)
+    if len(bodies) != 3:
+        return fail(f"level-out: expected 3 gadgets, found {len(bodies)}")
+    ybot = max(b.y1 for b in bodies)
+    rows, _ = wire_rows(h, 4, ymax=ybot + 5)
+    if len(rows) != 4:
+        return fail(f"level-out: expected 4 rows in diagram 1, found {len(rows)}")
+
+    def kinds(y):
+        """'P'/'L' per segment left and right of the gadget on this row, left to right."""
+        body = next(b for b in bodies if b.y0 - 1 <= y <= b.y1 + 1)
+        xc = (body.x0 + body.x1) / 2
+        segs = sorted(on_row(h, y), key=lambda s: s[1])
+        k = lambda ss: "".join("L" if same(s[3], THICK) else "P" if same(s[3], THIN) else "?" for s in ss)
+        return k(s for s in segs if s[2] < xc), k(s for s in segs if s[1] > xc)
+
+    expect = [("PP", "LLLL"), ("PP", "LLLL"), ("PP", "LLPP"), ("LL", "PPPP")]
+    what = ["row 1 physical before the 2-wire encoder, logical after",
+            "row 2 (runs after the encoder's cell) physical before, logical after",
+            "row 3 logical after the encoder until \\setwiretype{q}, physical after it",
+            "row 4 logical before qec level out=0, physical after"]
+    for y, e, w in zip(rows, expect, what):
+        got = kinds(y)
+        (ok if got == e else fail)(f"level-out: {w} {got}")
+    rows2, _ = wire_rows(h, 4, ymin=ybot + 20)
+    w2 = [s[3] for y in rows2 for s in on_row(h, y)]
+    (ok if len(rows2) == 4 and w2 and all(same(w, THIN) for w in w2) else fail)(
+        "level-out: no pending level leaks into the next diagram")
+
+
+GEOMETRY_TESTS = {"gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
 

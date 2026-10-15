@@ -94,14 +94,51 @@ the two memory wires stop at the swap automatically \\
 \bottomrule
 \end{tabular}}
 
+\newpage
+\section*{Options}
+
+\noindent Node keys, passed to a gadget in \oarg{opts}:
+
+\smallskip
+{\small
+\begin{tabular}{>{\raggedright}p{4.2cm} >{\raggedright\arraybackslash}p{11.8cm}}
+\toprule
+Key & Effect \\ \midrule
+\key{qec flip} & output side on top: the classical stub points up, a trapezoid's narrow side
+  faces up \\
+\key{qec out=}\marg{label} & relabels the classical stub; \key{qec out=\{\}} removes it \\
+\key{qec stub length=}\marg{dim} & this gadget's stub length (default: \key{stub length}) \\
+\key{qec level out=}\marg{R} & the gadget's rows switch to level $R$ after it (thick for
+  $R\neq0$) without a \cs{lvl} cell; \cs{qsource}, \cs{qencode}, \cs{qsynd}, \cs{qdecode} \\
+any TikZ key & styles the node: \key{fill=blue!10}, \key{dashed}, \dots \\
+\bottomrule
+\end{tabular}}
+
 \medskip\noindent
-Options for every gadget, passed in \oarg{opts}: \key{qec flip} puts the output side on top,
-\key{qec out=}\marg{label} relabels the classical stub (\key{qec out=\{\}} removes it),
-\key{qec stub length=}\marg{dim} sets this gadget's stub length, and
-any TikZ key (\key{fill=blue!10}, \key{dashed}, \dots) styles the node.
-When a stub runs into a gadget below, these three keys are the layout tools: flip the
-gadget, shorten its stub, or route the classical output yourself with \cs{wire}.
-Sizes and fonts are set globally with \cs{qecset}\marg{fan width=5mm, overhang=3mm, \dots}.
+When a stub runs into a gadget below, these are the layout tools: flip the gadget,
+shorten its stub, remove it, or route the classical output yourself with \cs{wire}.
+
+\bigskip\noindent Global settings, \cs{qecset}\marg{key=value, \dots}:
+
+\smallskip
+{\small
+\begin{tabular}{>{\raggedright}p{4.2cm} >{\raggedright}p{2.4cm} >{\raggedright\arraybackslash}p{9.0cm}}
+\toprule
+Key & Default & Meaning \\ \midrule
+\key{fan width} & 4mm & output fan of sources and encoders (scaled by the wire count) \\
+\key{funnel width} & 3.5mm & input funnel of encoders (scaled by the wire count) \\
+\key{overhang} & 2mm & trapezoid overhang of \cs{qsynd} and \cs{qctrl} \\
+\key{decoder overhang} & 3mm & trapezoid overhang of \cs{qdecode} \\
+\key{stub length} & 4mm & classical output stub \\
+\key{port room} & 1.8em & room for the port circles inside \cs{qswap} \\
+\key{port size} & 15pt & diameter of every port circle \\
+\key{logical wire width} & 1.6pt & line width of logical wires \\
+\key{name font} & \cs{normalsize} & gadget names \\
+\key{field font} & \cs{scriptsize} & \textit{val:}, \textit{type:}, \textit{rounds:} lines \\
+\key{note font} & \cs{scriptsize} & corner notes (type, $r$) \\
+\key{level format} & \verb|R{=}#1| & label of \cs{lvl} (math mode) \\
+\bottomrule
+\end{tabular}}
 
 \newpage
 \section*{Example: level-1 encoded entanglement swapping}

@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.5 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.6 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -220,7 +220,11 @@
 %%   * a logical wire type "l" (\setwiretype{l}, or automatically via \lvl{R} with R != 0),
 %%     drawn with line width \qec@lww;
 %%   * rows that stop inside a gadget (the swap's memory qubits): no wire is drawn on that
-%%     row after the gadget until something restarts it (\setwiretype{...} in a later cell).
+%%     row after the gadget until something restarts it (\setwiretype{...} in a later cell);
+%%   * pending levels (qec level out=R): the rows of a gadget switch to level R's wire type
+%%     after the gadget's column, without a \lvl cell.
+%% A cell cannot set the type of rows below it directly (their earlier cells run later),
+%% so both are recorded per row with the gadget's column and applied by \qec@autotype.
 %% ------------------------------------------------------------------
 \tikzset{qec logical line/.style={line width=\qec@lww}}
 
@@ -241,8 +245,33 @@
     \ifnum\pgfmatrixcurrentcolumn>\csname qec@dead@\qec@r\endcsname\relax
       \csgundef{qec@dead@\qec@r}\fi}{}}
 
-% resolve quantikz's automatic wire type, adding the logical type and stopped rows
+% record a pending level R for #2 rows starting at the current row (qec level out=R)
+\def\qec@setpending#1#2{%
+  \foreach\qec@i in {1,...,#2}{%
+    \edef\qec@r{\the\numexpr\pgfmatrixcurrentrow+\qec@i-1\relax}%
+    \csxdef{qec@pend@\qec@r}{\the\pgfmatrixcurrentcolumn}%
+    \csxdef{qec@pendlvl@\qec@r}{#1}}}
+% apply the current row's pending level once we are past the gadget's column
+\def\qec@applypending{%
+  \ifcsdef{qec@pend@\the\pgfmatrixcurrentrow}{%
+    \ifnum\pgfmatrixcurrentcolumn>\csname qec@pend@\the\pgfmatrixcurrentrow\endcsname\relax
+      \edef\qec@lv{\csname qec@pendlvl@\the\pgfmatrixcurrentrow\endcsname}%
+      % (\qec@lvlkind compares its argument unexpanded: hand it the level's text)
+      \edef\qec@tmp{\noexpand\qec@orig@setwiretype[\the\pgfmatrixcurrentrow]%
+        {\expandafter\qec@lvlkind\expandafter{\qec@lv}}}\qec@tmp
+      \qec@droppending{\the\pgfmatrixcurrentrow}%
+    \fi}{}}
+% a \setwiretype after the gadget's column overrides a pending level
+\def\qec@cancelpending#1{%
+  \ifcsdef{qec@pend@#1}{%
+    \ifnum\pgfmatrixcurrentcolumn>\csname qec@pend@#1\endcsname\relax
+      \qec@droppending{#1}\fi}{}}
+\def\qec@droppending#1{\csgundef{qec@pend@#1}\csgundef{qec@pendlvl@#1}}
+
+% resolve quantikz's automatic wire type, adding the logical type, stopped rows and
+% pending levels
 \def\qec@autotype#1{%
+  \qec@applypending
   \ifcsundef{wire@type@\the\pgfmatrixcurrentrow}{\def\qec@wt{q}}{%
     \edef\qec@wt{\csname wire@type@\the\pgfmatrixcurrentrow\endcsname}%
     \ifdefstring{\qec@wt}{u}{\def\qec@wt{q}}{}}%
@@ -264,21 +293,23 @@
 \else
   \PackageWarning{qultikz}{quantikz internals not found: logical wires and stopped rows disabled}
 \fi
-% \setwiretype keeps its quantikz behaviour and also restarts a stopped row
+% \setwiretype keeps its quantikz behaviour, restarts a stopped row and cancels a pending
+% level
 \expandafter\ifx\csname\string\setwiretype\endcsname\relax
   \PackageWarning{qultikz}{could not hook \string\setwiretype}
 \else
   \global\advance\qec@hooks\@ne
   \expandafter\let\expandafter\qec@orig@setwiretype\csname\string\setwiretype\endcsname
   \expandafter\def\csname\string\setwiretype\endcsname[#1]#2{%
-    \qec@orig@setwiretype[#1]{#2}\qec@revive{#1}}
+    \qec@orig@setwiretype[#1]{#2}\qec@revive{#1}\qec@cancelpending{\number#1}}
 \fi
-% forget stopped rows at the end of every diagram
+% forget stopped rows and pending levels at the end of every diagram
 \ifdefined\resetwiretypes
   \global\advance\qec@hooks\@ne
   \let\qec@orig@resetwiretypes\resetwiretypes
   \def\resetwiretypes{\qec@orig@resetwiretypes
-    \foreach\qec@i in {1,...,\the\pgfmatrixcurrentrow}{\csgundef{qec@dead@\qec@i}}}
+    \foreach\qec@i in {1,...,\the\pgfmatrixcurrentrow}{\csgundef{qec@dead@\qec@i}%
+      \qec@droppending{\qec@i}}}
 \else
   \PackageWarning{qultikz}{could not hook \string\resetwiretypes: stopped rows may leak}
 \fi
@@ -338,10 +369,13 @@
 \def\qec@w#1{\qec@ifnum{#1}{\ifnum#1>0 #1\else 1\fi}{1}}
 \def\qec@cell{\the\pgfmatrixcurrentrow-\the\pgfmatrixcurrentcolumn}
 \def\qec@help{See the qultikz reference sheet (qultikz-demo.pdf) for the arguments.}
-% cell tail of every multi-wire gadget: validate wires, then defer the row-count check
-\newcommand\qec@chkwires[2]{% #1 macro, #2 wires argument
+% cell tail of every multi-wire gadget: validate wires, defer the row-count check, and
+% act on the [opts] keys that need the cell (see \qec@scanopts)
+\newcommand\qec@tail[3]{% #1 macro, #2 wires argument, #3 opts
   \qec@ifnum{#2}{\ifnum#2>\z@\qec@needrow{#1}{#2-1}\else\qec@badwires{#1}{#2}\fi}%
-    {\qec@badwires{#1}{#2}}}
+    {\qec@badwires{#1}{#2}}%
+  \qec@scanopts{#3}%
+  \ifx\qec@lvlout\relax\else\edef\qec@n{\qec@w{#2}}\qec@setpending{\qec@lvlout}{\qec@n}\fi}
 \def\qec@badwires#1#2{\PackageError{qultikz}{\string#1 in cell \qec@cell: wires must be a
   positive integer, got `\detokenize{#2}'}{\qec@help}}
 % the diagram must have a row (current row + #2); checked at the end of the diagram
@@ -357,6 +391,17 @@
       \the\pgfmatrixcurrentrow\space rows}{\qec@help}%
     \endgroup
   \fi}
+
+%% [opts] keys that act on the cell, not on the node.  The node style is applied after
+%% the matrix is finished (quantikz defers \gate's drawing), when the cell's row and column
+%% are gone; so the gadget macro also parses [opts] in its cell, here, ignoring every key it
+%% does not know.  Each such key also exists as a no-op TikZ key for the node style.
+\pgfkeys{/qec/scan/.is family, /qec/scan,
+  .unknown/.code     = {},
+  qec level out/.code = {\def\qec@lvlout{#1}},
+}
+\def\qec@scanopts#1{\let\qec@lvlout\relax\pgfqkeys{/qec/scan}{#1}}
+\tikzset{qec level out/.code={}}
 
 %% ------------------------------------------------------------------
 %% User macros.  All gadget macros are expandable and must start a quantikz cell,
@@ -374,7 +419,7 @@
 \def\qec@scaled#1#2{\the\dimexpr#2*\numexpr#1+1\relax/2\relax}
 
 % In the gadgets below, \qec@w{#2} is the wires argument made safe for \gate (1 if it is
-% not a positive integer); \qec@chkwires in the cell tail reports the bad value.
+% not a positive integer); \qec@tail in the cell tail reports the bad value.
 
 % \qsource[opts]{wires}{name}{validation}{type}   ancilla / cat / entanglement source (R=0 out)
 \NewExpandableDocumentCommand\qsource{O{}mmmm}{%
@@ -382,7 +427,7 @@
                                  \unexpanded{#1}, qec finish}]%
     {{\qec@vbody{\qec@w{#2}}{\offinterlineskip\qec@namebox{#3}\qec@fieldline{\qecvallabel}{#4}%
        \qec@fieldline{\qectypelabel}{#5}}\hskip\qec@scaled{\qec@w{#2}}{\qec@fanw}}}%
-  \qec@chkwires\qsource{#2}}
+  \qec@tail\qsource{#2}{#1}}
 
 % \qencode[opts]{wires}{name}{rounds}   level R-1 wires in (funnel) -> level R wires out (fan)
 \NewExpandableDocumentCommand\qencode{O{}mmm}{%
@@ -391,14 +436,14 @@
                          \unexpanded{#1}, qec finish}]%
     {{\hskip\qec@scaled{\qec@w{#2}}{\qec@funw}\qec@vbody{\qec@w{#2}}{\offinterlineskip
        \qec@namebox{#3}\qec@fieldline{\qecroundslabel}{#4}}\hskip\qec@scaled{\qec@w{#2}}{\qec@fanw}}}%
-  \qec@chkwires\qencode{#2}}
+  \qec@tail\qencode{#2}{#1}}
 
 % \qsynd[opts]{wires}{Pauli string}{type}   syndrome extraction, classical syndrome out
 \NewExpandableDocumentCommand\qsynd{O{}mmm}{%
   \gate[wires=\qec@w{#2}, style={qec trap, qec out=syndrome, qec note sw={\unexpanded{#4}},
                          \unexpanded{#1}, qec finish}]%
     {{\qec@notepad{#4}#3\qec@notepad{#4}}}%
-  \qec@chkwires\qsynd{#2}}
+  \qec@tail\qsynd{#2}{#1}}
 
 % \qdecode[opts]{wires}{type / name}{r}   decoder: consumes the syndrome set of r rounds,
 %                                         the wire keeps its level
@@ -406,7 +451,7 @@
   \gate[wires=\qec@w{#2}, style={qec trap, qec double top, qec out={syndrome set},
                          qec note se={\ifblank{#4}{}{$r{=}#4$}}, \unexpanded{#1}, qec finish}]%
     {{\ifblank{#4}{\text{#3}}{\qec@notepad{$r{=}#4$}\text{#3}\qec@notepad{$r{=}#4$}}}}%
-  \qec@chkwires\qdecode{#2}}
+  \qec@tail\qdecode{#2}{#1}}
 
 % \qswap[opts]{name}{A}{A_m}{B_m}{B}   entanglement swap on four consecutive wires
 %   (Alice, Alice's memory, Bob's memory, Bob).  The four labels become the circled ports;

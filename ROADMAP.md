@@ -38,7 +38,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
    Add a per-node key `qec stub length=<dim>` and document `qec flip`/`qec out={}` as the
    layout tools. Optional: draw the stub label with a white background so it stays
    legible over wires. Acceptance: gadgets.tex no longer shows the collision.
-7. **Automatic level propagation (optional, opt-in).** `\qencode[qec level out=1]` makes
+7. ~~**Automatic level propagation (optional, opt-in).**~~ Done in v0.6. `\qencode[qec level out=1]` makes
    its output rows logical from the next column without a `\lvl` cell. Implement with the
    same deferred per-row mechanism as stopped rows (see the internals rule file; a cell
    cannot set later rows' types directly). Acceptance: test asserting widths.
