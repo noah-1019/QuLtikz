@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/14 v0.9 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/10/14 v0.10 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -49,6 +49,7 @@
 \newdimen\qec@headov    \qec@headov=2.5pt  % how far the arrow head sticks out above/below
 \def\qec@sitecolor{blue}                    % default colour of \qsite regions
 \def\qec@siteop{0.12}                       % fill opacity of \qsite regions
+\def\qec@stubbg{none}                       % fill behind stub labels (none: transparent)
 
 \newcommand\qecnamefont{\normalsize}
 \newcommand\qecfieldfont{\scriptsize}
@@ -81,6 +82,7 @@
   site color/.code       = {\xdef\qec@sitecolor{#1}},
   site opacity/.code     = {\xdef\qec@siteop{#1}},
   site font/.code        = {\gdef\qecsitefont{#1}},
+  stub background/.code  = {\xdef\qec@stubbg{#1}},
 }
 \newcommand\qecset[1]{\pgfkeys{/qec,#1}}
 
@@ -321,8 +323,9 @@
   qec stub length/.code = {\edef\qec@stublencur{\the\dimexpr#1\relax}}, % this node's stub only
   qec note sw/.code  = {\def\qec@notesw{#1}},         % small note, narrow-side left corner
   qec note se/.code  = {\def\qec@notese{#1}},         % small note, narrow-side right corner
-  % the label gets the background colour so it stays legible where it crosses a wire
-  qec stub/.style    = {font=\qecstubfont, inner sep=1pt, pin distance=\qec@stublen, fill=\qec@bg,
+  % \qecset{stub background=white} puts a box behind the label, legible where it crosses a
+  % wire; off by default (inside a \qsite region it would show as a patch)
+  qec stub/.style    = {font=\qecstubfont, inner sep=1pt, pin distance=\qec@stublen, fill=\qec@stubbg,
                         pin edge={draw=black, thick, -, double=\qec@bg, double distance=0.9pt}},
   qec note/.style    = {font=\qecnotefont, inner sep=1.5pt},
   qec port/.style    = {draw, circle, thin, inner sep=0pt, minimum size=\qec@portd, anchor=west,
@@ -556,10 +559,12 @@
   qec ports out/.default = \qec@same,
   qec flip/.code      = {\let\qec@scanflip\@empty},  % \qdistill needs to know in the cell
   qec site color/.code = {\def\qec@sitecol{#1}},   % \qsite only
+  qec site label/.code = {\def\qec@sitelab{#1}},   % \qsite only: above (default) or below
 }
 \def\qec@scanopts#1{\let\qec@lvlout\relax\let\qec@portsout\relax\let\qec@scanflip\relax
-  \let\qec@sitecol\relax\pgfqkeys{/qec/scan}{#1}}
-\tikzset{qec level out/.code={}, qec ports out/.code={}, qec site color/.code={}}
+  \let\qec@sitecol\relax\def\qec@sitelab{above}\pgfqkeys{/qec/scan}{#1}}
+\tikzset{qec level out/.code={}, qec ports out/.code={}, qec site color/.code={},
+  qec site label/.code={}}
 
 %% ------------------------------------------------------------------
 %% User macros.  All gadget macros are expandable and must start a quantikz cell,
@@ -697,7 +702,8 @@
 \NewExpandableDocumentCommand\qdistill{O{}mmmm}{%
   \gate[wires=\qec@w{#2}, style={qec distill, qec keep={\qec@w{#3}/\qec@w{#2}}, qec out=herald,
                                  \unexpanded{#1}, qec finish}]%
-    {{\qec@vbody{\qec@w{#2}}{\offinterlineskip\qec@namebox{#4}\qec@fieldline{\qecroundslabel}{#5}}}}%
+    {{\qec@vbody{\qec@w{#2}}{\offinterlineskip\qec@namebox{#4}\qec@fieldline{\qecroundslabel}{#5}}%
+      \hskip1.2em}}% room for the slanted edge
   \qec@tail\qdistill{#2}{#1}\qec@distilltail{#2}{#3}}
 \def\qec@distilltail#1#2{% wires in, wires out (after \qec@tail, so \qec@scanflip is set)
   \edef\qec@n{\qec@w{#1}}%
@@ -749,13 +755,16 @@
 % \qsite[opts]{wires}{steps}{name}   a translucent region behind <wires> rows and <steps>
 %   columns starting at this cell, marking where (at which network node) those operations
 %   happen.  Drawn on the background layer, under the wires; the name sits above its top
-%   left corner.  [qec site color=red] picks the colour (default: \qecset{site color});
-%   other [opts] are TikZ keys for the region.  Like \gategroup, it can share a cell.
+%   left corner ([qec site label=below]: below its bottom left corner).  [qec site color=red]
+%   picks the colour (default: \qecset{site color}); other [opts] are TikZ keys for the
+%   region.  Like \gategroup, it can share a cell.
 \tikzset{
-  qec site/.style       = {draw=#1!55, fill=#1, fill opacity=\qec@siteop, thin,
-                           rounded corners=3pt, inner xsep=5pt, inner ysep=4pt},
-  qec site label/.style = {label position=north west, anchor=south west, yshift=1pt,
-                           inner sep=1pt, text=#1!65!black, font=\qecsitefont},
+  % (inner xsep stays small: regions in neighbouring columns must not overlap)
+  qec site region/.style = {draw=#1!55, fill=#1, fill opacity=\qec@siteop, thin,
+                            rounded corners=3pt, inner xsep=2pt, inner ysep=4pt},
+  qec site name/.style   = {inner sep=1pt, text=#1!65!black, font=\qecsitefont},
+  qec site name above/.style = {label position=north west, anchor=south west, yshift=1pt},
+  qec site name below/.style = {label position=south west, anchor=north west, yshift=-1pt},
 }
 \NewDocumentCommand\qsite{O{}mmm}{%
   \qec@scanopts{#1}%
@@ -763,7 +772,8 @@
   \qec@ifnum{#2}{\ifnum#2>\z@\else\qec@badpos\qsite{wires}{#2}\fi}{\qec@badpos\qsite{wires}{#2}}%
   \qec@ifnum{#3}{\ifnum#3>\z@\else\qec@badpos\qsite{steps}{#3}\fi}{\qec@badpos\qsite{steps}{#3}}%
   \edef\qec@tmp{\noexpand\gategroup[wires=\qec@w{#2}, steps=\qec@w{#3}, background,
-    style={qec site={\qec@sitecol}, \unexpanded{#1}}, label style={qec site label={\qec@sitecol}}]}%
+    style={qec site region={\qec@sitecol}, \unexpanded{#1}},
+    label style={qec site name={\qec@sitecol}, qec site name \qec@sitelab}]}%
   \qec@tmp{#4}%
   \qec@needrow\qsite{\qec@w{#2}-1}}
 

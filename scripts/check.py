@@ -432,14 +432,24 @@ def test_network(doc):
     words = page.get_text("words")
     text = " ".join(w[4] for w in words)
     (ok if "to Bob" in text else fail)("network: transmit label reads 'to Bob'")
-    ss = sorted(sites(page), key=lambda d: d["rect"].x0)
+    allsites = sites(page)
+    below = [d for d in allsites if d.get("fill") and d["fill"][1] > 0.4 and d["fill"][0] < 0.1]
+    rep = [w for w in words if w[4] == "Repeater"]
+    # (the box's top comes from font metrics and differs by engine; its bottom does not)
+    good = (len(below) == 1 and rep and below[0]["rect"].y1 + 3 < rep[0][3] < below[0]["rect"].y1 + 12
+            and abs(rep[0][0] - below[0]["rect"].x0) < 15)
+    (ok if good else fail)("network: qec site label=below puts the name under the region")
+    ss = sorted((d for d in allsites if d not in below), key=lambda d: d["rect"].x0)
     if len(ss) != 2:
-        return fail(f"network: expected 2 site regions, found {len(ss)}")
+        return fail(f"network: expected 2 site regions in diagram 1, found {len(ss)}")
     blue, red = (ss[0].get("fill"), ss[1].get("fill"))
     (ok if blue and red and blue[2] > 0.9 > blue[0] and red[0] > 0.9 > red[2] else fail)(
         f"network: site colours blue and red {blue} {red}")
     wire_seq = [d["seqno"] for d in page.get_drawings() if d.get("fill") is None and d.get("color") is not None]
     (ok if max(d["seqno"] for d in ss) < min(wire_seq) else fail)("network: sites are drawn under every wire")
+    (ok if not ss[0]["rect"].intersects(ss[1]["rect"]) else fail)("network: neighbouring sites do not overlap")
+    boxes = [d for d in page.get_drawings() if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") is None]
+    (ok if not boxes else fail)(f"network: no opaque stub-label boxes ({len(boxes)} found)")
     for d, name in zip(ss, ("Alice", "Bob")):
         r = d["rect"]
         lab = [w for w in words if w[4] == name and w[3] <= r.y0 + 2 and r.x0 - 1 <= w[0] <= r.x0 + 15]

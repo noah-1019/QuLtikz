@@ -3,8 +3,8 @@
 %   * diagram 1: the per-node key sets each stub's length: the stubs of
 %     `qec stub length=2mm`, `=8mm` and the default (4mm, after the 8mm one, so the key
 %     does not leak) differ by 6mm and 2mm
-%   * diagram 2: the stub label that lands on the wire below has a background-coloured
-%     box behind its text (it stays legible)
+%   * diagram 2 (\qecset{stub background=white}): the stub label that lands on the wire
+%     below has a white box behind its text (it stays legible)
 \documentclass[border=6pt]{standalone}
 \usepackage{amsmath}
 \usepackage{qultikz}
@@ -16,6 +16,7 @@
 
 \vspace{1cm}
 
+\qecset{stub background=white}
 \begin{quantikz}[row sep={0.9cm,between origins}]
   & \qsynd[qec stub length=4.2mm]{1}{XX}{} & & \\
   & & &

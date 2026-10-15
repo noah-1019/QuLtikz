@@ -3,8 +3,10 @@
 %   * one block arrow: its tip lies right of the shaft, and the wire continues from the tip
 %   * the label reads "to Bob"
 %   * two site regions (blue "Alice", red "Bob"): translucent fills drawn before (under)
-%     every wire, each with its name above its top left corner
-\documentclass[border=10pt]{standalone}
+%     every wire, each with its name above its top left corner; they do not overlap
+%   * no opaque box behind the stub label inside Bob's site (stub background is off)
+%   * diagram 2 (qec site label=below): the name sits below the region's bottom left corner
+\documentclass[border=10pt,varwidth]{standalone}
 \usepackage{amsmath}
 \usepackage{qultikz}
 \begin{document}
@@ -12,5 +14,11 @@
   \qsite{2}{3}{Alice} & \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$} & \lvl{0} &
     \qtransmit{1}{Bob} & \qsite[qec site color=red]{2}{3}{Bob} & \qsynd{1}{ZZ}{} & \\
   & & \lvl{0} & & & & &
+\end{quantikz}
+
+\vspace{1cm}
+
+\begin{quantikz}
+  \qsite[qec site color=green!50!black, qec site label=below]{1}{2}{Repeater} & \gate{H} & &
 \end{quantikz}
 \end{document}
