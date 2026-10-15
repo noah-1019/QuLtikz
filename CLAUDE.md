@@ -21,8 +21,12 @@ The convention, which every change must preserve:
   Never add code to it. Macro names (`\qecset`, `qec ...` keys, `\q...` gadgets) and
   the internal `\qec@` prefix deliberately kept the old prefix: renaming them would break
   documents.
-- `qultikz-demo.tex` – reference sheet of the convention + two worked examples.
-  This is the user-facing documentation: keep it in sync with the public API.
+- `qultikz-demo.tex` – reference sheet: the convention, an options page (every node and
+  `\qecset` key with its default) and two worked examples. Keep it in sync with the API.
+- `docs/qultikz-doc.tex` – the manual (every macro and key, convention, errors, pitfalls).
+  Its examples are written once in `example` environments (shown verbatim and typeset).
+  Keep it in sync with the API too; built by `make` into `build/docs/`.
+- `docs/*.png` – committed renders of the reference sheet for README.md (`make readme-png`).
 - `tests/*.tex` – regression and smoke tests (`standalone` class). Each file's header says
   what `scripts/check.py` asserts about it.
 - `tests/errors/*.tex` – expected-failure tests; the `% expect:` header holds the

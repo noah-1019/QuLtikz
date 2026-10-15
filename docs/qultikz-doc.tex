@@ -1,0 +1,336 @@
+% QuLtikz manual.  Build from the repository root with `make` (-> build/docs/qultikz-doc.pdf).
+% Every example below is written once, inside an `example' environment: the code is shown
+% verbatim and then typeset, so the two cannot drift apart.
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{qultikz}
+\usepackage{booktabs,array,fancyvrb}
+\usepackage[hidelinks]{hyperref}
+\renewcommand\arraystretch{1.15}
+\newcommand\cs[1]{{\ttfamily\char`\\#1}}
+\newcommand\marg[1]{{\ttfamily\char`\{}\textit{#1}{\ttfamily\char`\}}}
+\newcommand\oarg[1]{{\ttfamily[}\textit{#1}{\ttfamily]}}
+\newcommand\key[1]{{\ttfamily #1}}
+\newcommand\pkg{QuLtikz}
+\setlength\parindent{0pt}
+\setlength\parskip{0.5\baselineskip}
+
+% example: code (verbatim, framed) followed by its output, centred
+\newcounter{qex}
+\newenvironment{example}
+  {\stepcounter{qex}\VerbatimEnvironment
+   \begin{VerbatimOut}{\jobname-ex\theqex.tex}}
+  {\end{VerbatimOut}%
+   \par\smallskip
+   \VerbatimInput[frame=single,fontsize=\small,framesep=2mm]{\jobname-ex\theqex.tex}%
+   \par\nobreak\smallskip
+   \begin{center}\input{\jobname-ex\theqex.tex}\end{center}\medskip}
+
+\title{\pkg: gadget-level diagrams of quantum error correction\\
+  and quantum-network protocols}
+% version and date straight from \ProvidesPackage, so the manual never goes stale
+\makeatletter
+\def\qdoc@ver#1 #2 #3\relax{#2 (#1)}
+\author{\texttt{qultikz.sty}
+  \expandafter\expandafter\expandafter\qdoc@ver\csname ver@qultikz.sty\endcsname\relax\ %
+  --- built on quantikz}
+\makeatother
+\date{}
+
+\begin{document}
+\maketitle
+
+\tableofcontents
+
+\section{Introduction}
+
+\pkg{} draws protocols at the level of \emph{gadgets}: entanglement sources, encoders,
+syndrome extraction, decoders, entanglement swaps and logical gates. It does not draw
+their gate-level circuits. It is a layer on top of
+\href{https://ctan.org/pkg/quantikz}{quantikz}: every gadget is an ordinary quantikz gate,
+so it sits in the circuit grid, spans several wires, and works with \cs{wire},
+\cs{gategroup}, \cs{lstick} and the rest of quantikz.
+
+\begin{Verbatim}[frame=single,fontsize=\small]
+\usepackage{amsmath}      % \text, used by the gadgets
+\usepackage{qultikz}      % loads tikz, quantikz, graphicx, etoolbox
+\end{Verbatim}
+
+Requirements: quantikz $\geq$ 1.0. The package was developed against quantikz 1.0.1
+(2023/05/24), and its log says whether your quantikz is that version, newer or older. It
+works with pdf\LaTeX, Lua\LaTeX{} and Xe\LaTeX. Up to v0.2 the package was called
+\texttt{qecgadgets}: \verb|\usepackage{qecgadgets}| still works and loads \pkg, and every
+macro kept its name.
+
+\section{The convention}
+
+Three rules, and every figure follows them:
+\begin{enumerate}
+\item \textbf{Gadget kind = shape.} A source is a box with an output fan; an encoder adds an
+  input funnel. Syndrome extraction is a trapezoid, and a decoder is a trapezoid whose
+  wide edge is doubled. The entanglement swap is a tall box with circled ports.
+\item \textbf{Implementation = text on the shape}: the name, validation, type and number
+  of rounds.
+\item \textbf{Encoding level = the wire.} \cs{lvl}\marg{R} marks a wire's level. Any
+  level other than 0 is a logical wire and is drawn thick. Gadgets never carry the level
+  themselves.
+\end{enumerate}
+A level-$R$ wire stands for one \emph{code block}, which may carry $k\geq1$ logical
+qubits. It is not one logical qubit, so the package never checks wire counts across an
+encoder. A decoder keeps its wire's level: it consumes the syndrome set of $r$ rounds. In
+a logical multi-qubit gate the trapezoid (\cs{qctrl}) is the control side and the box is
+the target.
+
+\section{Wires and levels}
+
+\begin{example}
+\begin{quantikz}[row sep={0.6cm,between origins}]
+  \lstick{physical} & & & \\
+  \lstick{classical}\setwiretype{c} & & & \\
+  \lstick{level 1} & \lvl{1} & & \\
+  \lstick{logical, no marker}\setwiretype{l} & & &
+\end{quantikz}
+\end{example}
+
+\paragraph{\cs{lvl}\oarg{opts}\marg{R}} A level marker. Put it alone in an otherwise empty
+cell. It draws $/\!/\,R{=}R\,/\!/$ across the wire and sets the row's wire type from this
+cell on: physical (thin) for $R=0$, logical (thick) for anything else, including symbolic
+levels such as \verb|R| or \verb|R-1|. The wire entering the marker's cell already has the
+new type.
+
+\paragraph{\cs{setwiretype}\marg{type}} quantikz's own command, extended with the logical
+type \verb|l| (thick, no marker). \verb|q|, \verb|c|, \verb|b| and \verb|n| work as in
+quantikz. A \cs{setwiretype} also restarts a row that a swap has stopped (\S\ref{sec:swap})
+and cancels a pending \key{qec level out}.
+
+\paragraph{\key{qec level out=}\marg{R}} An option of \cs{qsource}, \cs{qencode},
+\cs{qsynd} and \cs{qdecode}. The gadget's rows take level $R$'s wire type from the next
+column on, so you need no \cs{lvl} cell:
+
+\begin{example}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \qencode[qec level out=1, qec out={}]{2}{[[4,2,2]]}{1} & & \\
+  & & &
+\end{quantikz}
+\end{example}
+
+\paragraph{Level colours} \verb|\qecset{level colors={0=black, 1=blue!70!black, 2=red}}|
+tints the quantum and logical wires of each row, and its markers, by the level that
+\cs{lvl} or \key{qec level out} gave the row. Classical wires, and rows without a known
+level (for example after a bare \verb|\setwiretype{l}|), stay black.
+\verb|level colors={}| switches the colouring off. It is off by default.
+
+\begin{example}
+\qecset{level colors={0=black, 1=blue!70!black, 2=red!80!black}}
+\begin{quantikz}[row sep={0.6cm,between origins}]
+  & \lvl{0} & \qencode[qec out={}]{1}{Rep-3}{0} & \lvl{1} &
+    \qencode[qec out={}]{1}{Steane}{1} & \lvl{2} &
+\end{quantikz}
+\qecset{level colors={}}
+\end{example}
+
+\section{Gadgets}
+
+Every gadget macro must be the \emph{first thing in its cell}, like quantikz's
+\cs{gate}. \oarg{opts} goes to the gadget's TikZ node (\S\ref{sec:keys}). Multi-wire
+gadgets span \marg{wires} rows starting at their own row; leave the cells below them
+empty.
+
+\subsection{Sources}
+\cs{qsource}\oarg{opts}\marg{wires}\marg{name}\marg{validation}\marg{type}. An ancilla, cat
+or entanglement source: a box with an output fan, whose wires leave at level 0. Empty
+\marg{validation} or \marg{type} lines are left out.
+
+\begin{example}
+\begin{quantikz}[row sep={1.15cm,between origins}]
+  \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$} & \lvl{0} & \\
+  & \lvl{0} &
+\end{quantikz}
+\qquad
+\begin{quantikz}
+  \qsource{1}{cat}{verify}{$\ket{\mathrm{GHZ}}$} & \lvl{0} &
+\end{quantikz}
+\end{example}
+
+\subsection{Encoders}
+\cs{qencode}\oarg{opts}\marg{wires}\marg{name}\marg{rounds}. Level $R{-}1$ blocks come in
+through the funnel and level $R$ blocks leave through the fan. Its classical stub is
+labelled \emph{syndrome set}; \key{qec out=\{\}} removes it.
+
+\begin{example}
+\begin{quantikz}[row sep={1.15cm,between origins}]
+  & \lvl{0} & \qencode{2}{Steane}{1} & \lvl{1} & \\
+  & \lvl{0} & & \lvl{1} &
+\end{quantikz}
+\end{example}
+
+\subsection{Syndrome extraction}
+\cs{qsynd}\oarg{opts}\marg{wires}\marg{Pauli string}\marg{type}. A trapezoid whose wide
+side faces the classical output (\emph{syndrome}). The Pauli string is set in math mode;
+\marg{type} is a small note in the corner and may be empty.
+
+\begin{example}
+\begin{quantikz}
+  & \lvl{1} & \qsynd{1}{XZZXI}{flag} & \qsynd[qec flip]{1}{X^{\otimes 7}}{Shor} &
+\end{quantikz}
+\end{example}
+
+\subsection{Decoders}
+\cs{qdecode}\oarg{opts}\marg{wires}\marg{type}\marg{r}. A trapezoid with a doubled wide
+edge. It consumes the syndrome set of $r$ rounds, and its wire keeps its level. Leave
+\marg{r} empty to drop the $r{=}\dots$ note.
+
+\begin{example}
+\begin{quantikz}
+  & \lvl{1} & \qdecode{1}{lookup}{3} & \qdecode[qec flip]{1}{MWPM}{} &
+\end{quantikz}
+\end{example}
+
+\subsection{Entanglement swap}\label{sec:swap}
+\cs{qswap}\oarg{opts}\marg{name}\marg{A}\marg{A\_m}\marg{B\_m}\marg{B}. A tall box on four
+consecutive rows: Alice, Alice's memory, Bob's memory, Bob. The four labels fill the
+circled input ports; an empty label leaves its circle out. The two memory rows
+\emph{stop} at the swap, and a \cs{setwiretype} later in such a row starts it again.
+\key{qec ports out} also circles the outputs of rows $A$ and $B$ with the same labels;
+\key{qec ports out=\{$A'$\}\{$B'$\}} gives them other labels.
+
+\begin{example}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qswap[qec ports out]{BSM}{A}{A_m}{B_m}{B} & \lvl{1} & \\
+  & \lvl{1} & & \setwiretype{l} & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & \lvl{1} &
+\end{quantikz}
+\end{example}
+
+The memory row $A_m$ above was restarted with \verb|\setwiretype{l}|. For circles
+anywhere else, the older \cs{qport}\marg{A} and \cs{qportout}\marg{A} put a circled label on
+the input or output of the current row of a multi-wire gate.
+
+\subsection{Logical gates}
+\cs{qlgate}\oarg{opts}\marg{P\_i}\marg{R} is a logical single-qubit gate, labelled
+$P_i^{(R)}$. \cs{qctrl}\oarg{opts}\marg{k} is the control side of a logical multi-qubit
+gate. Its target is $k$ rows away ($k<0$: above), and the trapezoid's narrow side faces
+the target. The connector follows the row's wire type.
+
+\begin{example}
+\begin{quantikz}[row sep={0.9cm,between origins}]
+  \setwiretype{l} & \qctrl{1} & \qlgate{H}{1} & \\
+  \setwiretype{l} & \qlgate{X}{1} & \qctrl{-1} &
+\end{quantikz}
+\end{example}
+
+\subsection{Zoom-in frames}
+\cs{qexpand}\oarg{gategroup options}\marg{gadget name} is a \cs{gategroup} in the zoom-in
+style: dashed, rounded corners, name below. Use it to show which block of a circuit is
+one gadget. The options are \cs{gategroup}'s (\key{3,steps=2}). One level-$R$ wire is a
+whole code block, so the zoomed-in view maps it to the $n$ wires of that block.
+
+\begin{example}
+\begin{quantikz}[row sep={0.9cm,between origins}, column sep=0.45cm]
+  \lstick{$\ket\psi$} & \ctrl{1}\qexpand[3,steps=2]{Rep-3 ($r{=}0$)} & \ctrl{2} &
+    \rstick[3]{$\equiv$ one $R{=}1$ wire} \\
+  \qsource{1}{$\ket0$}{}{} & \targ{} & & \\
+  \qsource{1}{$\ket0$}{}{} & & \targ{} &
+\end{quantikz}
+\end{example}
+
+\section{Node keys}\label{sec:keys}
+
+{\small
+\begin{tabular}{>{\raggedright}p{4.3cm} >{\raggedright\arraybackslash}p{11.2cm}}
+\toprule
+Key & Effect \\ \midrule
+\key{qec flip} & output side on top: the stub points up, and a trapezoid's narrow side faces
+  up \\
+\key{qec out=}\marg{label} & relabels the classical stub; \key{qec out=\{\}} removes it.
+  Defaults: \emph{syndrome set} (\cs{qencode}, \cs{qdecode}), \emph{syndrome} (\cs{qsynd}),
+  \emph{logical syndromes} (\cs{qswap}); \cs{qsource} has none \\
+\key{qec stub length=}\marg{dim} & this gadget's stub length (default: \key{stub length}) \\
+\key{qec level out=}\marg{R} & the gadget's rows switch to level $R$ after it; \cs{qsource},
+  \cs{qencode}, \cs{qsynd}, \cs{qdecode} \\
+\key{qec ports out}, \key{qec ports out=\{$A'$\}\{$B'$\}} & \cs{qswap} only: circled
+  outputs on rows $A$ and $B$ \\
+any TikZ key & styles the node: \key{fill=blue!10}, \key{dashed}, \key{red}, \dots \\
+\bottomrule
+\end{tabular}}
+
+\section{Global settings}
+
+\cs{qecset}\marg{key=value, \dots} changes these for the rest of the document, or until the
+next \cs{qecset}. Put it in the preamble or between diagrams.
+
+{\small
+\begin{tabular}{>{\raggedright}p{3.6cm} >{\raggedright}p{2.6cm} >{\raggedright\arraybackslash}p{9.1cm}}
+\toprule
+Key & Default & Meaning \\ \midrule
+\key{fan width} & 4mm & output fan of sources and encoders, scaled by $(\mathit{wires}+1)/2$ \\
+\key{funnel width} & 3.5mm & input funnel of encoders, scaled the same way \\
+\key{overhang} & 2mm & trapezoid overhang of \cs{qsynd} and \cs{qctrl} \\
+\key{decoder overhang} & 3mm & trapezoid overhang of \cs{qdecode} \\
+\key{stub length} & 4mm & classical output stub \\
+\key{port room} & 1.8em & room for the port circles inside \cs{qswap} \\
+\key{port size} & 15pt & diameter of every port circle \\
+\key{logical wire width} & 1.6pt & line width of logical wires (physical: quantikz's 0.8pt) \\
+\key{name font} & \cs{normalsize} & gadget names \\
+\key{field font} & \cs{scriptsize} & the \textit{val:}, \textit{type:}, \textit{rounds:} lines \\
+\key{note font} & \cs{scriptsize} & corner notes (type, $r$) \\
+\key{level format} & \verb|R{=}#1| & label of \cs{lvl}, in math mode \\
+\key{level colors} & off & level-to-colour map, e.g.\ \verb|{0=black,1=blue!70!black}| \\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+More can be changed by redefining these macros with \cs{renewcommand}: \cs{qecstubfont}
+(stub labels, \cs{scriptsize}), \cs{qecexpandfont} (\cs{qexpand} labels), and the field
+labels \cs{qecvallabel}, \cs{qectypelabel}, \cs{qecroundslabel}. The styles
+\key{qec expand} and \key{qec expand label} change every zoom-in frame, for example
+\verb|\tikzset{qec expand/.append style={blue}}|.
+
+\section{Error messages}
+
+Bad arguments stop the run with a message that names the macro and the cell
+(\emph{row}-\emph{column}), so you never get an obscure pgf error. For example:
+
+\begin{Verbatim}[fontsize=\footnotesize]
+! Package qultikz Error: \qsource in cell 1-1: wires must be a positive
+  integer, got `two'.
+! Package qultikz Error: \qctrl in cell 1-2: k must be a nonzero integer
+  (rows from the control to the target), got `0'.
+! Package qultikz Error: \qctrl in cell 2-2: target row 0 is above the
+  first row.
+! Package qultikz Error: \qswap in cell 2-2 reaches row 5, but the diagram
+  has only 4 rows.
+\end{Verbatim}
+
+\section{Pitfalls}
+
+\begin{description}
+\item[Gadget macros must start their cell.] As with \cs{gate}, nothing may come before
+  the gadget in its cell: not \cs{lstick}, not text. Anything that should share the cell
+  (\cs{wire}, \cs{qexpand}, \cs{gategroup}) comes \emph{after} the gadget, as in
+  \verb|\qsynd{1}{ZZ}{}\wire[d][2]{c}|.
+\item[\cs{lvl} stands alone.] A level marker needs a cell of its own.
+\item[Leave room for multi-wire labels.] The text of a gadget that spans several rows is
+  not allowed to stretch those rows. If \key{row sep} is too small, the text runs out of
+  the box. For two-wire sources and encoders with three lines of text, use something like
+  \verb|row sep={1.15cm,between origins}|.
+\item[quantikz inside a tabular needs braces.] Both use \verb|&|, so wrap each diagram
+  in a group, as the reference sheet does:
+  \verb|{\begin{quantikz}| \dots{} \verb|\end{quantikz}}|.
+\item[Stubs can run into the next row.] Classical stubs point down by default. Where one
+  meets a gadget below, use \key{qec flip}, \key{qec stub length=...} or
+  \key{qec out=\{\}} and route the classical wire with \cs{wire}.
+\item[Swap memory rows stop.] To keep a memory qubit going after \cs{qswap}, put
+  \cs{setwiretype}\marg{l} (or \marg{q}) in a later cell of its row.
+\end{description}
+
+\section{Generating figures from code}
+
+Every gadget argument is plain positional text: a number of wires, a name, a string. A
+program (such as a Julia simulation framework) can therefore print a \verb|quantikz|
+environment with these macros without any escaping tricks, beyond the usual
+\LaTeX{} special characters in the names.
+
+\end{document}

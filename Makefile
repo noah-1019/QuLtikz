@@ -14,21 +14,29 @@ DPI      ?= 150
 TESTS    := $(wildcard tests/*.tex)
 TESTPDF  := $(patsubst tests/%.tex,$(BUILD)/tests/%.pdf,$(TESTS))
 DEMOPDF  := $(BUILD)/qultikz-demo.pdf
+DOCPDF   := $(BUILD)/docs/qultikz-doc.pdf
 
-.PHONY: all demo tests check check-errors png clean
+.PHONY: all demo doc tests check check-errors png readme-png clean
 
-all: demo tests
+all: demo doc tests
 demo: $(DEMOPDF)
+doc: $(DOCPDF)
 tests: $(TESTPDF)
 
 $(DEMOPDF): qultikz-demo.tex qultikz.sty | $(BUILD)
 	@echo "latex  $<"
-	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD) $< > $(BUILD)/qultikz-demo.out \
+	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD) $< > $(BUILD)/qultikz-demo.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/qultikz-demo.log | head -40; exit 1; }
+
+# the manual is compiled twice for its table of contents
+$(DOCPDF): docs/qultikz-doc.tex qultikz.sty | $(BUILD)/docs
+	@echo "latex  $<"
+	@for pass in 1 2; do $(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/docs $< > $(BUILD)/docs/qultikz-doc.stdout \
+	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/docs/qultikz-doc.log | head -40; exit 1; }; done
 
 $(BUILD)/tests/%.pdf: tests/%.tex qultikz.sty qecgadgets.sty | $(BUILD)/tests
 	@echo "latex  $<"
-	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/tests $< > $(BUILD)/tests/$*.out \
+	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/tests $< > $(BUILD)/tests/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/tests/$*.log | head -40; exit 1; }
 
 check: all
@@ -39,11 +47,16 @@ check-errors:
 	@LATEX=$(LATEX) python3 scripts/check_errors.py $(BUILD)
 
 png: all | $(BUILD)/png
-	@for f in $(DEMOPDF) $(TESTPDF); do \
+	@for f in $(DEMOPDF) $(DOCPDF) $(TESTPDF); do \
 	  pdftoppm -r $(DPI) -png $$f $(BUILD)/png/$$(basename $$f .pdf); done
 	@ls $(BUILD)/png
 
-$(BUILD) $(BUILD)/tests $(BUILD)/png:
+# docs/*.png: committed renders of the reference sheet for README.md
+readme-png: $(DEMOPDF)
+	pdftoppm -r 110 -png -f 1 -l 1 -singlefile $(DEMOPDF) docs/reference-sheet
+	pdftoppm -r 110 -png -f 3 -l 3 -singlefile $(DEMOPDF) docs/examples
+
+$(BUILD) $(BUILD)/tests $(BUILD)/png $(BUILD)/docs:
 	@mkdir -p $@
 
 clean:
