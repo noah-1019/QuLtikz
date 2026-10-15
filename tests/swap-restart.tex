@@ -1,0 +1,26 @@
+% Regression test: stopped rows can be restarted, and stopped rows never leak into the
+% next diagram.
+% scripts/check.py asserts:
+%   * diagram 1: the A_m row continues after the swap (restarted with \setwiretype{l}),
+%     the B_m row stops
+%   * diagram 2 (below): all four rows carry full-length wires
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qecgadgets}
+\begin{document}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qswap{BSM}{A}{A_m}{B_m}{B} & & \\
+  & \lvl{1} & & \setwiretype{l} & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & &
+\end{quantikz}
+
+\vspace{1.5cm}
+
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & & & & \\
+  & & & & \\
+  & & & & \\
+  & & & &
+\end{quantikz}
+\end{document}

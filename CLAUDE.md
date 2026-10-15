@@ -1,0 +1,114 @@
+# qecgadgets
+
+A LaTeX package, layered on quantikz, for drawing quantum error correction and
+quantum-network protocols at the *gadget* level. Owner: Noah (QEC / quantum networking
+researcher; also maintains a Julia simulation framework for teleportation-based EC
+protocols that will eventually emit these figures).
+
+The convention, which every change must preserve:
+
+1. **Gadget kind = shape.** Sources are a box with an output fan, encoders add an input
+   funnel, syndrome extraction is a trapezoid, decoders are a trapezoid with a doubled
+   wide edge, the entanglement swap is a tall box with circled ports.
+2. **Implementation = the text on the shape** (name, validation, type, rounds).
+3. **Encoding level = the wire.** `\lvl{R}` marks a wire's level; any level other than 0
+   is a logical wire and is drawn thick. Gadgets never carry the level themselves.
+
+## Files
+
+- `qecgadgets.sty` – the package (single file).
+- `qecgadgets-demo.tex` – reference sheet of the convention + two worked examples.
+  This is the user-facing documentation: keep it in sync with the public API.
+- `tests/*.tex` – regression and smoke tests (`standalone` class). Each file's header says
+  what `scripts/check.py` asserts about it.
+- `scripts/check.py` – log checks + geometry checks on the built PDFs (PyMuPDF).
+- `Makefile` – the only build entry point.
+- `ROADMAP.md` – prioritised work with acceptance criteria. `CHANGELOG.md` – history.
+- `.claude/rules/tex-internals.md` – how the package hooks into quantikz and the TeX
+  pitfalls already hit. It loads automatically when you edit the `.sty` or tests;
+  read it before changing anything non-trivial.
+
+## Commands
+
+```sh
+make            # build demo + every test into build/
+make check      # build, then scripts/check.py; must end "0 failure(s)"
+make png        # render every page to build/png/ (DPI=150 by default; make png DPI=300)
+make clean
+```
+
+Requirements: TeX Live with quantikz >= 1.0 (developed against quantikz 1.0.1,
+2023/05/24, pdfTeX 1.40.25), GNU make, poppler's `pdftoppm`, Python 3 with
+`pip install pymupdf`. Without PyMuPDF the geometry checks are skipped with a warning;
+install it rather than accept the skip.
+
+## Workflow for every change
+
+1. Read the relevant part of `qecgadgets.sty` and the internals rule file first.
+2. Add or extend a test in `tests/` that exercises the change. If the property can be
+   measured (positions, line widths, containment, presence/absence of wires), add an
+   assertion to `scripts/check.py` and describe it in the test's header comment.
+3. `make check` must pass with 0 failures and 0 warnings.
+4. `make png`, then **look at** the PNG of every figure you touched (Read the image).
+   For detail, crop at high resolution:
+   `pdftoppm -r 300 -png -f 1 -l 1 -x X -y Y -W W -H H build/tests/foo.pdf /tmp/crop`.
+   Low-resolution rasters make some 0.8pt wires look thicker than others; judge line
+   widths from `check.py`/PyMuPDF numbers, not from the picture.
+5. If the public API or appearance changed, update the reference sheet in
+   `qecgadgets-demo.tex`, add a `CHANGELOG.md` entry, and bump the version in
+   `\ProvidesPackage` (minor for new features, patch for fixes).
+6. Report back with: what changed, the check output, and the PNG(s) you inspected.
+
+When something looks wrong in a render, find the cause in the PDF geometry before
+changing code (PyMuPDF `page.get_drawings()` gives every path, width and fill).
+
+## Public API (keep backward compatible unless Noah agrees to a break)
+
+All gadget macros are expandable and must be the first thing in a quantikz cell, like
+`\gate`. `[opts]` is passed to the gadget's TikZ node.
+
+| Macro | Meaning |
+| --- | --- |
+| `\qsource[opts]{wires}{name}{validation}{type}` | ancilla / cat / entanglement source |
+| `\qencode[opts]{wires}{name}{rounds}` | encoder, level R-1 in, level R out |
+| `\qsynd[opts]{wires}{Pauli string}{type}` | syndrome extraction |
+| `\qdecode[opts]{wires}{type}{r}` | decoder (`r` may be empty) |
+| `\qswap[opts]{name}{A}{A_m}{B_m}{B}` | entanglement swap on 4 consecutive wires; memory rows stop |
+| `\qlgate[opts]{P_i}{R}` | logical single-qubit gate, label `P_i^{(R)}` |
+| `\qctrl[opts]{k}` | control side of a logical multi-qubit gate, target k rows away (k<0: above) |
+| `\lvl[opts]{R}` | level marker, alone in a cell; sets the row to physical (R=0) or logical |
+| `\qport{A}`, `\qportout{A}` | legacy manual port circles (still supported) |
+| `\setwiretype{l}` | logical wire without a marker (quantikz's own q/c/b/n still work) |
+
+Node keys for `[opts]`: `qec flip` (output side on top), `qec out={label}` (classical
+stub label; `{}` removes it), plus any TikZ key. Global settings: `\qecset{...}` with
+`fan width`, `funnel width`, `overhang`, `decoder overhang`, `stub length`, `port room`,
+`port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`.
+
+## Design rules
+
+- Every gadget is a quantikz `\gate` whose node shape is replaced by a custom pgf shape
+  that inherits the rectangle's anchors and border. Never draw a gadget as free-standing
+  TikZ on top of the circuit: you lose wire attachment, multi-wire spans and
+  `\gategroup`/`\wire` compatibility.
+- A new shape must **contain the node rectangle**: wires end on that rectangle and are
+  hidden by the white fill. Anything that must reach further (trapezoid overhang) is
+  drawn outside it; anything wires must attach to (fan base, funnel base) is its edge.
+- Keep macro arguments plain positional text so code generators (the Julia side) can
+  emit them without escaping tricks.
+- Do not make the package depend on a font encoding or extra packages beyond tikz,
+  quantikz, graphicx, etoolbox (and expl3, which the kernel provides).
+- Prefer adding `\qecset` keys over hard-coding new dimensions.
+- Do not change quantikz itself; hooks live in the `.sty` behind `\ifdefined` guards
+  that warn and degrade gracefully.
+
+## Open questions for Noah (ask, don't guess, before work that depends on them)
+
+1. Does one level-R wire stand for exactly one logical qubit (so a 2-in/2-out encoder
+   is a k=2 code)? Decides wire-count validation and how zoomed-in views map wires.
+2. Decoder semantics: consumes the syndrome set and stays at level R (current drawing),
+   or decodes R -> R-1? What exactly is its `r`?
+3. Multi-qubit gate: is the trapezoid the control side and the P box the target (current
+   reading)? The hand-drawn encoder fan had an X inside it: meaningful or not?
+
+See `ROADMAP.md` for what to work on next.

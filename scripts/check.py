@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Automated checks for qecgadgets.
+
+Usage:  python3 scripts/check.py [build_dir]      (normally via `make check`)
+
+1. Logs: every .log under build_dir must have no TeX errors and no
+   "Package qecgadgets/quantikz Warning". Overfull boxes are reported, not fatal.
+2. Geometry: the regression PDFs in build_dir/tests are opened with PyMuPDF
+   (pip install pymupdf) and measured. Each tests/<name>.tex states in its header
+   what is asserted here; keep the two in sync when you add a test.
+
+Units are PDF points (bp). quantikz draws wires `thick` = 0.8pt = 0.797bp; logical
+wires are \\qec@lww = 1.6pt = 1.594bp by default.
+
+Exit status 0 means everything passed.
+"""
+import pathlib
+import re
+import sys
+
+BUILD = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "build")
+THIN, THICK, TOL = 0.797, 1.594, 0.06
+
+failures, warnings = [], []
+
+
+def fail(msg):
+    failures.append(msg)
+    print(f"FAIL  {msg}")
+
+
+def warn(msg):
+    warnings.append(msg)
+    print(f"warn  {msg}")
+
+
+def ok(msg):
+    print(f"ok    {msg}")
+
+
+# --------------------------------------------------------------------------- logs
+def check_logs():
+    logs = sorted(BUILD.rglob("*.log"))
+    if not logs:
+        fail(f"no .log files under {BUILD}/ (run `make` first)")
+    for log in logs:
+        txt = log.read_text(errors="replace")
+        errs = [l for l in txt.splitlines() if l.startswith("!") or re.match(r"^\S+\.tex:\d+: ", l)]
+        pkg = re.findall(r"Package (?:qecgadgets|quantikz) Warning:[^\n]*", txt)
+        overfull = re.findall(r"Overfull \\hbox[^\n]*", txt)
+        name = log.relative_to(BUILD)
+        if errs:
+            fail(f"{name}: TeX error: {errs[0]}")
+        if pkg:
+            fail(f"{name}: {pkg[0]}")
+        for o in overfull:
+            warn(f"{name}: {o}")
+        if not errs and not pkg:
+            ok(f"{name}: no errors or package warnings")
+
+
+# ----------------------------------------------------------------- PDF helpers
+def segments(page, horizontal=True):
+    """Stroked straight segments: (coord, lo, hi, width). coord = y for horizontal."""
+    out = []
+    for d in page.get_drawings():
+        if d.get("color") is None:   # fill-only path, not a stroke
+            continue
+        w = d.get("width") or 0
+        for it in d["items"]:
+            if it[0] != "l":
+                continue
+            p, q = it[1], it[2]
+            if horizontal and abs(p.y - q.y) < 0.05 and abs(p.x - q.x) > 0.5:
+                out.append(((p.y + q.y) / 2, min(p.x, q.x), max(p.x, q.x), w))
+            if not horizontal and abs(p.x - q.x) < 0.05 and abs(p.y - q.y) > 0.5:
+                out.append(((p.x + q.x) / 2, min(p.y, q.y), max(p.y, q.y), w))
+    return out
+
+
+def wire_rows(hsegs, n, ymin=None, ymax=None):
+    """The n y-values carrying the most total horizontal length = the circuit's wires."""
+    bins = {}
+    for y, x0, x1, _ in hsegs:
+        if (ymin is not None and y < ymin) or (ymax is not None and y > ymax):
+            continue
+        key = round(y * 2) / 2
+        bins[key] = bins.get(key, 0) + (x1 - x0)
+    best = sorted(bins, key=bins.get, reverse=True)[:n]
+    return sorted(best), bins
+
+
+def on_row(hsegs, y, tol=0.6):
+    return [s for s in hsegs if abs(s[0] - y) < tol]
+
+
+def circles(page):
+    out = []
+    for d in page.get_drawings():
+        r = d["rect"]
+        if any(it[0] == "c" for it in d["items"]) and 4 < r.width < 40 and abs(r.width - r.height) < 0.5:
+            out.append(r)
+    return out
+
+
+def swap_box(page, cs):
+    """White-filled rectangle that contains at least three port circles."""
+    best = None
+    for d in page.get_drawings():
+        if d.get("fill") not in ((1.0, 1.0, 1.0),) or not any(it[0] == "re" for it in d["items"]):
+            continue
+        r = d["rect"]
+        near = [c for c in cs if r.x0 - 3 < c.x0 and c.x1 < r.x1 + 3 and r.y0 - 15 < c.y0 and c.y1 < r.y1 + 15]
+        if len(near) >= 3 and (best is None or r.height > best[0].height):
+            best = (r, sorted(near, key=lambda c: c.y0))
+    return best
+
+
+def same(a, b, tol=TOL):
+    return abs(a - b) < tol
+
+
+# ------------------------------------------------------------------- the tests
+def test_swap(doc):
+    page = doc[0]
+    found = swap_box(page, circles(page))
+    if not found:
+        return fail("swap: could not find the swap box with its port circles")
+    box, ports = found
+    if len(ports) != 4:
+        return fail(f"swap: expected 4 port circles, found {len(ports)}")
+    margin = min(min(c.y0 - box.y0, box.y1 - c.y1, c.x0 - box.x0) for c in ports)
+    (ok if margin >= 1.5 else fail)(f"swap: port circles inside the box (min clearance {margin:.2f}bp, need >= 1.5)")
+    ds = [c.width for c in ports]
+    (ok if max(ds) - min(ds) < 0.3 else fail)(f"swap: port circles equal size {[round(d, 1) for d in ds]}")
+    h = segments(page)
+    for label, c in zip(["A", "A_m", "B_m", "B"], ports):
+        y = (c.y0 + c.y1) / 2
+        after = [s for s in on_row(h, y) if s[1] > box.x1 - 0.5]
+        if label in ("A_m", "B_m"):
+            (ok if not after else fail)(f"swap: memory row {label} stops at the box")
+        else:
+            (ok if after else fail)(f"swap: row {label} continues after the box")
+
+
+def test_swap_restart(doc):
+    page = doc[0]
+    found = swap_box(page, circles(page))
+    if not found:
+        return fail("swap-restart: could not find the swap box")
+    box, ports = found
+    h = segments(page)
+    am, bm = [(c.y0 + c.y1) / 2 for c in ports[1:3]]
+    (ok if [s for s in on_row(h, am) if s[1] > box.x1 - 0.5] else fail)(
+        "swap-restart: A_m row restarts after the box with \\setwiretype{l}")
+    (ok if not [s for s in on_row(h, bm) if s[1] > box.x1 - 0.5] else fail)(
+        "swap-restart: B_m row stays stopped")
+    # diagram 2 sits below the swap's classical stub label
+    rows, bins = wire_rows(h, 4, ymin=box.y1 + 30)
+    lengths = [bins[r] for r in rows]
+    (ok if len(rows) == 4 and min(lengths) > 40 else fail)(
+        f"swap-restart: next diagram has four full wires (lengths {[round(l) for l in lengths]})")
+
+
+def test_wires(doc):
+    page = doc[0]
+    h = segments(page)
+    rows, _ = wire_rows(h, 5)
+    if len(rows) != 5:
+        return fail(f"wires: expected 5 wire rows, found {len(rows)}")
+    widths = [[s[3] for s in on_row(h, y)] for y in rows]
+    (ok if all(same(w, THIN) for w in widths[0]) else fail)(f"wires: row 1 physical {sorted(set(round(w, 2) for w in widths[0]))}")
+    (ok if all(same(w, THICK) for w in widths[1]) else fail)(f"wires: row 2 logical {sorted(set(round(w, 2) for w in widths[1]))}")
+    r3 = on_row(h, rows[2])
+    thick = [s for s in r3 if same(s[3], THICK)]
+    thin = [s for s in r3 if same(s[3], THIN)]
+    good = thick and thin and max(s[2] for s in thick) <= min(s[1] for s in thin) + 1.0
+    (ok if good else fail)("wires: row 3 logical before the \\lvl{0} marker, physical after it")
+    (ok if all(same(w, THICK) for w in widths[3] + widths[4]) else fail)("wires: rows 4-5 logical")
+    v = [s for s in segments(page, horizontal=False)
+         if rows[3] - 1 <= s[1] and s[2] <= rows[4] + 1 and s[2] - s[1] > 5]
+    (ok if v and all(same(s[3], THICK) for s in v) else fail)(
+        f"wires: \\qctrl connector between logical rows is logical width {[round(s[3], 2) for s in v]}")
+
+
+GEOMETRY_TESTS = {"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires}
+
+
+def check_geometry():
+    try:
+        import pymupdf
+    except ImportError:
+        try:
+            import fitz as pymupdf  # older PyMuPDF
+        except ImportError:
+            warn("PyMuPDF not installed (pip install pymupdf): geometry checks skipped")
+            return
+    for name, fn in GEOMETRY_TESTS.items():
+        pdf = BUILD / "tests" / f"{name}.pdf"
+        if not pdf.exists():
+            fail(f"{pdf} missing (is tests/{name}.tex still there?)")
+            continue
+        fn(pymupdf.open(pdf))
+
+
+if __name__ == "__main__":
+    print("== logs")
+    check_logs()
+    print("== geometry")
+    check_geometry()
+    print(f"== {len(failures)} failure(s), {len(warnings)} warning(s)")
+    sys.exit(1 if failures else 0)

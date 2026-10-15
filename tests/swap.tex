@@ -1,0 +1,16 @@
+% Regression test: entanglement swap.
+% scripts/check.py asserts:
+%   * the four port circles lie inside the swap box (>= 1.5pt clearance) and have equal diameters
+%   * the two memory rows (A_m, B_m) have no wire to the right of the box
+%   * the outer rows (A, B) continue to the right of the box
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qecgadgets}
+\begin{document}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qswap{BSM}{A}{A_m}{B_m}{B} & & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & &
+\end{quantikz}
+\end{document}

@@ -1,0 +1,18 @@
+% Regression test: physical vs logical wire widths.
+% scripts/check.py asserts (rows numbered top to bottom):
+%   row 1: every wire segment is physical width (0.8pt)
+%   row 2: every wire segment is logical width (1.6pt)
+%   row 3: logical up to the \lvl{0} marker, physical after it
+%   rows 4-5: logical, and the \qctrl connector between them is logical width
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qecgadgets}
+\begin{document}
+\begin{quantikz}[row sep={1cm,between origins}]
+  & \lvl{0} & \gate{H} & & & \\
+  & \lvl{1} & \qsynd[qec out={}]{1}{ZZ}{} & & & \\
+  & \lvl{1} & & \lvl{0} & & \\
+  \setwiretype{l} & \qctrl{1} & & & & \\
+  \setwiretype{l} & \qlgate{X}{1} & & & &
+\end{quantikz}
+\end{document}

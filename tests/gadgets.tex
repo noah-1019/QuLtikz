@@ -1,0 +1,40 @@
+% Smoke test: every public gadget macro and option in one place.
+% scripts/check.py asserts only that it compiles with no TeX errors and no
+% qecgadgets/quantikz warnings; inspect build/png/gadgets-1.png by eye after changes.
+\documentclass[border=6pt,varwidth=30cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qecgadgets}
+\begin{document}
+
+% sources (1 and 2 wires), encoder (2 wires), syndrome extraction (normal + flipped),
+% decoder (normal + flipped), logical gates
+\begin{quantikz}[row sep={1.2cm,between origins}, column sep=0.35cm]
+  \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$} & \lvl{0} & \qencode{2}{[[4,2,2]]}{2} & \lvl{1} &
+    \qsynd[qec flip]{1}{XXXX}{flag} & \qdecode[qec flip]{1}{lookup}{3} & \qlgate{H}{1} & \\
+  & \lvl{0} & & \lvl{1} &
+    \qsynd{1}{ZZZZ}{Shor} & \qdecode{1}{MWPM}{} & \qctrl{-1} & \\
+  \qsource{1}{cat}{verify}{$\ket{\mathrm{GHZ}}$} & \lvl{0} & \qencode[qec out={}]{1}{Rep-3}{0} & \lvl{1} &
+    \qsynd[qec out={$s$}]{1}{ZZI}{} & & & \rstick{$C$}
+\end{quantikz}
+
+\vspace{1cm}
+
+% routed classical wires instead of stubs, a long-range logical control, plain gates mixed in
+\begin{quantikz}[row sep={1cm,between origins}]
+  & \gate{H} & \qsynd[qec out={}]{1}{ZZI}{flag}\wire[d][2]{c} & \qctrl{2} &
+    \qdecode[qec out={}]{1}{MWPM}{2}\wire[d][2]{c} & \meter{} \\
+  & & & & & \\
+  \setwiretype{c} & & & \qlgate{X}{1}\setwiretype{q} & \setwiretype{c} &
+\end{quantikz}
+
+\vspace{1cm}
+
+% swap with one port label left empty, and styling passed through [opts]
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & \qswap[fill=blue!8]{Fusion}{A}{}{B_m}{B} & \lvl{1} & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & & \\
+  & \lvl{1} & & \lvl{1} &
+\end{quantikz}
+
+\end{document}

@@ -1,0 +1,146 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{qecgadgets}
+\usepackage{booktabs,array}
+\renewcommand\arraystretch{1.2}
+% little helpers for typesetting macro signatures
+\newcommand\cs[1]{{\ttfamily\char`\\#1}}
+\newcommand\marg[1]{{\ttfamily\char`\{}\textit{#1}{\ttfamily\char`\}}\allowbreak}
+\newcommand\oarg[1]{{\ttfamily[}\textit{#1}{\ttfamily]}\allowbreak}
+\newcommand\key[1]{{\ttfamily #1}}
+\pagestyle{empty}
+
+\begin{document}
+
+\section*{Gadget convention (reference sheet)}
+
+{\small
+\begin{tabular}{>{\raggedright}p{2.3cm} c >{\raggedright\arraybackslash}p{5.2cm}}
+\toprule
+Gadget & Glyph & Macro \\ \midrule
+
+Ancilla / cat source &
+{\begin{quantikz}
+  \qsource{1}{Name}{Validation}{Type} & \lvl{0} &
+\end{quantikz}} &
+\cs{qsource}\oarg{opts}\marg{wires}\marg{name}\marg{validation}\marg{type} \\[6pt]
+
+Entanglement source &
+{\begin{quantikz}[row sep={1.15cm,between origins}]
+  \qsource{2}{Name}{Validation}{Type} & \lvl{0} & \\
+  & \lvl{0} &
+\end{quantikz}} &
+same macro, \marg{wires}${}=2$ \\[6pt]
+
+Wires &
+{\begin{quantikz}[row sep={0.55cm,between origins}]
+  \lstick{\scriptsize physical, $R{=}0$} & & & \\
+  \lstick{\scriptsize classical}\setwiretype{c} & & & \\
+  \lstick{\scriptsize logical, round $R$} & \lvl{R} & &
+\end{quantikz}} &
+plain wire; \cs{setwiretype}\marg{c}; \cs{lvl}\marg{R} marks the level, and any $R\neq0$
+makes the wire logical (thick). Without a marker: \cs{setwiretype}\marg{l}. \\[6pt]
+
+Syndrome extraction &
+{\begin{quantikz}
+  & \lvl{R} & \qsynd{1}{XZZXI}{Type} & \lvl{R} &
+\end{quantikz}} &
+\cs{qsynd}\oarg{opts}\marg{wires}\marg{Pauli string}\marg{type} \\[6pt]
+
+Single-qubit logical gate &
+{\begin{quantikz}
+  & \lvl{R} & \qlgate{P_i}{R} & \lvl{R} &
+\end{quantikz}} &
+\cs{qlgate}\oarg{opts}\marg{P\_i}\marg{R} \\[6pt]
+
+Multi-qubit logical gate &
+{\begin{quantikz}[row sep={0.9cm,between origins}]
+  \setwiretype{l} & \qctrl{1} & \\
+  \setwiretype{l} & \qlgate{P_i}{R} &
+\end{quantikz}\quad or\quad
+\begin{quantikz}[row sep={0.9cm,between origins}]
+  \setwiretype{l} & \qlgate{P_i}{R} & \\
+  \setwiretype{l} & \qctrl{-1} &
+\end{quantikz}} &
+\cs{qctrl}\oarg{opts}\marg{k}: target $k$ rows away ($k<0$: above). The narrow side faces the target. \\[6pt]
+
+Encoder &
+{\begin{quantikz}[row sep={1.15cm,between origins}]
+  & \lvl{R-1} & \qencode{2}{Name}{r} & \lvl{R} & \\
+  & \lvl{R-1} & & \lvl{R} &
+\end{quantikz}} &
+\cs{qencode}\oarg{opts}\marg{wires}\marg{name}\marg{rounds} \\[6pt]
+
+Decoder &
+{\begin{quantikz}
+  & \lvl{R} & \qdecode{1}{Type}{r} & \lvl{R} &
+\end{quantikz}} &
+\cs{qdecode}\oarg{opts}\marg{wires}\marg{type}\marg{r} \\[16pt]
+
+Entanglement swap &
+{\begin{quantikz}[row sep={0.75cm,between origins}]
+  & \lvl{R} & \qswap{Name}{A}{A_m}{B_m}{B} & \lvl{R} & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & \lvl{R} &
+\end{quantikz}} &
+\cs{qswap}\oarg{opts}\marg{name}\marg{A}\marg{A\_m}\marg{B\_m}\marg{B}: the four labels fill the circles;
+the two memory wires stop at the swap automatically \\
+\bottomrule
+\end{tabular}}
+
+\medskip\noindent
+Options for every gadget, passed in \oarg{opts}: \key{qec flip} puts the output side on top,
+\key{qec out=}\marg{label} relabels the classical stub (\key{qec out=\{\}} removes it), and
+any TikZ key (\key{fill=blue!10}, \key{dashed}, \dots) styles the node.
+Sizes and fonts are set globally with \cs{qecset}\marg{fan width=5mm, overhang=3mm, \dots}.
+
+\newpage
+\section*{Example: level-1 encoded entanglement swapping}
+
+\begin{center}
+\begin{quantikz}[row sep={1.45cm,between origins}, column sep=0.25cm]
+  \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$} & \lvl{0} &
+    \qencode[qec out={}]{1}{Steane}{1} & \lvl{1} &
+    \qsynd[qec flip]{1}{X^{\otimes 7}}{Steane} & &
+    \qswap{Transversal BSM}{A}{A_m}{B_m}{B} & \lvl{1} &
+    \qdecode[qec flip]{1}{lookup}{3} & \rstick{$A$} \\
+  & \lvl{0} &
+    \qencode[qec out={}]{1}{Steane}{1} & \lvl{1} &
+    & &
+    & & & \\
+  \qsource{2}{SPDC}{herald}{$\ket{\Phi^+}$} & \lvl{0} &
+    \qencode[qec out={}]{1}{Steane}{1} & \lvl{1} &
+    & &
+    & & & \\
+  & \lvl{0} &
+    \qencode[qec out={}]{1}{Steane}{1} & \lvl{1} &
+    \qsynd{1}{X^{\otimes 7}}{Steane} & &
+    & \lvl{1} &
+    \qdecode{1}{lookup}{3} & \rstick{$B$}
+\end{quantikz}
+\end{center}
+
+\noindent
+Encoder stubs are switched off here with \key{qec out=\{\}}; the top-row gadgets use
+\key{qec flip} so their classical outputs point away from the other wires.
+
+\bigskip
+\section*{Example: one gadget at two levels of abstraction}
+
+\begin{center}
+\begin{quantikz}[column sep=0.35cm]
+  \lstick{$\ket\psi$} & \lvl{0} & \qencode[qec out={}]{1}{Rep-3}{0} & \lvl{1} &
+\end{quantikz}
+\qquad$\Longrightarrow$\qquad
+\begin{quantikz}[row sep={0.95cm,between origins}, column sep=0.45cm]
+  \lstick{$\ket\psi$} & & \ctrl{1}\gategroup[3,steps=2,style={dashed,rounded corners,inner xsep=4pt},
+      label style={label position=below,anchor=north,yshift=-0.25cm}]{\scriptsize Rep-3 ($r{=}0$)}
+      & \ctrl{2} & & \rstick[3]{$\equiv$ one $R{=}1$ wire} \\
+  \qsource{1}{$\ket0$}{}{} & & \targ{} & & & \\
+  \qsource{1}{$\ket0$}{}{} & & & \targ{} & &
+\end{quantikz}
+\end{center}
+
+\end{document}
