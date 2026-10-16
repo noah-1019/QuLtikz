@@ -1,0 +1,38 @@
+%% Multi-round syndrome measurement of the 513 stabilizer XZZXI, at three zoom levels:
+%%   the syndrome-extraction gadget (Shor-style, r = 3, folded by agree)
+%%   => three rounds of extraction whose syndromes go to a classical register and a vote
+%%   => round 1 at gate level: a verified 4-qubit cat (one qubit per non-identity Pauli),
+%%      transversal controlled Paulis (X on A[1], Z on A[2], Z on A[3], X on A[4]), H on the cat,
+%%      measurement and parity = the syndrome bit s^(1).
+\documentclass[border=6pt,varwidth=20cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
+\begin{document}
+\begin{center}
+\begin{quantikz}[mid]
+  & \lvl{1} & \qsynd{1}{XZZXI}{Shor, $r{=}3$} & \lvl{1} &
+\end{quantikz}
+
+\medskip $\Big\Downarrow$ \quad $r = 3$ rounds \medskip
+
+\begin{quantikz}[mid, row sep={1.1cm,between origins}, column sep=0.35cm]
+  \lstick{block} & \lvl{1} & \qsynd[qec to=1]{1}{XZZXI}{Shor}\qexpand[2,steps=1]{round 1 (below)} & \qsynd[qec to=1]{1}{XZZXI}{Shor} & \qsynd[qec to=1]{1}{XZZXI}{Shor} & \lvl{1} &  &  \\
+  \lstick{syndromes}\setwiretype{c} &  &  &  &  &  & \gate{\text{vote (\texttt{agree})}} & \rstick{$s$}
+\end{quantikz}
+
+\medskip $\Big\Downarrow$ \quad round 1 \medskip
+
+\begin{quantikz}[mid, row sep={0.65cm,between origins}, column sep=0.35cm]
+  \lstick{$A[1]$} & \qexpand[9,steps=8]{one round: a verified cat, transversal controlled Paulis, $X$-basis readout, parity} & \targ{} &  &  &  &  &  &  &  \\
+  \lstick{$A[2]$} &  &  & \control{} &  &  &  &  &  &  \\
+  \lstick{$A[3]$} &  &  &  & \control{} &  &  &  &  &  \\
+  \lstick{$A[4]$} &  &  &  &  & \targ{} &  &  &  &  \\
+  \lstick{$A[5]$} &  &  &  &  &  &  &  &  &  \\
+  \qsource{4}{cat}{verify}{$\ket{\mathrm{GHZ}_4}$} &  & \ctrl{-5} &  &  &  & \gate{H} & \meter{} & \gate[4]{\oplus}\setwiretype{c} & \rstick[4]{$s^{(1)}$} \\
+   &  &  & \ctrl{-5} &  &  & \gate{H} & \meter{} & \setwiretype{c} &  \\
+   &  &  &  & \ctrl{-5} &  & \gate{H} & \meter{} & \setwiretype{c} &  \\
+   &  &  &  &  & \ctrl{-5} & \gate{H} & \meter{} & \setwiretype{c} & 
+\end{quantikz}
+\end{center}
+\end{document}

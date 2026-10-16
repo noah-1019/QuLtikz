@@ -22,6 +22,8 @@ PFPROTO  := $(patsubst %,paper_figs/s6_protocol_%.pdf,ccc_3r_913_ft ccc_3r_913_b
 # notation.tex includes precompiled drawings, so it compiles without QuLtikz (Overleaf)
 NOTSRC   := $(wildcard paper_figs/notation_src/*.tex)
 NOTFIGS  := $(patsubst paper_figs/notation_src/%.tex,paper_figs/notation_figs/%.pdf,$(NOTSRC))
+HIERSRC  := $(wildcard paper_figs/hiearchial/*.tex)
+HIERPDF  := $(patsubst %.tex,%.pdf,$(HIERSRC))
 DEMOPDF  := $(BUILD)/qultikz-demo.pdf
 DOCPDF   := $(BUILD)/docs/qultikz-doc.pdf
 
@@ -29,7 +31,7 @@ DOCPDF   := $(BUILD)/docs/qultikz-doc.pdf
 
 all: demo doc tests examples
 examples: $(EXPDF)
-paper-figs: $(NOTFIGS) $(PFPDF) $(PFPROTO)
+paper-figs: $(NOTFIGS) $(PFPDF) $(PFPROTO) $(HIERPDF)
 demo: $(DEMOPDF)
 doc: $(DOCPDF)
 tests: $(TESTPDF)
@@ -50,7 +52,8 @@ $(BUILD)/examples/%.pdf: examples/%.tex qultikz.sty | $(BUILD)/examples
 	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/examples $< > $(BUILD)/examples/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/examples/$*.log | head -40; exit 1; }
 
-paper_figs/%.pdf: paper_figs/%.tex qultikz.sty | $(BUILD)/paper_figs
+# (a static pattern rule: only the top-level figures, not those in subfolders)
+$(PFPDF): paper_figs/%.pdf: paper_figs/%.tex qultikz.sty | $(BUILD)/paper_figs
 	@echo "latex  $<"
 	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/paper_figs $< > $(BUILD)/paper_figs/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/paper_figs/$*.log | head -40; exit 1; }
@@ -66,6 +69,12 @@ paper_figs/notation_figs/%.pdf: paper_figs/notation_src/%.tex qultikz.sty | $(BU
 	@cp $(BUILD)/paper_figs/notation_src/$*.pdf $@
 
 paper_figs/notation.pdf: $(NOTFIGS)
+
+paper_figs/hiearchial/%.pdf: paper_figs/hiearchial/%.tex qultikz.sty | $(BUILD)/paper_figs/hiearchial
+	@echo "latex  $<"
+	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/paper_figs/hiearchial $< > $(BUILD)/paper_figs/hiearchial/$*.stdout \
+	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/paper_figs/hiearchial/$*.log | head -40; exit 1; }
+	@cp $(BUILD)/paper_figs/hiearchial/$*.pdf $@
 
 $(BUILD)/tests/%.pdf: tests/%.tex qultikz.sty qecgadgets.sty | $(BUILD)/tests
 	@echo "latex  $<"
@@ -92,7 +101,7 @@ readme-png: $(DEMOPDF) $(EXPDF)
 	@python3 scripts/readme_png.py $(BUILD)/examples/ccc_3r_913_bare.pdf 1:docs/ccc-3r-913-bare.png
 
 $(BUILD) $(BUILD)/tests $(BUILD)/png $(BUILD)/docs $(BUILD)/examples $(BUILD)/paper_figs \
-  $(BUILD)/paper_figs/notation_src paper_figs/notation_figs:
+  $(BUILD)/paper_figs/notation_src paper_figs/notation_figs $(BUILD)/paper_figs/hiearchial:
 	@mkdir -p $@
 
 clean:

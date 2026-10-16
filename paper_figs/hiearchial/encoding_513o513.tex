@@ -1,0 +1,33 @@
+%% Multi-round (concatenated) encoding 513 o 513 -> [[25,1,3]], at three zoom levels, with one
+%% colour per level (black R = 0, blue R = 1, red R = 2):
+%%   two encoders in a row: 25 qubits -> five level-1 blocks -> one level-2 block
+%%   => the five level-1 513 encoders (5 qubits each), then the level-2 encoder
+%%   => the level-2 encoder: the logical generators of 513 (XZZXI, IXZZX, XIXZZ, ZXIXZ with bars)
+%%      measured across the five level-1 blocks, r rounds folded by agree; the five level-1 blocks
+%%      (each still a level-1 wire) then form one level-2 block, marked by the brace.
+\documentclass[border=6pt,varwidth=26cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\qecset{level colors={0=black, 1=blue!70!black, 2=red!75!black}}
+\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
+\begin{document}
+\begin{center}
+\begin{quantikz}[mid, column sep=0.35cm]
+  \lstick{25 qubits} & \lvl[qec count=25]{0} & \qencode[qec out={}]{1}{513}{r} &
+    \lvl[qec count=5]{1} & \qencode[qec out={}]{1}{513}{r} & \lvl{2} &
+    \rstick{$[\![5,1,3]\!] \circ [\![5,1,3]\!] \to [\![25,1,3]\!]$}
+\end{quantikz}
+
+\bigskip
+$\Big\Downarrow$
+\bigskip
+
+\begin{quantikz}[mid, row sep={1.1cm,between origins}, column sep=0.35cm]
+  \lstick{$B_1$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r}\qexpand[5,steps=1]{level 1: five 513 encoders} & \lvl{1} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_1$}]{5}{\bar X\bar Z\bar Z\bar X\bar I}{Shor}\qexpand[5,steps=4]{level 2: the logical generators across the five blocks, $r$ rounds, \texttt{agree}} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_2$}]{5}{\bar I\bar X\bar Z\bar Z\bar X}{Shor} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_3$}]{5}{\bar X\bar I\bar X\bar Z\bar Z}{Shor} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_4$}]{5}{\bar Z\bar X\bar I\bar X\bar Z}{Shor} & & \rstick[5]{$\equiv$ one $R{=}2$ block} \\
+  \lstick{$B_2$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r} & \lvl{1} &  &  &  &  &  &  \\
+  \lstick{$B_3$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r} & \lvl{1} &  &  &  &  &  &  \\
+  \lstick{$B_4$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r} & \lvl{1} &  &  &  &  &  &  \\
+  \lstick{$B_5$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r} & \lvl{1} &  &  &  &  &  & 
+\end{quantikz}
+\end{center}
+\end{document}
