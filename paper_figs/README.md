@@ -30,6 +30,8 @@ without QuLtikz.
 
 | Section | File | Shows |
 | --- | --- | --- |
+| II Network model | `s2_swap_tree.pdf` | The swap tree of 3R with `level labels` and swap discs, and the placements `3XX` and `111` with composite boxes. |
+| II Network model | `s2_zoom_levels.pdf` | How a protocol is built up: (a) `111` on 3R as a tree of rounds (composite boxes, swap discs); (b) the same protocol as a circuit of composite rounds and repeater swaps; (c) one composite box opened into the encoder and decoder it stands for. |
 | II Introduction | `s2_gadgets.pdf` | The five gadgets (cat state, syndrome extraction, encoder, decoder, entanglement swap), and one protocol built from them: one round of 913 on each link of a one-repeater chain, then the swap. |
 | III.A Classical control gates | `s3a_classical_control.pdf` | A classically controlled $X_2$ applied dynamically, and the same correction done by Pauli frame tracking, $b_i \leftarrow b_i + \{U, S_i\}$, after the readout. |
 | III.B Cat state preparation | `s3b_cat_state.pdf` | The cat-source gadget, unverified and verified, and the $m = 4$ circuits each stands for. The verified cat uses 3 verifier qubits on neighbouring pairs and is kept only if all three read 0. |
@@ -37,12 +39,17 @@ without QuLtikz.
 | III.D Encoding | `s3d_encoding.pdf` | The encoder (level $R-1 \to R$) as one round of the four 513 generators, repeated $r$ times and folded by `agree`. |
 | III.E Decoding | `s3e_decoding.pdf` | The receiver's decoder: $r$ rounds of the generators, then the lookup table on $s \oplus s'$ against the sender's syndrome set. The correction goes into the Pauli frame, and the block keeps its level. |
 | III.F Entanglement swap | `s3f_entanglement_swap.pdf` | The logical swap: bare measurement of $\bar X\bar X$ and $\bar Z\bar Z$ on the memory blocks (not FT). The transversal swap: transversal CNOT, $H^{\otimes n}$ and measuring all $n$, decoded by lookup (FT). |
-| IV Hierarchical gadget composition | `s4_hierarchical.pdf` | Concatenation $913 \circ 913 \to [\![81,1,3]\!]$, with the block count on each wire and one colour per level. Then gadgets acting at level $R = 2$: syndrome extraction of $\bar X^{\otimes 9}$, decoding, and the transversal swap. |
+| IV Concatenated rounds | `s4_hierarchical.pdf` | (a) two rounds of 913 on a link as composite boxes, inner then outer ($913 \circ 913 = [\![81,1,9]\!]$, block counts on the wires); (b) the outer box opened into the encoder and decoder at level 1; (c) syndrome extraction, decoding and the transversal swap at level 2. |
 | IV Hierarchical gadget composition | `hiearchial/syndrome_rounds_513.pdf`, `hiearchial/encoding_513o513.pdf` | Multi-round syndrome measurement of $XZZXI$ (513), and multi-round encoding $513 \circ 513$, each at three zoom levels (see `hiearchial/README.md`). |
 | V.A Input vs output fidelity | `s5a_multiround.pdf` | The protocols of Fig. 24 as compositions: 913 on 0R, and `1XX`, `2XX`, `3XX` on 3R. |
 | V.B Heatmaps | `s5b_heatmap_protocols.pdf` | The five protocols of Figs. 25–27 (913, 913→913, 913→913→913, 913→923→933, 923→923→923) on 0R, 1R and 3R, every round on every link before the swaps. |
 | VI Protocol configuration | `s6_protocol_configuration.pdf` | Every placement of up to three 913 rounds on the 3R chain: `XXX`, `1XX`, `X1X`, `XX1`, `11X`, `1X1`, `X11`, `111` (= CCC), `2XX`, `X2X`, `XX2`, `3XX`, `X3X`, `XX3`. |
+| Appendix | `s6_full_{3xx,ccc}_ft.pdf` | The complete FT circuits of `3XX` and `111` (copies of the examples) with a dashed frame around each round, the circuits the composite boxes stand for. |
+| VI Layouts | `s6_layout_gallery.pdf` | Six placements of three rounds on 3R as trees with composite boxes and swap discs: `3XX`, `21X`, `2X1`, `111`, `X3X`, `XX3`. |
+| VI Swap order | `s6_swap_order.pdf` | The doubling tree against the sequential chain: `3XX`/`3XXX` (rounds before the swaps) and `111`/`1101` (rounds between them). |
 | VI Protocol configuration | `s6_protocol_ccc_3r_913_{ft,bare}.pdf`, `s6_protocol_3xx_3r_913_{ft,bare}.pdf` | The full gadget circuits of CCC and 3XX on 3R with 913, FT and bare. |
 
 The appendix tables (cat-state and syndrome-extraction specifications, notation) hold data,
 not pictures, so they have no figure here.
+
+Every protocol figure uses the same level colours: `\qecset{level colors={0=black, 1=blue!70!black, 2=red!75!black, 3=green!45!black, R-1=blue!70!black, R=red!75!black}}`.

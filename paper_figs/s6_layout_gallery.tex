@@ -1,0 +1,14 @@
+% Sec. VI (Layouts): six placements of three rounds on the three-repeater chain, as trees: one
+% character per level of the swap tree (X: no round, a digit: that many rounds), every round a
+% composite box C_i, every swap a crossed disc on the bracket of its level.  3XX distills every
+% link before any swap; 111 is the TQE paper's CCC; XX3 distills only the end-to-end span.
+\documentclass[border=6pt,varwidth=30cm]{standalone}
+\usepackage{amsmath,array}
+\usepackage{qultikz}
+\newcommand\pl[1]{\qchain[rounds=box, swaps, link length=1.15cm]{3}{#1}{}}
+\begin{document}
+\begin{tabular}{r l @{\qquad} r l @{\qquad} r l}
+\texttt{3XX} & \pl{3XX} & \texttt{21X} & \pl{21X} & \texttt{2X1} & \pl{2X1} \\ \noalign{\vspace{14pt}}
+\texttt{111} & \pl{111} & \texttt{X3X} & \pl{X3X} & \texttt{XX3} & \pl{XX3}
+\end{tabular}
+\end{document}

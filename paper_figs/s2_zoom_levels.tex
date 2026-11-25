@@ -1,0 +1,43 @@
+% Sec. II (network model and protocols): how a protocol is built up, from the network down to
+% the gadgets.  (a) the protocol as a tree: 111 (CCC) on a three-repeater chain, one round of
+% 913 at each level of the swap tree, each round a composite box, each swap a crossed disc.
+% (b) the same protocol as a circuit of rounds: every 913 box of (a) is one \qcomposite on the
+% registers it joins, then the swaps at the repeaters (\qrswap).  (c) one box opened: a round
+% is the sender's encoder, its syndrome set sent one way to the receiver's decoder; each of
+% those gadgets is in turn the circuit of Figs. cat-swap (verified cats, Shor-style extraction).
+% Wires coloured by level, as in every protocol figure of the paper.
+\documentclass[border=6pt,varwidth=30cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\qecset{level colors={0=black, 1=blue!70!black, 2=red!75!black, 3=green!45!black, R-1=blue!70!black, R=red!75!black}}
+\begin{document}
+\begin{center}
+\textbf{(a)} protocol: rounds on the swap tree\\[4pt]
+\qchain[rounds=box, swaps, labels=codes]{3}{111}{913,913,913}
+
+\bigskip
+\textbf{(b)} circuit of rounds\\[2pt]
+\begin{quantikz}[row sep={0.9cm,between origins}, column sep=0.3cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl{0} & & \qcomposite{2}{913}{} & \lvl{1} & & \qcomposite{4}{913}{} & \lvl{2} & & \qcomposite{8}{913}{} & \lvl{3} & \\
+  \qnode{2}{$R_1$} & \lvl{0} & \qchannel{} & & \lvl{1} & \qrswap[qec out={}]{swap}{}{} & & & & & & \\
+  \qsource{2}{Bell}{}{} & \lvl{0} & & \qcomposite{2}{913}{} & \lvl{1} & & & & & & & \\
+  \qnode{2}{$R_2$} & \lvl{0} & \qchannel{} & & \lvl{1} & & & \lvl{2} & \qrswap[qec out={}]{swap}{}{} & & & \\
+  \qsource{2}{Bell}{}{} & \lvl{0} & & \qcomposite{2}{913}{} & \lvl{1} & & \qcomposite{4}{913}{} & \lvl{2} & & & & \\
+  \qnode{2}{$R_3$} & \lvl{0} & \qchannel{} & & \lvl{1} & \qrswap[qec out={}]{swap}{}{} & & & & & & \\
+  \qsource{2}{Bell}{}{} & \lvl{0} & & \qcomposite{2}{913}{} & \lvl{1} & & & & & & & \\
+  \qnode{1}{$B$} & \lvl{0} & \qchannel{} & & \lvl{1} & & & \lvl{2} & & & \lvl{3} &
+\end{quantikz}
+
+\bigskip
+\textbf{(c)} one round: a composite box and the gadgets it stands for\\[2pt]
+\begin{quantikz}[row sep={1.1cm,between origins}, column sep=0.35cm]
+  \lstick{sender} & \lvl{R-1} & \qcomposite{2}{913}{} & \lvl{R} & \\
+  \lstick{receiver} & \lvl{R-1} & & \lvl{R} &
+\end{quantikz}
+\quad\raisebox{-2pt}{$=$}\quad
+\begin{quantikz}[row sep={1.1cm,between origins}, column sep=0.35cm]
+  & \lvl{R-1} & \qencode[qec to=1]{1}{913}{r}\qexpand[2,steps=1]{one round of 913} & \lvl{R} & \\
+  & \lvl{R-1} & \qdecode{1}{lookup}{} & \lvl{R} &
+\end{quantikz}
+\end{center}
+\end{document}

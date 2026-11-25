@@ -1,23 +1,37 @@
-% Sec. IV (Hierarchical gadget composition): concatenation 913 o 913 -> [[81,1,3]], with the
-% number of blocks on each wire and one colour per level; then the gadgets of Sec. III acting
-% at level R = 2: syndrome extraction of a logical operator, decoding, and the transversal
-% swap of level-2 blocks.
+% Sec. IV (concatenated rounds), drawn like s2_zoom_levels: (a) two rounds of 913 on one link as
+% composite boxes, the inner round on the physical qubits (81 raw pairs, 9 blocks out) and the
+% outer round on the 9 level-1 blocks (one level-2 block of 913 o 913 = [[81,1,9]]); (b) the
+% outer box opened: the same encoder and decoder as one level down, acting on level-1 blocks,
+% each outer generator a product of inner logical operators; (c) the other gadgets act at
+% level 2 unchanged: syndrome extraction of a logical operator, decoding, the transversal swap.
+% Wires coloured by level, as in every protocol figure of the paper.
 \documentclass[border=6pt,varwidth=20cm]{standalone}
 \usepackage{amsmath}
 \usepackage{qultikz}
-\qecset{level colors={0=black, 1=blue!70!black, 2=red!75!black}}
+\qecset{level colors={0=black, 1=blue!70!black, 2=red!75!black, 3=green!45!black, R-1=blue!70!black, R=red!75!black}}
 \begin{document}
 \begin{center}
-\begin{quantikz}[column sep=0.35cm]
-  \lstick{81 qubits} & \lvl[qec count=81]{0} & \qencode[qec out={}]{1}{913}{r} &
-    \lvl[qec count=9]{1} & \qencode[qec out={}]{1}{913}{r} & \lvl{2} &
-    \rstick{$[\![9,1,3]\!] \circ [\![9,1,3]\!] \to [\![81,1,3]\!]$}
-\end{quantikz}
+\textbf{(a)} two rounds on a link: inner, then outer\\[2pt]
+\begin{quantikz}[row sep={1.0cm,between origins}, column sep=0.35cm]
+  \lstick{sender} & \lvl[qec count=81]{0} & \qcomposite{2}{913}{inner} & \lvl[qec count=9]{1} &
+    \qcomposite{2}{913}{outer} & \lvl{2} & \\
+  \lstick{receiver} & \lvl[qec count=81]{0} & & \lvl[qec count=9]{1} & & \lvl{2} &
+\end{quantikz}\\[2pt]
+{\small $[\![9,1,3]\!] \circ [\![9,1,3]\!] = [\![81,1,9]\!]$}
 
 \bigskip
+\textbf{(b)} the outer box opened: the same gadgets, one level up\\[2pt]
+\begin{quantikz}[row sep={1.1cm,between origins}, column sep=0.35cm]
+  & \lvl[qec count=9]{1} & \qencode[qec to=1]{1}{913}{r}\qexpand[2,steps=1]{outer round of 913} & \lvl{2} & \\
+  & \lvl[qec count=9]{1} & \qdecode{1}{lookup}{} & \lvl{2} &
+\end{quantikz}\\[2pt]
+{\small each outer generator is a product of inner logical operators, e.g.\
+$\bar Y I \bar Z I I I I \bar X \bar Y$: weight 12 on the physical qubits}
 
+\bigskip
+\textbf{(c)} the other gadgets at level 2\\[2pt]
 \begin{quantikz}[row sep={0.8cm,between origins}, column sep=0.35cm]
-  & \lvl{2} & \qsynd[qec flip]{1}{\bar X^{\otimes 9}}{Shor} & \qdecode[qec flip]{1}{lookup}{r} & \lvl{2} &
+  & \lvl{2} & \qsynd[qec flip]{1}{\bar X^{\otimes 9}}{Shor} & \qdecode[qec flip]{1}{lookup}{} & \lvl{2} &
     \qswap{transversal BSM}{A}{A_m}{B_m}{B} & \lvl{2} & \\
   & \lvl{2} & & & & & & \\
   & \lvl{2} & & & & & & \\

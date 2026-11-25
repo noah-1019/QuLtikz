@@ -1,0 +1,21 @@
+% Sec. II (network model): the swap tree of a three-repeater chain and two placements on it.
+% (a) the tree alone (XXX): the links are level 1; R1 and R3 swap first (level 2), then R2
+% (level 3); each crossed disc is a swap, on the bracket of the span it makes.  (b) 3XX: three
+% rounds on every link, then only swaps.  (c) 111: one round at each level (the TQE paper's CCC).
+% Rounds are composite boxes C_i, as in s2_zoom_levels.
+\documentclass[border=4pt,varwidth=16cm]{standalone}
+\usepackage{amsmath,array}
+\usepackage{qultikz}
+\qecset{level colors={0=black, 1=blue!70!black, 2=red!75!black, 3=green!45!black, R-1=blue!70!black, R=red!75!black}}
+\begin{document}
+\begin{center}
+\textbf{(a)} the swap tree\\[3pt]
+\qchain[swaps, level labels]{3}{XXX}{}
+
+\bigskip
+\begin{tabular}{c@{\qquad}c}
+\textbf{(b)} \texttt{3XX} & \textbf{(c)} \texttt{111}\\[3pt]
+\qchain[rounds=box, swaps, link length=1.0cm]{3}{3XX}{} & \qchain[rounds=box, swaps, link length=1.0cm]{3}{111}{}
+\end{tabular}
+\end{center}
+\end{document}

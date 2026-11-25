@@ -1,0 +1,19 @@
+% Sec. VI (Swap order): the doubling tree against the sequential chain on three repeaters.
+% Sequential placements have one character per span length (1, 2, 3, 4 links), and a link that
+% joins later is first distilled on its own through every code the span has had
+% (AdaptiveDistillation.jl's swap_order = :sequential, P33/P34).
+% Top: every round before the swaps (3XX against 3XXX): the same rounds on the same links, only
+% the order of the swaps differs.  Bottom: rounds between the swaps (111 against 1101): the
+% sequential chain distills links 3 and 4 on their own where the tree distills the span R2-B.
+\documentclass[border=6pt,varwidth=30cm]{standalone}
+\usepackage{amsmath,array}
+\usepackage{qultikz}
+\newcommand\tr[1]{\qchain[rounds=box, swaps, link length=1.2cm]{3}{#1}{}}
+\newcommand\sq[1]{\qchain[order=sequential, rounds=box, swaps, link length=1.2cm]{3}{#1}{}}
+\begin{document}
+\begin{tabular}{r l @{\qquad} r l}
+ & \textbf{doubling tree} & & \textbf{sequential} \\ \noalign{\vspace{6pt}}
+\texttt{3XX} & \tr{3XX} & \texttt{3XXX} & \sq{3XXX} \\ \noalign{\vspace{14pt}}
+\texttt{111} & \tr{111} & \texttt{1101} & \sq{1101}
+\end{tabular}
+\end{document}
