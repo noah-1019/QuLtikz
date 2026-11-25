@@ -1,0 +1,7 @@
+% Expected-failure test: a rounds style other than text or box.
+% expect: Package qultikz Error: \qchain: rounds must be text or box, got `boxes'
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qchain[rounds=boxes]{1}{CC}{}
+\end{document}

@@ -1,0 +1,8 @@
+% Expected-failure test: with order=sequential the placement needs n_R + 1 characters (here the
+% tree-length CCC on three repeaters).
+% expect: Package qultikz Error: \qchain: placement `CCC' must have 4 characters (one per span length 1 .. n_R + 1 with order = sequential and n_R = 3)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qchain[order=sequential]{3}{CCC}{}
+\end{document}

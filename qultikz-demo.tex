@@ -125,6 +125,15 @@ Code conversion &
 \end{quantikz}} &
 \cs{qconvert}\oarg{opts}\marg{wires}\marg{from}\marg{to}; the level stays \\[6pt]
 
+Composite gadget &
+{\begin{quantikz}[row sep={0.75cm,between origins}]
+  & \lvl{R-1} & \qcomposite{2}{$D_{913}$}{FT, $r{=}3$} & \lvl{R} & \\
+  & \lvl{R-1} & & \lvl{R} &
+\end{quantikz}} &
+\cs{qcomposite}\oarg{opts}\marg{wires}\marg{name}\marg{detail}: one box for a whole
+sub-circuit drawn elsewhere (a round of distillation on a link); the closed form of a
+\cs{qexpand} frame. No stub unless \key{qec out=}\marg{label} \\[16pt]
+
 Teleportation-based EC &
 {\begin{quantikz}[row sep={0.75cm,between origins}]
   & \lvl{R} & \qtele{Name}{D}{A}{B} & & \\
@@ -158,8 +167,11 @@ happen; \key{qec site color=}\marg{colour} \\
 
 \noindent\textbf{Protocol composition} (the TQE paper's Fig.~16):
 \cs{qchain}\oarg{opts}\marg{n\_R}\marg{placement}\marg{codes}. The placement is the package's
-string, one character per level of the swap tree (C: one code, X: none, a digit: that many
-codes); every level gets a dotted bracket, labelled with its rounds.
+string, one character per level of the swap tree (C: one code, X or 0: none, a digit: that
+many codes); every level gets a dotted bracket, labelled with its rounds. \key{rounds=box}
+draws each round as a small composite box, \key{swaps} marks where each level's swap
+happens, and \key{order=sequential} draws the left-to-right swap order (one character per
+span length, any $n_R$).
 
 \smallskip
 {\small
@@ -170,6 +182,12 @@ CCC on 3R & \qchain{3}{CCC}{} & \verb|\qchain{3}{CCC}{}| \\ \addlinespace[10pt]
 3XX on 3R & \qchain{3}{3XX}{} & \verb|\qchain{3}{3XX}{}| \\ \addlinespace[10pt]
 CX on 1R, codes & \qchain[labels=codes]{1}{CX}{913} &
   \verb|\qchain[labels=codes]|\newline\verb|  {1}{CX}{913}| \\
+\addlinespace[10pt]
+CCC, boxes and swaps & \qchain[rounds=box, swaps]{3}{CCC}{} &
+  \verb|\qchain[rounds=box,swaps]|\newline\verb|  {3}{CCC}{}| \\ \addlinespace[10pt]
+Sequential 1101 & \qchain[order=sequential, rounds=box, swaps]{3}{1101}{} &
+  \verb|\qchain[order=sequential,|\newline\verb|  rounds=box,swaps]|\newline\verb|  {3}{1101}{}|:
+  one character per span length; links that join later are distilled on their own first \\
 \bottomrule
 \end{tabular}}
 
@@ -289,6 +307,8 @@ Key & Default & Meaning \\ \midrule
 \key{node color} & gray & default colour of \cs{qnode} bands \\
 \key{channel width} & 18pt & width of the \cs{qchannel} cell \\
 \key{count format} & \verb|{\times}#1| & how \key{qec count} is shown (math mode) \\
+\key{composite radius} & 3pt & corner radius of \cs{qcomposite} \\
+\key{composite gap} & 1.2pt & gap between \cs{qcomposite}'s two outlines \\
 \key{site font} & small bold & names of \cs{qsite} regions \\
 \key{level colors} & off & \verb|{0=black,1=blue!70!black}|: tints quantum and logical wires,
   and the markers, by the level set by \cs{lvl} or \key{qec level out}; \verb|{}| turns it off \\

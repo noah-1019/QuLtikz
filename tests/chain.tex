@@ -8,6 +8,18 @@
 %   page 3 (1R, 2C, labels=codes): the codes 913 and [[9,2,3]] stacked under both links,
 %     933 on the A-B bracket
 %   page 4 (0R, nodes={Alice,Bob}): the node names; one link, no bracket
+%   page 5 (3R, CCC, rounds=box): every C_i label inside its own rounded double-outlined box
+%     (4 + 2 + 1 = 7 boxes), each box below the one it follows; the node boxes unchanged
+%   page 6 (3R, 1101, order=sequential): dotted brackets A-R2, A-R3 and A-B, each lower than the
+%     last; C_1 under every link; C_2 centred on A-R2 and also under links 3 and 4 (they are
+%     distilled on their own before they join), on one row; the A-R3 level is blank; C_3 centred
+%     on A-B
+%   page 7 (3R, CCC, swaps): swap markers (white discs with a cross) under R_1 and R_3 on the
+%     level-2 brackets and under R_2 on the level-3 bracket
+%   page 8 (2R, 111, order=sequential, swaps): n_R + 1 need not be a power of two; markers under
+%     R_1 (level 2) and R_2 (level 3)
+%   page 9 (3R, XXX, level labels): `level 1' right of B on the link row, `level 2' and `level 3'
+%     right of the picture on their brackets
 \documentclass[border=6pt,multi=tikzpicture]{standalone}
 \usepackage{amsmath}
 \usepackage{qultikz}
@@ -16,4 +28,9 @@
 \qchain{3}{3XX}{}
 \qchain[labels=codes]{1}{2C}{913,{[[9,2,3]]},933}
 \qchain[nodes={\text{Alice},\text{Bob}}]{0}{C}{}
+\qchain[rounds=box]{3}{CCC}{}
+\qchain[order=sequential]{3}{1101}{}
+\qchain[swaps]{3}{CCC}{}
+\qchain[order=sequential, swaps]{2}{111}{}
+\qchain[level labels]{3}{XXX}{}
 \end{document}

@@ -702,6 +702,135 @@ def test_chain(doc):
         "chain 0R: node names Alice and Bob, one link, no bracket")
 
 
+def chain_shapes(page):
+    """Node boxes (plain rectangles), round boxes (rounds=box) and swap markers of a \\qchain
+    picture: every white-filled outline, split by whether it has curved segments and its size."""
+    nodes, rounds, swaps = [], [], []
+    for d in page.get_drawings():
+        if d.get("fill") != (1.0, 1.0, 1.0):
+            continue
+        curved = any(it[0] == "c" for it in d["items"])
+        r = d["rect"]
+        if curved and r.width < 9 and r.height < 9:
+            swaps.append(r)       # the marker's disc (its outline and cross are drawn apart)
+        elif d.get("color") != (0.0, 0.0, 0.0):
+            continue
+        elif not curved:
+            nodes.append(r)
+        else:
+            rounds.append(r)
+    key = lambda r: (round(r.y0, 1), r.x0)
+    return sorted(nodes, key=lambda r: r.x0), sorted(rounds, key=key), sorted(swaps, key=key)
+
+
+def chain_levels(dots):
+    """Dotted horizontals grouped by depth: [(y, [(x0, x1), ...]), ...], top to bottom."""
+    ys = sorted({round(y, 1) for y, _, _ in dots})
+    return [(y, sorted((x0, x1) for yy, x0, x1 in dots if round(yy, 1) == y)) for y in ys]
+
+
+def test_chain_more(doc):
+    """Pages 5-8 of tests/chain.tex: rounds=box, order=sequential and swaps."""
+    mids = lambda xs: [(a + b) / 2 for a, b in zip(xs, xs[1:])]
+    # page 5: rounds=box
+    nodes, rounds, _ = chain_shapes(doc[4])
+    _, _, _, labels = chain_parts(doc[4])
+    xs = [(b.x0 + b.x1) / 2 for b in nodes]
+    inside = all(any(r.x0 < l[1] < r.x1 and r.y0 < l[2] < r.y1 for r in rounds) for l in labels)
+    below = all(r.y0 > max(n.y1 for n in nodes) for r in rounds)
+    (ok if len(nodes) == 5 and len(rounds) == 7 and len(labels) == 7 and inside and below else fail)(
+        f"chain rounds=box: 7 round boxes, one around each C_i, below the 5 nodes ({len(rounds)}, {len(nodes)})")
+    # page 6: order=sequential, 1101 on 3R
+    nodes, _, _ = chain_shapes(doc[5])
+    _, links, dots, labels = chain_parts(doc[5])
+    xs = [(b.x0 + b.x1) / 2 for b in nodes]
+    lv = chain_levels(dots)
+    good = (len(nodes) == 5 and len(lv) == 3 and all(len(spn) == 1 for _, spn in lv)
+            and all(same(spn[0][0], xs[0], 0.5) for _, spn in lv)
+            and [round(spn[0][1], 0) for _, spn in lv] == [round(xs[2], 0), round(xs[3], 0), round(xs[4], 0)])
+    (ok if good else fail)("chain sequential: brackets A-R2, A-R3, A-B, each lower than the last")
+    c1 = sorted(l[1] for l in labels if l[0] == 1)
+    c2 = [l for l in labels if l[0] == 2]
+    c3 = [l for l in labels if l[0] == 3]
+    want2 = [(xs[0] + xs[2]) / 2, (xs[2] + xs[3]) / 2, (xs[3] + xs[4]) / 2]
+    good = (len(c1) == 4 and all(same(a, b, 2) for a, b in zip(c1, mids(xs)))
+            and len(c2) == 3 and all(same(l[1], w, 2) for l, w in zip(sorted(c2, key=lambda l: l[1]), want2))
+            and len({round(l[2], 0) for l in c2}) == 1 and lv[0][0] > c2[0][2]
+            and len(c3) == 1 and same(c3[0][1], (xs[0] + xs[4]) / 2, 2) and lv[1][0] < c3[0][2] < lv[2][0]
+            and len(labels) == 8)
+    (ok if good else fail)("chain sequential: C_2 on A-R2 and under links 3 and 4 (one row), A-R3 blank, C_3 on A-B")
+    # page 7: swaps on the tree
+    nodes, _, swaps = chain_shapes(doc[6])
+    _, _, dots, _ = chain_parts(doc[6])
+    xs = [(b.x0 + b.x1) / 2 for b in nodes]
+    lv = chain_levels(dots)
+    at = [((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2) for r in swaps]
+    want = [(xs[1], lv[0][0]), (xs[3], lv[0][0]), (xs[2], lv[1][0])]
+    good = len(at) == 3 and all(any(same(a[0], w[0], 0.6) and same(a[1], w[1], 0.6) for a in at) for w in want)
+    (ok if good else fail)(f"chain swaps: markers under R_1 and R_3 (level 2) and R_2 (level 3) {len(at)}")
+    # page 8: sequential with 2 repeaters, swaps
+    nodes, _, swaps = chain_shapes(doc[7])
+    _, _, dots, _ = chain_parts(doc[7])
+    xs = [(b.x0 + b.x1) / 2 for b in nodes]
+    lv = chain_levels(dots)
+    at = sorted(((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2) for r in swaps)
+    good = (len(nodes) == 4 and len(lv) == 2 and len(at) == 2 and same(at[0][0], xs[1], 0.6) and same(at[0][1], lv[0][0], 0.6)
+            and same(at[1][0], xs[2], 0.6) and same(at[1][1], lv[1][0], 0.6))
+    (ok if good else fail)("chain sequential 2R: any n_R; swap markers under R_1 (level 2) and R_2 (level 3)")
+    # page 9: level labels
+    nodes, _, _ = chain_shapes(doc[8])
+    _, _, dots, _ = chain_parts(doc[8])
+    lv = chain_levels(dots)
+    words = doc[8].get_text("words")
+    lab = {}
+    for i, w in enumerate(words):
+        if w[4] == "level" and i + 1 < len(words):
+            lab[words[i + 1][4]] = ((w[1] + w[3]) / 2, w[0])
+    right = max(n.x1 for n in nodes)
+    good = (set(lab) == {"1", "2", "3"} and all(x > right - 0.5 for _, x in lab.values())
+            and same(lab["1"][0], (nodes[0].y0 + nodes[0].y1) / 2, 2)
+            and same(lab["2"][0], lv[0][0], 2.5) and same(lab["3"][0], lv[1][0], 2.5))
+    (ok if good else fail)("chain level labels: level 1 on the link row, levels 2 and 3 on their brackets, right of B")
+
+
+def test_composite(doc):
+    """tests/composite.tex: the rounded, doubled outline; centred text; wires on its edges; levels."""
+    for i, page in enumerate(doc):
+        dr = page.get_drawings()
+        outer = [d for d in dr if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") == (0.0, 0.0, 0.0)
+                 and any(it[0] == "c" for it in d["items"])]
+        inner = [d for d in dr if d.get("fill") is None and d.get("color") == (1.0, 1.0, 1.0)
+                 and any(it[0] == "c" for it in d["items"])]
+        good = (len(outer) == 1 and len(inner) == 1 and outer[0]["width"] > inner[0]["width"] + 1
+                and all(same(a, b, 0.2) for a, b in zip(outer[0]["rect"], inner[0]["rect"])))
+        (ok if good else fail)(f"composite p{i + 1}: one rounded box with a doubled outline")
+        if not good:
+            continue
+        box = outer[0]["rect"]
+        h = [d for d in dr if d.get("color") == (0.0, 0.0, 0.0) and len(d["items"]) == 1 and d["items"][0][0] == "l"
+             and abs(d["items"][0][1].y - d["items"][0][2].y) < 0.05 and abs(d["items"][0][1].x - d["items"][0][2].x) > 3]
+        left = [d for d in h if box.x0 - 1 < max(d["items"][0][1].x, d["items"][0][2].x) < box.x0 + 8]
+        right = [d for d in h if box.x1 - 8 < min(d["items"][0][1].x, d["items"][0][2].x) < box.x1 + 1]
+        cx = (box.x0 + box.x1) / 2
+        words = page.get_text("words")
+        if i == 0:
+            name = [w for w in words if w[4] == "D913"]
+            det = [w for w in words if w[4] == "FT,"]
+            good = (len(left) == 2 and len(right) == 2 and all(same(d["width"], 0.8, 0.1) for d in left)
+                    and all(d["width"] > 1.4 for d in right))
+            (ok if good else fail)("composite p1: both rows end on its edges; physical in, logical out (qec level out=1)")
+            good = (name and det and box.x0 < name[0][0] and name[0][2] < box.x1 and name[0][3] <= det[0][1] + 1
+                    and abs((name[0][0] + name[0][2]) / 2 - cx) < 6 and abs((det[0][0] + words[[w[4] for w in words].index("FT,") + 1][2]) / 2 - cx) < 3)
+            (ok if good else fail)("composite p1: name over detail, centred in the box")
+            stub = [d for d in dr if d.get("rect").y0 >= box.y1 - 0.5 and box.x0 < d["rect"].x0 < box.x1 and d["rect"].height > 3]
+            (ok if not stub else fail)("composite p1: no classical stub by default")
+        else:
+            good = len(left) == 1 and len(right) == 1 and left[0]["width"] > 1.4 and right[0]["width"] > 1.4
+            (ok if good else fail)("composite p2: a level-1 wire on both sides of a one-wire composite")
+            stub = [d for d in dr if d["rect"].y0 >= box.y1 - 0.5 and box.x0 < d["rect"].x0 < box.x1 and d["rect"].height > 3]
+            (ok if stub and any(w[4] == "herald" for w in words) else fail)("composite p2: qec out={herald} gives a stub below the box")
+
+
 def classical_verticals(page):
     """Pairs of thin vertical lines about 1.7bp apart with the same span: classical wires."""
     v = [s for s in segments(page, horizontal=False) if same(s[3], THIN)]
@@ -805,7 +934,7 @@ def check_protocol(name, doc, kind, ft):
         f"{name}: {'FT' if ft else 'bare'} version ({sorted(rr)}, {tele} teleport end decoders)")
 
 
-GEOMETRY_TESTS = {"chain": test_chain, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
+GEOMETRY_TESTS = {"chain": lambda d: (test_chain(d), test_chain_more(d)), "composite": test_composite, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
                   "teleport": test_teleport, "network": test_network, "level-colors": test_level_colors, "expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 

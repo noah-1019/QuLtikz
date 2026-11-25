@@ -1,0 +1,10 @@
+% Expected-failure test: \qcomposite with a wires argument that is not a positive integer.
+% expect: Package qultikz Error: \qcomposite in cell 1-2: wires must be a positive integer, got `two'
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qcomposite{two}{$D$}{} & \\
+  & & 
+\end{quantikz}
+\end{document}

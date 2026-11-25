@@ -112,7 +112,8 @@ All gadget macros are expandable and must be the first thing in a quantikz cell,
 | `\qrswap[opts]{name}{L}{R}` | swap at a repeater, on its two registers only (any level of the tree); both rows stop |
 | `\qchannel[opts]{label}` | noisy channel: wavy stretch of wire in its own cell; label in math mode |
 | `\qnode[opts]{rows}{name}` | translucent band over a node's registers to the last column (first cell of the row) |
-| `\qchain[opts]{n_R}{placement}{codes}` | protocol composition diagram (TQE paper Fig. 16), a TikZ picture, not a circuit |
+| `\qcomposite[opts]{wires}{name}{detail}` | composite gadget: one rounded, doubled box for a sub-circuit drawn elsewhere (closed form of `\qexpand`) |
+| `\qchain[opts]{n_R}{placement}{codes}` | protocol composition diagram (TQE paper Fig. 16), a TikZ picture, not a circuit; `rounds=box`, `swaps`, `order=sequential`, `level labels`, `round sep` |
 | `\qexpand[gategroup opts]{name}` | zoom-in frame: `\gategroup` in the house style (dashed, rounded, name below) |
 | `\lvl[opts]{R}` | level marker, alone in a cell; sets the row to physical (R=0) or logical |
 | `\qport{A}`, `\qportout{A}` | legacy manual port circles (still supported) |
@@ -130,7 +131,7 @@ wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any 
 `level colors` (off by default; `{0=black,1=blue!70!black}` tints wires by level),
 `stub background` (none), `measure bulge`, `teleport point`, `arrow head`,
 `arrow head width`, `site color`, `site opacity`, `site padding`, `site font`, `node color`,
-`channel width`, `count format`.
+`channel width`, `count format`, `composite radius`, `composite gap`.
 
 ## Design rules
 
@@ -172,6 +173,15 @@ wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any 
      level, decision 2).
    - The FT end decode (TeleportDecoder) is drawn as `\qdecode{1}{teleport}{}` followed by
      `\lvl{0}`. It is the one decoder that lowers the level; Noah may want its own glyph.
+
+5. **Building figures up from circuits** (2026-11-05): Noah asked for a composite glyph and a tree
+   layout in the package, to show protocols at zoom levels (circuit, gadget, round, network).
+   - The composite gadget is a rounded box with a doubled outline: the closed form of a
+     `\qexpand` frame, so "dashed rounded = opened, doubled rounded = closed". It is a new
+     gadget kind (a stand-in for any sub-circuit), so it carries no level and no stub.
+   - The tree layout is `\qchain` with `rounds=box` and `swaps`. `order=sequential` follows the
+     package's P34: a link that joins later is distilled on its own through every code the
+     span has had, drawn in that code's row under the link.
 
 New open questions go here; ask Noah before work that depends on them.
 

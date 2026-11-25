@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/10/15 v0.11.1 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/11/05 v0.12 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -49,6 +49,8 @@
 \newdimen\qec@headov    \qec@headov=7pt    % how far the arrow head sticks out above/below
 \newdimen\qec@sitepad   \qec@sitepad=2pt   % horizontal room between a \qsite and its cells
 \newdimen\qec@chanw     \qec@chanw=18pt    % width of the \qchannel marker
+\newdimen\qec@comprad   \qec@comprad=3pt   % corner radius of the composite gadget
+\newdimen\qec@compgap   \qec@compgap=1.2pt % gap between the composite gadget's two outlines
 \def\qec@nodecolor{gray}                    % default colour of \qnode bands
 \def\qec@sitecolor{blue}                    % default colour of \qsite regions
 \def\qec@siteop{0.12}                       % fill opacity of \qsite regions
@@ -92,6 +94,8 @@
   node color/.code       = {\xdef\qec@nodecolor{#1}},
   channel width/.code    = {\global\qec@chanw=\dimexpr#1\relax},
   count format/.code     = {\gdef\qeccountformat##1{#1}},
+  composite radius/.code = {\global\qec@comprad=\dimexpr#1\relax},
+  composite gap/.code    = {\global\qec@compgap=\dimexpr#1\relax},
 }
 \newcommand\qecset[1]{\pgfkeys{/qec,#1}}
 
@@ -321,6 +325,10 @@
   qec para/.style    = {qec base, shape=qec para},
   qec hex/.style     = {qec base, shape=qec hex},
   qec arrow/.style   = {qec base, shape=qec arrow},
+  % composite: the plain rectangle with rounded corners and a doubled outline (TikZ's double
+  % line: the outline is stroked in the draw colour, then its middle in the background colour)
+  qec composite/.style = {qec base, shape=rectangle, rounded corners=\qec@comprad,
+                          double=\qec@bg, double distance=\qec@compgap, inner xsep=5pt},
   qec keep/.code     = {\def\qec@keepcur{#1}},        % distillation: kept fraction (pgfmath)
   qec funnel/.code   = {\qec@funneltrue\ifblank{#1}{}{\def\qec@funwcur{#1}}},
   qec funnel/.default= {},
@@ -770,6 +778,25 @@
     {{\qec@vbody{\qec@w{#2}}{\qec@namebox{#3\,$\to$\,#4}}}}%
   \qec@tail\qconvert{#2}{#1}}
 
+% \qcomposite[opts]{wires}{name}{detail}   composite gadget: one box for a whole sub-circuit
+%   drawn elsewhere (a round of distillation on a link, an encoder with all its rounds, ...).
+%   A rounded box with a doubled outline: the closed form of the dashed \qexpand frame that
+%   opens it.  The name (and the optional detail line under it) is centred.  Like every gadget
+%   it leaves the level to the wires: put \lvl{R} after it, or use [qec level out=R].  It has
+%   no classical stub unless [qec out={label}] asks for one.
+\newbox\qec@boxa \newbox\qec@boxb
+\newcommand\qec@cstack[2]{% name over detail, both centred
+  \setbox\qec@boxa\hbox{\qecnamefont\strut#1}%
+  \ifblank{#2}{\box\qec@boxa}{%
+    \setbox\qec@boxb\hbox{\qecfieldfont\strut#2}%
+    \ifdim\wd\qec@boxa<\wd\qec@boxb \setbox\qec@boxa\hbox to\wd\qec@boxb{\hss\unhbox\qec@boxa\hss}%
+    \else\setbox\qec@boxb\hbox to\wd\qec@boxa{\hss\unhbox\qec@boxb\hss}\fi
+    \vbox{\offinterlineskip\box\qec@boxa\box\qec@boxb}}}
+\NewExpandableDocumentCommand\qcomposite{O{}mmm}{%
+  \gate[wires=\qec@w{#2}, style={qec composite, \unexpanded{#1}, qec finish}]%
+    {{\qec@vbody{\qec@w{#2}}{\hbox{\qec@cstack{#3}{#4}}}}}%
+  \qec@tail\qcomposite{#2}{#1}}
+
 % \qtele[opts]{name}{D}{A}{B}   teleportation-based EC step on three consecutive rows: the
 %   data block D and an encoded Bell pair (A, B).  Hexagon with circled input ports (empty
 %   label = no circle); D and A are measured and stop, the corrected data leaves on row B.
@@ -936,45 +963,78 @@
 %% picture of where each round of distillation acts on a repeater chain.
 %%
 %% \qchain[opts]{n_R}{placement}{codes}
-%%   n_R        number of repeaters, with n_R + 1 a power of two (0, 1, 3, 7, ...), as in the
-%%              package's swap tree
-%%   placement  the package's placement string, one character per level of the swap tree
-%%              (level 1 = the links): C = one code, X = none, a digit = that many codes
+%%   n_R        number of repeaters.  With the default order=tree, n_R + 1 must be a power of
+%%              two (0, 1, 3, 7, ...), as in the package's swap tree
+%%   placement  the package's placement string: C = one code, X (or 0) = none, a digit = that
+%%              many codes.  order=tree: one character per level of the swap tree (level 1 = the
+%%              links).  order=sequential: one per span length, 1 .. n_R + 1 links
 %%   codes      optional comma list of the codes in order (913,913,913), shown with
 %%              [labels=codes]; by default the rounds are labelled C_1, C_2, ...  A code
 %%              containing a comma needs braces: {[[9,1,3]]}
 %% The links are solid lines between the node boxes, with their codes underneath (a digit
 %% stacks them); every higher level is a dotted bracket over the span it joins, labelled with
 %% its codes, or left blank for X (a swap with no distillation).
-%% Options: labels=symbolic|codes, nodes={A,R_1,...,B} (math), link length=<dim>.
-%% Styles: qec chain node, qec chain link, qec chain bracket, qec chain label.
+%% order=sequential is AdaptiveDistillation.jl's swap_order = :sequential (P33, P34): the
+%% repeaters swap left to right, so level j is the one span A .. node j.  Before a link joins
+%% the span it is distilled on its own through every code the span has had, so the codes of
+%% level j are also drawn under every link that joins later, in the same row.
+%% Options: labels=symbolic|codes, nodes={A,R_1,...,B} (math), link length=<dim>,
+%%   order=tree|sequential, rounds=text|box (box: each round drawn as a small composite box,
+%%   like \qcomposite), swaps (mark the repeater where each level's swap happens),
+%%   round sep=<dim> (vertical distance between stacked rounds; 0pt = automatic), level labels
+%%   (name each level at the right: `level 1' on the links, then each bracket; the text is
+%%   \qecchainlevelformat{j}, by default `level j').
+%% Styles: qec chain node, qec chain link, qec chain bracket, qec chain label, qec chain box,
+%%   qec chain swap, qec chain level.
 %% ------------------------------------------------------------------
 \tikzset{
   qec chain node/.style    = {draw, thick, fill=white, minimum size=0.6cm, inner sep=2pt},
   qec chain link/.style    = {thick},
   qec chain bracket/.style = {densely dotted, thick},
   qec chain label/.style   = {inner sep=1pt},
+  qec chain box/.style     = {draw, fill=white, rounded corners=1.6pt, double=white,
+                              double distance=0.7pt, inner xsep=2.5pt, inner ysep=1.6pt,
+                              font=\small},
+  % a swap: a white disc with a cross, on the bracket of its level under the repeater
+  qec chain level/.style   = {font=\scriptsize, text=black!60, anchor=west, inner sep=1pt},
+  qec chain swap/.style    = {circle, draw, thick, fill=white, inner sep=0pt, minimum size=6pt,
+                              path picture={\draw[thin]
+                                (path picture bounding box.north west) -- (path picture bounding box.south east)
+                                (path picture bounding box.north east) -- (path picture bounding box.south west);}},
 }
 % drawing helpers (lengths in cm), called from the expl3 code below
 \def\qec@chain@link#1#2{\draw[qec chain link] (#1cm,0) -- (#2cm,0);}
 \def\qec@chain@node#1#2{\node[qec chain node] at (#1cm,0) {$#2$};}
-\def\qec@chain@label#1#2#3{\node[qec chain label, anchor=north] at (#1cm,#2cm) {\qec@chain@text{#3}};}
+\let\qec@chain@extra\@empty   % qec chain box with rounds=box
+\def\qec@chain@label#1#2#3{\node[qec chain label, \qec@chain@extra, anchor=north] at (#1cm,#2cm)
+  {\qec@chain@text{#3}};}
 % (both verticals run down from their node, so where two brackets share a node their dots
 % coincide instead of interleaving into a solid line)
 \def\qec@chain@bracket#1#2#3{\draw[qec chain bracket] (#1cm,-0.3cm) -- (#1cm,#3cm)
   (#2cm,-0.3cm) -- (#2cm,#3cm) (#1cm,#3cm) -- (#2cm,#3cm);}
+\def\qec@chain@swap#1#2{\node[qec chain swap] at (#1cm,#2cm) {};}
+% the name of level #3 at (#1, #2), right of the picture
+\newcommand\qecchainlevelformat[1]{level #1}
+\def\qec@chain@level#1#2#3{\node[qec chain level] at (#1cm,#2cm) {\qecchainlevelformat{#3}};}
 \ExplSyntaxOn
 \seq_new:N \l__qec_chain_counts_seq
 \clist_new:N \l__qec_chain_codes_clist
 \clist_new:N \l__qec_chain_nodes_clist
 \tl_new:N \l__qec_chain_labels_tl
+\tl_new:N \l__qec_chain_order_tl
+\tl_new:N \l__qec_chain_rounds_tl
 \dim_new:N \l__qec_chain_link_dim
+\dim_new:N \l__qec_chain_sep_dim
+\bool_new:N \l__qec_chain_swaps_bool
+\bool_new:N \l__qec_chain_levels_bool
 \int_new:N \l__qec_chain_levels_int
 \int_new:N \l__qec_chain_idx_int
 \int_new:N \l__qec_chain_count_int
 \fp_new:N \l__qec_chain_cur_fp
 \fp_new:N \l__qec_chain_y_fp
 \fp_new:N \l__qec_chain_L_fp
+\fp_new:N \l__qec_chain_sep_fp
+\fp_new:N \l__qec_chain_top_fp
 \bool_new:N \l__qec_chain_ok_bool
 \keys_define:nn { qultikz / chain }
   {
@@ -983,6 +1043,18 @@
     nodes       .clist_set:N = \l__qec_chain_nodes_clist ,
     link~length .dim_set:N   = \l__qec_chain_link_dim ,
     link~length .initial:n   = 1.6cm ,
+    order       .tl_set:N    = \l__qec_chain_order_tl ,
+    order       .initial:n   = tree ,
+    rounds      .tl_set:N    = \l__qec_chain_rounds_tl ,
+    rounds      .initial:n   = text ,
+    swaps       .bool_set:N  = \l__qec_chain_swaps_bool ,
+    swaps       .default:n   = true ,
+    swaps       .initial:n   = false ,
+    level~labels .bool_set:N = \l__qec_chain_levels_bool ,
+    level~labels .default:n  = true ,
+    level~labels .initial:n  = false ,
+    round~sep   .dim_set:N   = \l__qec_chain_sep_dim ,
+    round~sep   .initial:n   = 0pt ,
   }
 \cs_new:Npn \__qec_chain_err:n #1
   {
@@ -1008,27 +1080,44 @@
 \cs_new_protected:Npn \__qec_chain:nnn #1#2#3
   {
     \bool_set_true:N \l__qec_chain_ok_bool
-    \qec@ifnum { #1 } { } { \__qec_chain_err:n { n_R~must~be~a~non-negative~integer,~got~`\tl_to_str:n{#1}' } }
+    \exp_args:NV \str_case:nnF \l__qec_chain_order_tl { { tree } { } { sequential } { } }
+      { \__qec_chain_err:n { order~must~be~tree~or~sequential,~got~`\tl_to_str:N \l__qec_chain_order_tl' } }
     \bool_if:NT \l__qec_chain_ok_bool
       {
-        % levels of the swap tree: n_R + 1 = 2^(levels - 1)
-        \int_set:Nn \l_tmpa_int { #1 + 1 }
-        \int_set:Nn \l__qec_chain_levels_int { 1 }
-        \int_while_do:nn { \l_tmpa_int > 1 }
+        \exp_args:NV \str_case:nnF \l__qec_chain_rounds_tl { { text } { } { box } { } }
+          { \__qec_chain_err:n { rounds~must~be~text~or~box,~got~`\tl_to_str:N \l__qec_chain_rounds_tl' } }
+      }
+    \bool_if:NT \l__qec_chain_ok_bool
+      { \qec@ifnum { #1 } { } { \__qec_chain_err:n { n_R~must~be~a~non-negative~integer,~got~`\tl_to_str:n{#1}' } } }
+    \bool_if:NT \l__qec_chain_ok_bool
+      {
+        \str_if_eq:VnTF \l__qec_chain_order_tl { sequential }
+          { \int_set:Nn \l__qec_chain_levels_int { #1 + 1 } }
           {
-            \int_if_odd:nT { \l_tmpa_int }
-              { \__qec_chain_err:n { n_R~+~1~must~be~a~power~of~two~(n_R~=~0,~1,~3,~7,~...),~got~n_R~=~#1 }
-                \int_set:Nn \l_tmpa_int { 1 } }
-            \int_set:Nn \l_tmpa_int { \int_div_truncate:nn { \l_tmpa_int } { 2 } }
-            \int_incr:N \l__qec_chain_levels_int
+            % levels of the swap tree: n_R + 1 = 2^(levels - 1)
+            \int_set:Nn \l_tmpa_int { #1 + 1 }
+            \int_set:Nn \l__qec_chain_levels_int { 1 }
+            \int_while_do:nn { \l_tmpa_int > 1 }
+              {
+                \int_if_odd:nT { \l_tmpa_int }
+                  { \__qec_chain_err:n { n_R~+~1~must~be~a~power~of~two~(n_R~=~0,~1,~3,~7,~...),~got~n_R~=~#1 }
+                    \int_set:Nn \l_tmpa_int { 1 } }
+                \int_set:Nn \l_tmpa_int { \int_div_truncate:nn { \l_tmpa_int } { 2 } }
+                \int_incr:N \l__qec_chain_levels_int
+              }
           }
       }
     \bool_if:NT \l__qec_chain_ok_bool
       {
         \str_set:Nn \l_tmpa_str { #2 }
         \int_compare:nNnF { \str_count:N \l_tmpa_str } = { \l__qec_chain_levels_int }
-          { \__qec_chain_err:n { placement~`#2'~must~have~\int_use:N \l__qec_chain_levels_int \c_space_tl
-              characters~(one~per~level~of~the~swap~tree~for~n_R~=~#1) } }
+          {
+            \str_if_eq:VnTF \l__qec_chain_order_tl { sequential }
+              { \__qec_chain_err:n { placement~`#2'~must~have~\int_use:N \l__qec_chain_levels_int \c_space_tl
+                  characters~(one~per~span~length~1~..~n_R~+~1~with~order~=~sequential~and~n_R~=~#1) } }
+              { \__qec_chain_err:n { placement~`#2'~must~have~\int_use:N \l__qec_chain_levels_int \c_space_tl
+                  characters~(one~per~level~of~the~swap~tree~for~n_R~=~#1) } }
+          }
       }
     \bool_if:NT \l__qec_chain_ok_bool
       {
@@ -1039,11 +1128,12 @@
               {
                 { C } { \seq_put_right:Nn \l__qec_chain_counts_seq { 1 } }
                 { X } { \seq_put_right:Nn \l__qec_chain_counts_seq { 0 } }
+                { 0 } { \seq_put_right:Nn \l__qec_chain_counts_seq { 0 } }
               }
               {
                 \str_if_in:nnTF { 123456789 } { ##1 }
                   { \seq_put_right:Nn \l__qec_chain_counts_seq { ##1 } }
-                  { \__qec_chain_err:n { placement~`#2'~may~contain~only~C,~X~and~digits~1-9 } }
+                  { \__qec_chain_err:n { placement~`#2'~may~contain~only~C,~X~and~digits~0-9 } }
               }
           }
       }
@@ -1061,9 +1151,24 @@
       }
     \bool_if:NT \l__qec_chain_ok_bool { \__qec_chain_draw:n { #1 } }
   }
+% one stack of #3 round labels, the first numbered #4, centred at x = #1 (cm), from y = #2 down
+\cs_new_protected:Npn \__qec_chain_stack:nnnn #1#2#3#4
+  {
+    \int_step_inline:nnn { 0 } { #3 - 1 }
+      { \use:e { \exp_not:N \qec@chain@label { #1 }
+                   { \fp_eval:n { #2 - ##1 * \l__qec_chain_sep_fp } }
+                   { \int_eval:n { #4 + ##1 } } } }
+  }
 \cs_new_protected:Npn \__qec_chain_draw:n #1
   {
     \fp_set:Nn \l__qec_chain_L_fp { \dim_to_decimal_in_unit:nn { \l__qec_chain_link_dim } { 1cm } }
+    \str_if_eq:VnTF \l__qec_chain_rounds_tl { box }
+      { \def \qec@chain@extra { qec~chain~box } \fp_set:Nn \l__qec_chain_sep_fp { 0.56 }
+        \fp_set:Nn \l__qec_chain_top_fp { 0.42 } }
+      { \let \qec@chain@extra \@empty \fp_set:Nn \l__qec_chain_sep_fp { 0.45 }
+        \fp_set:Nn \l__qec_chain_top_fp { 0.34 } }
+    \dim_compare:nNnT { \l__qec_chain_sep_dim } > { 0pt }
+      { \fp_set:Nn \l__qec_chain_sep_fp { \dim_to_decimal_in_unit:nn { \l__qec_chain_sep_dim } { 1cm } } }
     % baseline on the node row, so text next to the diagram (a table's row label) lines up
     % with the nodes
     \begin{tikzpicture}[baseline=-0.5ex]
@@ -1080,35 +1185,63 @@
       \int_set:Nn \l__qec_chain_count_int { \seq_item:Nn \l__qec_chain_counts_seq { 1 } }
       \int_step_inline:nnn { 0 } { #1 }
         {
-          \int_step_inline:nnn { 0 } { \l__qec_chain_count_int - 1 }
-            { \use:e { \exp_not:N \qec@chain@label { \fp_eval:n { (##1 + 0.5) * \l__qec_chain_L_fp } }
-                         { \fp_eval:n { -0.34 - ####1 * 0.45 } }
-                         { \int_eval:n { \l__qec_chain_idx_int + ####1 } } } }
+          \__qec_chain_stack:nnnn { \fp_eval:n { (##1 + 0.5) * \l__qec_chain_L_fp } }
+            { \fp_eval:n { - \l__qec_chain_top_fp } } { \l__qec_chain_count_int } { \l__qec_chain_idx_int }
         }
+      \bool_if:NT \l__qec_chain_levels_bool
+        { \use:e { \exp_not:N \qec@chain@level { \fp_eval:n { (#1 + 1) * \l__qec_chain_L_fp + 0.45 } } { 0 } { 1 } } }
       \int_add:Nn \l__qec_chain_idx_int { \l__qec_chain_count_int }
-      \fp_set:Nn \l__qec_chain_cur_fp { -0.34 - \l__qec_chain_count_int * 0.45 - 0.1 }
-      % levels 2 .. L: one bracket per span of 2^(level - 1) links
+      \fp_set:Nn \l__qec_chain_cur_fp { - \l__qec_chain_top_fp - \l__qec_chain_count_int * \l__qec_chain_sep_fp - 0.1 }
+      % levels 2 .. L
       \int_step_inline:nnn { 2 } { \l__qec_chain_levels_int }
         {
           \int_set:Nn \l__qec_chain_count_int { \seq_item:Nn \l__qec_chain_counts_seq { ##1 } }
           \fp_set:Nn \l__qec_chain_y_fp
-            { \l__qec_chain_cur_fp - \l__qec_chain_count_int * 0.45 - ( \l__qec_chain_count_int > 0 ? 0.08 : 0.15 ) }
-          \int_step_inline:nnnn { 0 } { \fp_eval:n { 2 ^ (##1 - 1) } } { #1 }
-            {
-              \use:e { \exp_not:N \qec@chain@bracket
-                         { \fp_eval:n { ####1 * \l__qec_chain_L_fp } }
-                         { \fp_eval:n { (####1 + 2 ** (##1 - 1)) * \l__qec_chain_L_fp } }
-                         { \fp_eval:n { \l__qec_chain_y_fp } } }
-              \int_step_inline:nnn { 0 } { \l__qec_chain_count_int - 1 }
-                { \use:e { \exp_not:N \qec@chain@label
-                             { \fp_eval:n { (####1 + 2 ** (##1 - 1) / 2) * \l__qec_chain_L_fp } }
-                             { \fp_eval:n { \l__qec_chain_cur_fp - ########1 * 0.45 } }
-                             { \int_eval:n { \l__qec_chain_idx_int + ########1 } } } }
-            }
+            { \l__qec_chain_cur_fp - \l__qec_chain_count_int * \l__qec_chain_sep_fp
+              - ( \l__qec_chain_count_int > 0 ? 0.08 : 0.15 ) }
+          \str_if_eq:VnTF \l__qec_chain_order_tl { sequential }
+            { \__qec_chain_seqlevel:nn { #1 } { ##1 } }
+            { \__qec_chain_treelevel:nn { #1 } { ##1 } }
+          \bool_if:NT \l__qec_chain_levels_bool
+            { \use:e { \exp_not:N \qec@chain@level { \fp_eval:n { (#1 + 1) * \l__qec_chain_L_fp + 0.45 } }
+                         { \fp_eval:n { \l__qec_chain_y_fp } } { ##1 } } }
           \int_add:Nn \l__qec_chain_idx_int { \l__qec_chain_count_int }
           \fp_set:Nn \l__qec_chain_cur_fp { \l__qec_chain_y_fp - 0.15 }
         }
     \end{tikzpicture}
+  }
+% tree level #2 of a chain with #1 repeaters: one bracket per span of 2^(#2 - 1) links
+\cs_new_protected:Npn \__qec_chain_treelevel:nn #1#2
+  {
+    \int_step_inline:nnnn { 0 } { \fp_eval:n { 2 ^ (#2 - 1) } } { #1 }
+      {
+        \use:e { \exp_not:N \qec@chain@bracket
+                   { \fp_eval:n { ##1 * \l__qec_chain_L_fp } }
+                   { \fp_eval:n { (##1 + 2 ** (#2 - 1)) * \l__qec_chain_L_fp } }
+                   { \fp_eval:n { \l__qec_chain_y_fp } } }
+        \__qec_chain_stack:nnnn { \fp_eval:n { (##1 + 2 ** (#2 - 1) / 2) * \l__qec_chain_L_fp } }
+          { \fp_eval:n { \l__qec_chain_cur_fp } } { \l__qec_chain_count_int } { \l__qec_chain_idx_int }
+        \bool_if:NT \l__qec_chain_swaps_bool
+          { \use:e { \exp_not:N \qec@chain@swap { \fp_eval:n { (##1 + 2 ** (#2 - 2)) * \l__qec_chain_L_fp } }
+                       { \fp_eval:n { \l__qec_chain_y_fp } } } }
+      }
+  }
+% sequential level #2 (span length #2) of a chain with #1 repeaters: the bracket A .. node #2,
+% and the same codes under every link that joins the span later (links #2 + 1 .. #1 + 1)
+\cs_new_protected:Npn \__qec_chain_seqlevel:nn #1#2
+  {
+    \use:e { \exp_not:N \qec@chain@bracket { 0 } { \fp_eval:n { #2 * \l__qec_chain_L_fp } }
+               { \fp_eval:n { \l__qec_chain_y_fp } } }
+    \__qec_chain_stack:nnnn { \fp_eval:n { #2 / 2 * \l__qec_chain_L_fp } }
+      { \fp_eval:n { \l__qec_chain_cur_fp } } { \l__qec_chain_count_int } { \l__qec_chain_idx_int }
+    \int_step_inline:nnn { #2 } { #1 }
+      {
+        \__qec_chain_stack:nnnn { \fp_eval:n { (##1 + 0.5) * \l__qec_chain_L_fp } }
+          { \fp_eval:n { \l__qec_chain_cur_fp } } { \l__qec_chain_count_int } { \l__qec_chain_idx_int }
+      }
+    \bool_if:NT \l__qec_chain_swaps_bool
+      { \use:e { \exp_not:N \qec@chain@swap { \fp_eval:n { (#2 - 1) * \l__qec_chain_L_fp } }
+                   { \fp_eval:n { \l__qec_chain_y_fp } } } }
   }
 \ExplSyntaxOff
 

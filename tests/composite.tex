@@ -1,0 +1,21 @@
+% Regression test: \qcomposite, the composite gadget (one box for a whole sub-circuit).
+% scripts/check.py asserts:
+%   page 1: one rounded box with a doubled outline (a closed path with curved corners, stroked
+%     in black and again, narrower, in white); its name `D' and detail `FT, r=3' centred in it;
+%     both rows' wires end on its left and right edges; row 1 is logical (thick) after the
+%     \lvl{1}, row 2 after [qec level out=1] would not apply (the box spans both rows: both are
+%     logical after it); no classical stub
+%   page 2: [qec out={herald}] gives a stub below the box; a one-wire composite between two
+%     level-1 markers keeps the thick wire on both sides
+\documentclass[border=6pt,multi=quantikz]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={1cm,between origins}]
+  \lvl{0} & \qcomposite[qec level out=1]{2}{$D_{913}$}{FT, $r{=}3$} & \\
+  \lvl{0} & & 
+\end{quantikz}
+\begin{quantikz}
+  \lvl{1} & \qcomposite[qec out={herald}]{1}{$D$}{} & \lvl{1} &
+\end{quantikz}
+\end{document}

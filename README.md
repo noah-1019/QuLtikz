@@ -39,13 +39,14 @@ and works with pdfLaTeX, LuaLaTeX and XeLaTeX.
 | `\qmeasure[opts]{wires}{basis}{type}` | logical measurement (rows turn classical) |
 | `\qdistill[opts]{in}{out}{name}{rounds}` | entanglement distillation |
 | `\qconvert[opts]{wires}{from}{to}` | code conversion / switching |
+| `\qcomposite[opts]{wires}{name}{detail}` | composite gadget: one box for a sub-circuit drawn elsewhere |
 | `\qtele[opts]{name}{D}{A}{B}` | teleportation-based EC step |
 | `\qtransmit[opts]{wires}{destination}` | send the state to another location ("to Bob") |
 | `\qsite[opts]{wires}{steps}{name}` | translucent region marking the network site of part of the circuit |
 | `\qrswap[opts]{name}{L}{R}` | entanglement swap at a repeater (two registers, any level) |
 | `\qchannel[opts]{label}` | the noisy channel on a link |
 | `\qnode[opts]{rows}{name}` | band grouping a node's registers |
-| `\qchain[opts]{n_R}{placement}{codes}` | protocol composition diagram (TQE paper Fig. 16) |
+| `\qchain[opts]{n_R}{placement}{codes}` | protocol composition diagram (TQE paper Fig. 16); `rounds=box`, `swaps`, `order=sequential` |
 | `\qexpand[gategroup opts]{name}` | zoom-in frame around the circuit of one gadget |
 
 Useful options include `qec flip`, `qec out={...}`, `qec stub length=...`,

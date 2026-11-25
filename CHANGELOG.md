@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.12 (2026-11-05)
+
+Building protocol figures up from circuits (asked for by Noah, 2026-11-05):
+
+- `\qcomposite[opts]{wires}{name}{detail}`: the composite gadget, one box for a whole
+  sub-circuit drawn elsewhere (a round of distillation on a link). A rounded box with a doubled
+  outline, the closed form of the dashed `\qexpand` frame; name and detail centred; no stub
+  unless `qec out`. New `\qecset` keys `composite radius` (3pt) and `composite gap` (1.2pt).
+- `\qchain` options:
+  - `rounds=box`: every round drawn as a small composite box (style `qec chain box`);
+  - `swaps`: a crossed disc on each level's bracket under the repeater where its swap happens
+    (style `qec chain swap`);
+  - `order=sequential`: AdaptiveDistillation.jl's `swap_order = :sequential` (P33, P34): one
+    character per span length, any `n_R`; links that join later carry the codes the span has had;
+  - `round sep=<dim>`: spacing of stacked rounds (0pt = automatic).
+  - `level labels`: names each level at the right of the picture (`\qecchainlevelformat`, style
+    `qec chain level`).
+  - Placements may write `0` for `X`.
+  The defaults draw exactly what v0.11 drew.
+- Tests: `tests/composite.tex`, five new pages in `tests/chain.tex`, and four expected-failure
+  tests (`chain-order`, `chain-rounds`, `chain-seq-length`, `composite-wires`).
+- Reference sheet and manual: the composite gadget and the new `\qchain` options.
+
 ## v0.11.1 (2026-10-15)
 
 - `\qchain` pictures sit on their node row (`baseline=-0.5ex`), so a label next to one, such

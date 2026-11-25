@@ -281,6 +281,24 @@ smaller than \marg{wires in}.
 \end{quantikz}
 \end{example}
 
+\subsection{Composite gadgets}
+\cs{qcomposite}\oarg{opts}\marg{wires}\marg{name}\marg{detail}. One box for a whole
+sub-circuit that is drawn elsewhere: a round of distillation on a link, an encoder with all its
+rounds, a level of the swap tree. It is a rounded box with a doubled outline, the closed form
+of the dashed \cs{qexpand} frame that opens it, so a figure can build a protocol up from
+circuits: draw the sub-circuit once inside a \cs{qexpand}, then use the composite in its place.
+The name and the optional detail line are centred. Like every gadget it leaves the level to
+the wires (a \cs{lvl} after it, or \key{qec level out=}\marg{R}), and it has no classical stub
+unless \key{qec out=}\marg{label} asks for one. \key{composite radius} and \key{composite gap}
+(\cs{qecset}) change its corners and the gap between its outlines.
+
+\begin{example}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{0} & \qcomposite{2}{$D_{913}$}{FT, $r{=}3$} & \lvl{1} & \\
+  & \lvl{0} & & \lvl{1} &
+\end{quantikz}
+\end{example}
+
 \subsection{Teleportation-based EC}
 \cs{qtele}\oarg{opts}\marg{name}\marg{D}\marg{A}\marg{B}. One teleportation-based (Knill)
 error-correction step on three consecutive rows: the data block $D$ and an encoded Bell
@@ -363,6 +381,31 @@ argument's codes are shown instead (a code containing a comma needs braces:
 
 \begin{example}
 \qchain[labels=codes]{1}{2C}{913,{[[9,2,3]]},933}
+\end{example}
+
+\key{rounds=box} draws every round as a small composite box (the \cs{qcomposite} glyph), and
+\key{swaps} marks the repeater where each level's swap happens with a crossed disc on that
+level's bracket. \key{round sep=}\marg{dim} sets the vertical distance between stacked rounds
+(0pt, the default, picks one for the style). A placement may also write 0 for X. \key{level labels} names
+every level at the right of the picture (\texttt{level 1} on the links, then each bracket); the
+text is \cs{qecchainlevelformat}\marg{j}, \texttt{level }$j$ by default.
+
+\begin{example}
+\qchain[rounds=box, swaps, level labels]{3}{CCC}{}
+\end{example}
+
+\key{order=sequential} draws the package's \verb|swap_order = :sequential|: the repeaters
+swap left to right, so the span grows one link at a time, and the placement has one character
+per span length, $1, \dots, n_R+1$ links, for any $n_R$. Level $j$ is the bracket from $A$ to
+the $j$-th node. Before a link joins the span it is distilled on its own through every code
+the span has had, so the codes of level $j$ are also drawn under every link that joins later,
+in the same row. With rounds between the swaps this is a different protocol from the tree:
+\texttt{1101} distills links 3 and 4 alone where the tree's \texttt{111} distills the span
+$R_2$--$B$.
+
+\begin{example}
+\qchain[rounds=box, swaps]{3}{111}{}\qquad
+\qchain[order=sequential, rounds=box, swaps]{3}{1101}{}
 \end{example}
 
 \subsection{Chain circuits}
@@ -487,6 +530,8 @@ Key & Default & Meaning \\ \midrule
 \key{node color} & gray & default colour of \cs{qnode} bands \\
 \key{channel width} & 18pt & width of the \cs{qchannel} cell \\
 \key{count format} & \verb|{\times}#1| & how \key{qec count} is shown (math mode) \\
+\key{composite radius} & 3pt & corner radius of \cs{qcomposite} \\
+\key{composite gap} & 1.2pt & gap between \cs{qcomposite}'s two outlines \\
 \key{site font} & small bold & names of \cs{qsite} regions \\
 \bottomrule
 \end{tabular}}

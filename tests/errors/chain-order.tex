@@ -1,0 +1,7 @@
+% Expected-failure test: an order other than tree or sequential.
+% expect: Package qultikz Error: \qchain: order must be tree or sequential, got `doubling'
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qchain[order=doubling]{1}{CC}{}
+\end{document}
