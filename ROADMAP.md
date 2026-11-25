@@ -76,6 +76,14 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 14. ~~Engine coverage~~ (done, v0.9 tooling): make `make LATEX=lualatex check` and `make LATEX=xelatex check`
     pass (expl3 helpers are engine-neutral; check fonts and `\pdfstrcmp`-free code).
 
+## P2c: glyphs for the AdaptiveDistillation.jl gadgets (decided, see GLYPHS.md)
+
+16. `\qtdecode`, `qec ideal`, `\qideal`, `\qevaluate`, `\qpostselect` as specified in `GLYPHS.md`.
+    Then redraw the FT end decode in the four FT examples and `s6_full_*_ft` (ideal teleport decode,
+    level stays 3, `\qevaluate` across A and B) and update `check_protocol`. Acceptance: one test
+    per glyph with geometry checks, error tests for `\qevaluate`'s k, reference-sheet rows, manual
+    entries, notation.tex rows, all three engines.
+
 ## P4: generating figures from Julia (separate work, coordinate with Noah)
 
 15. A small emitter in Noah's Julia framework (or a `julia/` folder here) that turns a

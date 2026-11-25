@@ -48,6 +48,8 @@ The convention, which every change must preserve:
 - `scripts/check_errors.py` – runs the expected-failure tests (`make check-errors`).
 - `Makefile` – the only build entry point.
 - `ROADMAP.md` – prioritised work with acceptance criteria. `CHANGELOG.md` – history.
+- `GLYPHS.md` – the accepted glyph proposals (decision 6), mock-ups in `docs/glyph-proposal.tex`
+  (built by hand, not by `make`).
 - `.claude/rules/tex-internals.md` – how the package hooks into quantikz and the TeX
   pitfalls already hit. It loads automatically when you edit the `.sty` or tests;
   read it before changing anything non-trivial.
@@ -190,16 +192,20 @@ wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any 
 
 New open questions go here; ask Noah before work that depends on them.
 
-6. **Open (from IMPROVEMENTS.md, 2026-11-25):**
-   - The FT end decode needs two glyphs now that the v6 paper reads every protocol out with an
-     ideal decode: the noisy teleport decoder (perhaps `\qtele`-based) and an ideal readout
-     decode (dashed decoder outline, or a `qec ideal` key). Until then decision 4's
-     `\qdecode{1}{teleport}{}` + `\lvl{0}` stands.
-   - Swap glyph: `s2_gadgets` (\qrswap `BSM`, no ports), `s3f` (\qswap with ports,
-     `logical/transversal BSM`) and the full circuits (\qrswap, rotated `transversal`/`logical`,
-     no ports) share the tall-box shape but differ in ports and text. Which is canonical?
-   - Shapes for AdaptiveDistillation.jl gadgets QuLtikz cannot draw yet: `Perfect(g)` (ideal
-     span), `Evaluate` (readout), `LogicalPostselect` (heralding decoder), `ChannelSource`
-     (source carrying an error), `LocalDecoder` (re-decode of every tile).
+6. **Glyphs for the AdaptiveDistillation.jl gadgets** (2026-11-25): Noah accepted the proposals in
+   `GLYPHS.md` (mock-ups: `docs/glyph-proposal.tex`, `docs/glyph-proposal-*.png`).
+   - `TeleportDecoder` is `\qtdecode{wires}{name}{r}`, the `\qtele` hexagon on one row. It keeps
+     the level, so the `\lvl{0}` after the end decode goes and decision 2 has no exception.
+   - `Perfect(g)` is hatching: the node key `qec ideal` for one gadget, `\qideal{wires}{steps}{label}`
+     (a hatched band like `\qsite`) for a span. The ideal readout is `\qtdecode[qec ideal]`.
+   - `Evaluate` is `\qevaluate{k}{label}`: diamonds on the two rows joined by a dotted line;
+     wires pass through.
+   - `LogicalPostselect` is `\qpostselect{wires}{type}{r}`: extraction trapezoid, `herald` stub.
+   - `ChannelSource` is `\qsource` + `\qchannel` on Bob's row, and `LocalDecoder` is
+     `\qdecode{1}{local}{r}`: no new glyphs.
+   - Swaps keep the tall box. The text names the implementation (`transversal`, `logical`; `BSM`
+     only when none is chosen), ports only where the figure names the rows, no stub in circuits.
+   - No per-level split helper: `s2_zoom_levels` is the pattern.
+   Until `\qtdecode` exists (ROADMAP item 16), the figures keep `\qdecode{1}{teleport}{}` + `\lvl{0}`.
 
 See `ROADMAP.md` for what to work on next.

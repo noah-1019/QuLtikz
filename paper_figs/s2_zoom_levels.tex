@@ -18,11 +18,11 @@
 \textbf{(b)} circuit of rounds\\[2pt]
 \begin{quantikz}[row sep={0.9cm,between origins}, column sep=0.3cm]
   \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl{0} & & \qcomposite{2}{913}{} & \lvl{1} & & \qcomposite{4}{913}{} & \lvl{2} & & \qcomposite{8}{913}{} & \lvl{3} & \\
-  \qnode{2}{$R_1$} & \lvl{0} & \qchannel{} & & \lvl{1} & \qrswap[qec out={}]{swap}{}{} & & & & & & \\
+  \qnode{2}{$R_1$} & \lvl{0} & \qchannel{} & & \lvl{1} & \qrswap[qec out={}]{BSM}{}{} & & & & & & \\
   \qsource{2}{Bell}{}{} & \lvl{0} & & \qcomposite{2}{913}{} & \lvl{1} & & & & & & & \\
-  \qnode{2}{$R_2$} & \lvl{0} & \qchannel{} & & \lvl{1} & & & \lvl{2} & \qrswap[qec out={}]{swap}{}{} & & & \\
+  \qnode{2}{$R_2$} & \lvl{0} & \qchannel{} & & \lvl{1} & & & \lvl{2} & \qrswap[qec out={}]{BSM}{}{} & & & \\
   \qsource{2}{Bell}{}{} & \lvl{0} & & \qcomposite{2}{913}{} & \lvl{1} & & \qcomposite{4}{913}{} & \lvl{2} & & & & \\
-  \qnode{2}{$R_3$} & \lvl{0} & \qchannel{} & & \lvl{1} & \qrswap[qec out={}]{swap}{}{} & & & & & & \\
+  \qnode{2}{$R_3$} & \lvl{0} & \qchannel{} & & \lvl{1} & \qrswap[qec out={}]{BSM}{}{} & & & & & & \\
   \qsource{2}{Bell}{}{} & \lvl{0} & & \qcomposite{2}{913}{} & \lvl{1} & & & & & & & \\
   \qnode{1}{$B$} & \lvl{0} & \qchannel{} & & \lvl{1} & & & \lvl{2} & & & \lvl{3} &
 \end{quantikz}

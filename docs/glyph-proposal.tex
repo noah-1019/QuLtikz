@@ -1,0 +1,134 @@
+% Mock-ups for GLYPHS.md (IMPROVEMENTS.md items 2, 4 and 12): each proposed glyph drawn with the
+% shapes QuLtikz already has plus plain TikZ keys, so it can be judged before it is implemented.
+% Not part of `make`; build by hand:
+%   pdflatex -output-directory=build/docs docs/glyph-proposal.tex
+%   python3 scripts/readme_png.py build/docs/glyph-proposal.pdf 1:docs/glyph-proposal-1.png ...
+\documentclass[border=8pt,varwidth=21cm,multi=mockup]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\usetikzlibrary{patterns,shapes.geometric}
+\newenvironment{mockup}{}{}
+\tikzset{
+  mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}},
+  % proposed `qec ideal': the gadget's outline filled with a light hatch (Perfect(g))
+  mock ideal/.style={postaction={pattern=north east lines, pattern color=black!28}},
+  % proposed \qideal: a hatched band behind a span of the circuit (Perfect around several gadgets)
+  mock ideal span/.style={draw=black!45, thin, rounded corners=3pt, fill=white,
+    postaction={pattern=north east lines, pattern color=black!22}},
+  mock ideal label/.style={label position=north west, anchor=south west, yshift=1pt,
+    font=\scriptsize\itshape, text=black!65, yshift=-7pt},
+  % proposed \qevaluate: a small diamond on each end's row, joined by a dotted line
+  mock probe/.style={shape=diamond, draw, fill=white, inner sep=0pt, minimum size=7pt},
+}
+% proposed \qtdecode[opts]{wires}{name}{r}: TeleportDecoder, the one-row form of \qtele's hexagon
+\NewExpandableDocumentCommand\mocktdecode{O{}mm}{\gate[style={qec hex, qec out={Bell outcomes},
+  qec note se={#3}, #1, qec finish}]{{\hbox{\,#2\,}}}}
+% proposed \qpostselect[opts]{wires}{type}{r}: extraction trapezoid, herald stub
+\NewExpandableDocumentCommand\mockpost{O{}m}{\gate[style={qec trap, qec out=herald, qec note sw={#2}, #1,
+  qec finish}]{{\hskip.7em\text{post-select}\hskip.7em}}}
+\newcommand\mockcap[1]{\par\smallskip{\small #1}\par}
+\begin{document}
+
+%% ---------------------------------------------------------------- page 1: the end decode (item 2)
+\begin{mockup}
+\textbf{Item 2: the end of an FT protocol}\par\bigskip
+
+\begin{tabular}{ccc}
+\begin{quantikz}[mid]
+  & \lvl{3} & \mocktdecode{teleport}{r} & \lvl{3} &
+\end{quantikz}
+&
+\begin{quantikz}[mid]
+  & \lvl{3} & \mocktdecode[mock ideal]{teleport}{} & \lvl{3} &
+\end{quantikz}
+&
+\begin{quantikz}[mid]
+  & \lvl{3} & \qdecode[qec out={}]{1}{teleport}{} & \lvl{0} &
+\end{quantikz}
+\\[2pt]
+(a) noisy teleport decode & (b) ideal decode (\texttt{qec ideal}) & (c) today: lowers the level
+\end{tabular}
+
+\bigskip\bigskip
+\begin{quantikz}[row sep={1.1cm,between origins}, column sep=0.45cm]
+  \lstick{$A$} & \lvl{3} & \mocktdecode[mock ideal, qec out={}]{teleport}{}
+    & |[mock probe, label={[font=\scriptsize]above:{F}}]| {} \wire[d][3][dotted, thick]{q} & \\
+  \lstick{$R_1$} & \setwiretype{n} & & & \\
+  \lstick{$R_2$} & \setwiretype{n} & & & \\
+  \lstick{$B$} & \lvl{3} & \mocktdecode[mock ideal, qec out={}]{teleport}{}
+    & |[mock probe]| {} &
+\end{quantikz}
+\mockcap{(d) The readout of every protocol figure: each end block gets an ideal decode and
+keeps level 3; \texttt{Evaluate} (dotted diamonds) reads the logical $XX$, $ZZ$ of the pair.}
+\end{mockup}
+
+%% ---------------------------------------------------------------- page 2: missing gadgets (item 12)
+\begin{mockup}
+\textbf{Item 12: the AdaptiveDistillation.jl gadgets QuLtikz cannot draw yet}\par\bigskip
+
+\begin{quantikz}[mid, row sep={1.0cm,between origins}, column sep=0.4cm]
+  \qsource{2}{Bell}{}{}\gategroup[2, steps=4, background, style={mock ideal span},
+    label style={mock ideal label}]{ideal} & \lvl{0} & \qencode[qec to=1]{1}{913}{r} & \lvl{1} & & \\
+  & \lvl{0} & \qdecode{1}{lookup}{r} & \lvl{1} & & \qdecode{1}{lookup}{r} & \lvl{1} &
+\end{quantikz}
+\mockcap{(e) \texttt{Perfect(g)} around a span: \texttt{\string\qideal\{wires\}\{steps\}\{label\}}, a hatched band
+behind the circuit like \texttt{\string\qsite}. Around one gadget it is the key \texttt{qec ideal} (page 1, b).}
+
+\bigskip
+\begin{tabular}{ccc}
+\begin{quantikz}[mid, row sep={0.8cm,between origins}]
+  & \lvl{2} & |[mock probe, label={[font=\scriptsize]above:{F_{\mathrm{mid}}}}]| {} \wire[d][2][dotted, thick]{q} & \lvl{2} & \\
+  & & & & \\
+  & \lvl{2} & |[mock probe]| {} & \lvl{2} &
+\end{quantikz}
+&
+\begin{quantikz}[mid]
+  & \lvl{2} & \mockpost{r} & \lvl{2} &
+\end{quantikz}
+&
+\begin{quantikz}[mid, row sep={0.8cm,between origins}]
+  \qsource{2}{Bell}{}{} & & \lvl{0} & \\
+  & \qchannel{\mathcal{E}_{\mathrm{bd}}} & \lvl{0} &
+\end{quantikz}
+\\[2pt]
+(f) \texttt{Evaluate} & (g) \texttt{LogicalPostselect} & (h) \texttt{ChannelSource}
+\end{tabular}
+
+\bigskip
+\begin{quantikz}[mid]
+  & \lvl{2} & \qdecode{1}{local}{r} & \lvl{2} & \qdecode{1}{outer}{r} & \lvl{2} &
+\end{quantikz}
+\mockcap{(i) \texttt{LocalDecoder} (every tile re-decoded), then \texttt{LogicalDecoder}}
+\end{mockup}
+
+%% ---------------------------------------------------------------- page 3: the swap (item 4)
+\begin{mockup}
+\textbf{Item 4: one swap glyph}\par\bigskip
+
+\begin{tabular}{cccc}
+\begin{quantikz}[mid, row sep={1.0cm,between origins}]
+  & \lvl{R} & \qrswap[qec out={}]{transversal}{}{} \\
+  & \lvl{R} & &
+\end{quantikz}
+&
+\begin{quantikz}[mid, row sep={1.0cm,between origins}]
+  & \lvl{R} & \qrswap[qec out={}]{logical}{}{} \\
+  & \lvl{R} & &
+\end{quantikz}
+&
+\begin{quantikz}[mid, row sep={1.0cm,between origins}]
+  & \qrswap[qec out={}]{BSM}{}{} \\
+  & &
+\end{quantikz}
+&
+\begin{quantikz}[mid, row sep={0.75cm,between origins}]
+  & \lvl{R} & \qswap[qec out={}]{transversal}{A}{A_m}{B_m}{B} & \lvl{R} & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & & \\
+  & \lvl{R} & & \lvl{R} &
+\end{quantikz}
+\\[2pt]
+(j) FT circuits & (k) bare circuits & (l) generic (no implementation) & (m) roles named: ports
+\end{tabular}
+\end{mockup}
+\end{document}

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `GLYPHS.md`: the accepted glyphs for the AdaptiveDistillation.jl gadgets (IMPROVEMENTS.md items
+  2, 4, 12), with mock-ups (`docs/glyph-proposal.tex`, `docs/glyph-proposal-*.png`). Not
+  implemented yet (ROADMAP item 16).
+- Swap text names the implementation: `s3f_entanglement_swap` reads `logical` / `transversal`
+  (was `logical BSM` / `transversal BSM`), `s2_zoom_levels` reads `BSM` (was `swap`).
+
 ## v0.13 (2026-11-25)
 
 From `IMPROVEMENTS.md` (found while using the figures in the AdaptiveDistillation.jl docs):

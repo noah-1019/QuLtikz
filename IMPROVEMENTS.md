@@ -10,10 +10,12 @@ documentation. The docs keep copies of the sources they use in
 `outer`), 5 (`qultikz.cfg`; `paper_figs/qultikz.cfg` holds the paper's settings), 6 (symbolic
 levels and `r` print as written), 7 (Shor-style circuit in `s3c`), 8 (`make svg`), 9
 (`\qecset{background=white}`, on in the paper's cfg), 10 in part (`\qecset{compact}`; no
-per-level split helper), 16 (README links the gallery). Open: 2, 4 and 12 need Noah (listed under
-design decision 6 in CLAUDE.md); 11, 13 and 14 are work in AdaptiveDistillation.jl and the paper
-repo (the docs can now build from `paper_figs/` with `make svg` instead of keeping copies); 15
-(commit and push) waits for Noah.
+per-level split helper, and none is planned: see GLYPHS.md), 15 (committed and pushed as v0.13),
+16 (README links the gallery). Decided: 2, 4 and 12 follow [GLYPHS.md](GLYPHS.md), which Noah
+accepted (design decision 6 in CLAUDE.md); 4 is applied (swap text names the implementation), and
+the new glyphs for 2 and 12 are ROADMAP item 16. Elsewhere: 11, 13 and 14 are work in
+AdaptiveDistillation.jl and the paper repo (the docs can now build from `paper_figs/` with
+`make svg` instead of keeping copies).
 
 ## Correctness of the figures
 
