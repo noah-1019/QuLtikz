@@ -12,7 +12,7 @@
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/11/05 v0.12 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/11/25 v0.13 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
@@ -55,12 +55,16 @@
 \def\qec@sitecolor{blue}                    % default colour of \qsite regions
 \def\qec@siteop{0.12}                       % fill opacity of \qsite regions
 \def\qec@stubbg{none}                       % fill behind stub labels (none: transparent)
+\def\qec@pagebg{none}                       % page fill behind the figure (\qecset{background})
 
 \newcommand\qecnamefont{\normalsize}
 \newcommand\qecfieldfont{\scriptsize}
 \newcommand\qecnotefont{\scriptsize}
 \newcommand\qecstubfont{\scriptsize}
-\newcommand\qeclevelformat[1]{R{=}#1}   % math mode
+\newcommand\qeclevelformat[1]{R{=}#1}   % math mode, numeric levels (0, 1, 2)
+\newcommand\qecsymlevelformat[1]{#1}    % math mode, symbolic levels (R, R-1): as written
+\newcommand\qecroundsformat[1]{r{=}#1}  % decoder's corner note, numeric r; symbolic r as written
+\newif\ifqec@compact                    % \qecset{compact}: no fields, notes or block counts
 \newcommand\qecvallabel{val:}
 \newcommand\qectypelabel{type:}
 \newcommand\qecroundslabel{rounds:}
@@ -81,6 +85,15 @@
   field font/.code       = {\gdef\qecfieldfont{#1}},
   note font/.code        = {\gdef\qecnotefont{#1}},
   level format/.code     = {\gdef\qeclevelformat##1{#1}},
+  symbolic level format/.code = {\gdef\qecsymlevelformat##1{#1}},
+  rounds format/.code    = {\gdef\qecroundsformat##1{#1}},
+  compact/.is choice,
+  compact/true/.code     = {\global\qec@compacttrue},
+  compact/false/.code    = {\global\qec@compactfalse},
+  compact/.default       = true,
+  % background=white fills the page behind the figure (a standalone figure's whole page), so
+  % exports stay legible on dark pages; background=none (the default) leaves it transparent
+  background/.code       = {\xdef\qec@pagebg{#1}},
   level colors/.code     = {\qec@setlevelcolors{#1}},
   measure bulge/.code    = {\global\qec@bulge=\dimexpr#1\relax},
   teleport point/.code   = {\global\qec@point=\dimexpr#1\relax},
@@ -98,6 +111,21 @@
   composite gap/.code    = {\global\qec@compgap=\dimexpr#1\relax},
 }
 \newcommand\qecset[1]{\pgfkeys{/qec,#1}}
+
+% page background: a rule the size of the page, under everything, on every page shipped out
+% after \qecset{background=<colour>}.  Not \pagecolor: xdvipdfmx (XeLaTeX) drops a page colour
+% that is exactly white.  The shipout/background picture assumes the usual 1in offsets;
+% standalone changes \hoffset and \voffset, so undo them.
+\def\qec@none{none}
+\ifdefined\AddToHook
+  \AddToHook{shipout/background}{\ifx\qec@pagebg\qec@none\else
+    \put(0,0){\kern-\hoffset\raisebox{\voffset}{\color{\qec@pagebg}%
+      \rule[-\paperheight]{\paperwidth}{\paperheight}}}\fi}
+\else
+  \PackageWarningNoLine{qultikz}{LaTeX older than 2020-10 has no shipout hooks:
+    \string\qecset{background} falls back to \string\pagecolor}
+  \pgfkeys{/qec/background/.code={\ifstrequal{#1}{none}{\nopagecolor}{\pagecolor{#1}}}}
+\fi
 
 % level colours: \qecset{level colors={0=black, 1=blue!70!black, R=red}} tints the quantum
 % and logical wires of a row by the level its \lvl marker (or qec level out) gave it.
@@ -359,6 +387,7 @@
         \qec@ang:{\unexpanded\expandafter{\qec@outlabel}}}}}%
       \qec@tmp
     \fi
+    \ifqec@compact\let\qec@notesw\@empty\let\qec@notese\@empty\fi
     \ifx\qec@notesw\@empty\else
       \edef\qec@tmp{\noexpand\tikzset{label={[qec note,anchor=\qec@nside\space west]%
         \qec@nside\space west:{\unexpanded\expandafter{\qec@notesw}}}}}%
@@ -512,14 +541,19 @@
 %% ------------------------------------------------------------------
 %% Label helpers (typeset inside the gate's math-mode label)
 %% ------------------------------------------------------------------
-\newcommand\qec@fieldline[2]{\ifblank{#2}{}{\hbox{\qecfieldfont\strut\textit{#1}~#2}}}
+\newcommand\qec@fieldline[2]{\ifqec@compact\else
+  \ifblank{#2}{}{\hbox{\qecfieldfont\strut\textit{#1}~#2}}\fi}
 \newcommand\qec@namebox[1]{\hbox{\qecnamefont\strut#1}}
 % reserve room for a corner note so the centred label never collides with it
 % vertical label material: centred normally for one wire; for several wires it is smashed
 % (and re-centred on the baseline) so quantikz does not inflate the spanned rows
 \newcommand\qec@vbody[2]{\ifnumgreater{#1}{1}%
   {\smash{\lower\fontdimen22\textfont2\hbox{$\vcenter{#2}$}}}{\vcenter{#2}}}
-\newcommand\qec@notepad[1]{\ifblank{#1}{}{\hbox{\qecnotefont\phantom{#1}\,}}}
+\newcommand\qec@notepad[1]{\ifqec@compact\else\ifblank{#1}{}{\hbox{\qecnotefont\phantom{#1}\,}}\fi}
+% a level or a decoder's r as printed: numbers through level format / rounds format, symbols
+% (R, R-1, r) as written, so \lvl{R} reads `R', not `R=R'
+\def\qec@lvltext#1{\qec@ifnum{#1}{\qeclevelformat{#1}}{\qecsymlevelformat{#1}}}
+\def\qec@rtext#1{\qec@ifnum{#1}{$\qecroundsformat{#1}$}{$#1$}}
 
 %% ------------------------------------------------------------------
 %% Argument validation.  Gadget macros are expandable, so they only *test* their arguments
@@ -627,8 +661,8 @@
   \edef\qec@tmp{\noexpand\setwiretype{\qec@lvlkind{#2}}}\qec@tmp
   \qec@setrowlevel{\the\pgfmatrixcurrentrow}{#2}%
   \qec@scanopts{#1}% [qec count=N]: how many blocks the wire carries here
-  \hskip\qec@lvlpad{\scriptstyle\qeclevelformat{#2}%
-    \ifx\qec@count\relax\else\,\qeccountformat{\qec@count}\fi}\hskip\qec@lvlpad}
+  \hskip\qec@lvlpad{\scriptstyle\qec@lvltext{#2}%
+    \ifqec@compact\else\ifx\qec@count\relax\else\,\qeccountformat{\qec@count}\fi\fi}\hskip\qec@lvlpad}
 
 % fan/funnel width grows with the number of wires so multi-wire glyphs keep their proportions
 \def\qec@scaled#1#2{\the\dimexpr#2*\numexpr#1+1\relax/2\relax}
@@ -667,8 +701,8 @@
   qec out={}\else qec out={syndrome set}\fi}
 \NewExpandableDocumentCommand\qdecode{O{}mmm}{%
   \gate[wires=\qec@w{#2}, style={qec trap, qec double top, \qec@decout,
-                         qec note se={\ifblank{#4}{}{$r{=}#4$}}, \unexpanded{#1}, qec finish}]%
-    {{\ifblank{#4}{\text{#3}}{\qec@notepad{$r{=}#4$}\text{#3}\qec@notepad{$r{=}#4$}}}}%
+                         qec note se={\ifblank{#4}{}{\qec@rtext{#4}}}, \unexpanded{#1}, qec finish}]%
+    {{\ifblank{#4}{\text{#3}}{\qec@notepad{\qec@rtext{#4}}\text{#3}\qec@notepad{\qec@rtext{#4}}}}}%
   \qec@tail\qdecode{#2}{#1}}
 
 % \qswap[opts]{name}{A}{A_m}{B_m}{B}   entanglement swap on four consecutive wires
@@ -787,11 +821,11 @@
 \newbox\qec@boxa \newbox\qec@boxb
 \newcommand\qec@cstack[2]{% name over detail, both centred
   \setbox\qec@boxa\hbox{\qecnamefont\strut#1}%
-  \ifblank{#2}{\box\qec@boxa}{%
+  \ifqec@compact\box\qec@boxa\else\ifblank{#2}{\box\qec@boxa}{%
     \setbox\qec@boxb\hbox{\qecfieldfont\strut#2}%
     \ifdim\wd\qec@boxa<\wd\qec@boxb \setbox\qec@boxa\hbox to\wd\qec@boxb{\hss\unhbox\qec@boxa\hss}%
     \else\setbox\qec@boxb\hbox to\wd\qec@boxa{\hss\unhbox\qec@boxb\hss}\fi
-    \vbox{\offinterlineskip\box\qec@boxa\box\qec@boxb}}}
+    \vbox{\offinterlineskip\box\qec@boxa\box\qec@boxb}}\fi}
 \NewExpandableDocumentCommand\qcomposite{O{}mmm}{%
   \gate[wires=\qec@w{#2}, style={qec composite, \unexpanded{#1}, qec finish}]%
     {{\qec@vbody{\qec@w{#2}}{\hbox{\qec@cstack{#3}{#4}}}}}%
@@ -1244,5 +1278,12 @@
                    { \fp_eval:n { \l__qec_chain_y_fp } } } }
   }
 \ExplSyntaxOff
+
+%% ------------------------------------------------------------------
+%% Local configuration: a qultikz.cfg on TeX's search path (the figure's own folder, say) is
+%% read last, so a set of figures can share one style (\qecset{level colors=..., ...})
+%% that none of them can forget.
+%% ------------------------------------------------------------------
+\InputIfFileExists{qultikz.cfg}{\PackageInfo{qultikz}{Read the local settings in qultikz.cfg}}{}
 
 \endinput

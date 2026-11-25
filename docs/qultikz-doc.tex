@@ -98,10 +98,12 @@ the target.
 \end{example}
 
 \paragraph{\cs{lvl}\oarg{opts}\marg{R}} A level marker. Put it alone in an otherwise empty
-cell. It draws $/\!/\,R{=}R\,/\!/$ across the wire and sets the row's wire type from this
+cell. It draws $/\!/\,R{=}1\,/\!/$ across the wire and sets the row's wire type from this
 cell on: physical (thin) for $R=0$, logical (thick) for anything else, including symbolic
 levels such as \verb|R| or \verb|R-1|. The wire entering the marker's cell already has the
-new type.
+new type. A numeric level is printed through \key{level format} ($R{=}1$); a symbolic one is
+printed as written (\key{symbolic level format}), so \verb|\lvl{R-1}| reads $R-1$, not
+$R{=}R-1$.
 
 \paragraph{\cs{setwiretype}\marg{type}} quantikz's own command, extended with the logical
 type \verb|l| (thick, no marker). \verb|q|, \verb|c|, \verb|b| and \verb|n| work as in
@@ -183,7 +185,9 @@ side faces the classical output (\emph{syndrome}). The Pauli string is set in ma
 \subsection{Decoders}
 \cs{qdecode}\oarg{opts}\marg{wires}\marg{type}\marg{r}. A trapezoid with a doubled wide
 edge. It consumes the syndrome set of $r$ rounds, and its wire keeps its level. Leave
-\marg{r} empty to drop the $r{=}\dots$ note.
+\marg{r} empty to drop the $r{=}\dots$ note. A number reads $r{=}3$ (\key{rounds format});
+anything else is printed as written, so a generic decoder \verb|\qdecode{1}{lookup}{r}| reads
+$r$.
 
 \begin{example}
 \begin{quantikz}
@@ -467,7 +471,8 @@ diagrams (\texttt{composition\_3r.tex}). \texttt{make} builds them into
 \texttt{build/examples/}, and \texttt{make check} checks their structure: the encoders,
 decoders and swaps, where each round's syndromes go, and the order of swaps and rounds.
 The FT versions use $r=3$, transversal swaps and a teleport decode of each end block; the
-bare ones $r=1$ and logical swaps.
+bare ones $r=1$ and logical swaps. The decoders read \textit{lookup} at level 1 and
+\textit{outer} at levels 2 and 3, so \textit{logical} only ever names a swap.
 
 \section{Node keys}\label{sec:keys}
 
@@ -516,7 +521,11 @@ Key & Default & Meaning \\ \midrule
 \key{name font} & \cs{normalsize} & gadget names \\
 \key{field font} & \cs{scriptsize} & the \textit{val:}, \textit{type:}, \textit{rounds:} lines \\
 \key{note font} & \cs{scriptsize} & corner notes (type, $r$) \\
-\key{level format} & \verb|R{=}#1| & label of \cs{lvl}, in math mode \\
+\key{level format} & \verb|R{=}#1| & label of \cs{lvl} for a numeric level, in math mode \\
+\key{symbolic level format} & \verb|#1| & label of \cs{lvl} for a symbolic level (\verb|R|,
+  \verb|R-1|) \\
+\key{rounds format} & \verb|r{=}#1| & \cs{qdecode}'s note for a numeric $r$ (a symbolic one
+  is printed as written) \\
 \key{level colors} & off & level-to-colour map, e.g.\ \verb|{0=black,1=blue!70!black}| \\
 \key{stub background} & none & fill behind stub labels, e.g.\ \verb|white| to keep them
   legible over a wire \\
@@ -533,8 +542,30 @@ Key & Default & Meaning \\ \midrule
 \key{composite radius} & 3pt & corner radius of \cs{qcomposite} \\
 \key{composite gap} & 1.2pt & gap between \cs{qcomposite}'s two outlines \\
 \key{site font} & small bold & names of \cs{qsite} regions \\
+\key{compact} & false & \verb|compact| (or \verb|=true|) drops field lines, corner notes,
+  block counts and composite detail lines; names stay \\
+\key{background} & none & page fill behind the figure, e.g.\ \verb|white| \\
 \bottomrule
 \end{tabular}}
+
+\paragraph{Compact figures} A full protocol circuit shrunk to a web page's width leaves its
+\textit{rounds:} lines and $\times 81$ counts a few pixels tall. \verb|\qecset{compact}|
+drops them (every \textit{val:}, \textit{type:} and \textit{rounds:} line, the corner notes
+such as $r{=}3$ and the type of a \cs{qsynd}, \key{qec count}'s block counts and the detail line
+of a \cs{qcomposite}), so the gadgets keep only their names. \verb|compact=false| restores
+them.
+
+\paragraph{Background} Black lines on a transparent page vanish on a dark web page. The
+setting \verb|\qecset{background=white}| fills every page shipped out after it (in a
+standalone figure, the whole page, borders included); \verb|background=none| stops. It works the same with
+pdf\LaTeX, Lua\LaTeX\ and Xe\LaTeX\ (it draws a rule the size of the page, because
+\texttt{xdvipdfmx} drops a white \cs{pagecolor}).
+
+\paragraph{Shared settings: \texttt{qultikz.cfg}} When the package loads, it reads a file
+\texttt{qultikz.cfg} if \TeX\ finds one (in the document's folder or on \texttt{TEXINPUTS}).
+Put a set of figures' common \cs{qecset} there, and none of them can forget it. The paper's
+figures do this: \texttt{paper\_figs/qultikz.cfg} sets their level colours and white
+background, and the Makefile puts \texttt{paper\_figs/} on \texttt{TEXINPUTS} for them.
 
 \smallskip
 More can be changed by redefining these macros with \cs{renewcommand}: \cs{qecstubfont}

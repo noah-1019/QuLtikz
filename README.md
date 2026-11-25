@@ -86,6 +86,9 @@ With them, a protocol's full circuit can be drawn row by register. `examples/` h
   their defaults, and the worked examples above.
 - `build/docs/qultikz-doc.pdf` (run `make`): the manual. It covers every macro and key,
   the error messages, and common pitfalls.
+- [`paper_figs/`](paper_figs/README.md): a gallery of larger figures, one per section of a
+  paper draft on entanglement distillation: cat states, syndrome extraction, swap trees,
+  full FT protocol circuits, and the notation explained with examples.
 
 QuLtikz was called `qecgadgets` before v0.3. `\usepackage{qecgadgets}` still works
 through a shim, and every macro kept its name.
@@ -97,9 +100,10 @@ make            # demo, manual and tests into build/
 make check      # log + PDF-geometry checks (PyMuPDF) and expected-failure tests
 make LATEX=lualatex check   # likewise for LuaLaTeX / XeLaTeX
 make png        # render everything to build/png/ for review
+make svg        # the paper figures as SVG in build/svg/ (for documentation sites)
 make readme-png # refresh docs/*.png
 ```
 
-You need TeX Live with quantikz, GNU make, poppler (`pdftoppm`) and Python 3 with
+You need TeX Live with quantikz, GNU make, poppler (`pdftoppm`, `pdftocairo`) and Python 3 with
 `pip install pymupdf`. `CLAUDE.md` has the development notes, `ROADMAP.md` the plan and
 `CHANGELOG.md` the history.

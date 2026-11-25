@@ -1,0 +1,12 @@
+% Regression test: a qultikz.cfg on TeX's search path is read when the package loads.
+% The Makefile builds this test with tests/cfg/ on TEXINPUTS; tests/cfg/qultikz.cfg sets
+% level format={L#1}.  scripts/check.py asserts: the marker reads `L1' (not `R=1'), and the
+% log says qultikz read qultikz.cfg.
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \lvl{1} & &
+\end{quantikz}
+\end{document}

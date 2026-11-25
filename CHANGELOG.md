@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.13 (2026-11-25)
+
+From `IMPROVEMENTS.md` (found while using the figures in the AdaptiveDistillation.jl docs):
+
+- Symbolic levels and rounds print as written: `\lvl{R}` reads `R` and `\lvl{R-1}` reads
+  `R−1` (was `R=R`, `R=R−1`); `\qdecode{1}{lookup}{r}` notes `r` (was `r=r`). Numbers are
+  unchanged (`R=1`, `r=3`). New `\qecset` keys `symbolic level format` (`#1`) and
+  `rounds format` (`r{=}#1`).
+- `\qecset{compact}`: drops field lines, corner notes, block counts and composite detail
+  lines, for circuits shown below print width; `compact=false` restores them.
+- `\qecset{background=white}`: fills the page behind the figure (the whole page of a
+  standalone figure), so exports stay legible on dark pages. Drawn as a page-sized rule in
+  the `shipout/background` hook, the same on all three engines (xdvipdfmx drops a white
+  `\pagecolor`).
+- `qultikz.cfg`: read at the end of the package if TeX finds one, for settings shared by a set
+  of figures. `paper_figs/qultikz.cfg` now holds the paper's level colours and white page;
+  the figures no longer set them one by one, and the `s6_protocol_*` copies of the examples
+  are built with it (they were uncoloured).
+- `make svg`: every paper figure as SVG in `build/svg/` (pdftocairo, glyphs outlined).
+- Figures: the verified cat (`s3b`) checks `Z_1 Z_i`, one verifier per pair `(1, i)`, as
+  AdaptiveDistillation.jl simulates it (was neighbouring pairs); `s3c` draws the Shor-style
+  extraction's circuit; in the 3R protocol circuits the level-2 and level-3 decoders read
+  `outer` (was `logical`, which also names the bare swaps).
+- Tests: `tests/compact.tex`, `tests/background.tex`, `tests/cfg.tex` (with its own
+  `tests/cfg/qultikz.cfg`); `check.py` also checks that the protocol circuits' decoders never
+  read `logical`. The composite check compares text centres, not span heights (it failed with
+  LuaLaTeX).
+- README links the `paper_figs/` gallery.
+
 ## v0.12 (2026-11-05)
 
 Building protocol figures up from circuits (asked for by Noah, 2026-11-05):

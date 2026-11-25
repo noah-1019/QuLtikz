@@ -20,6 +20,9 @@ The convention, which every change must preserve:
 ## Files
 
 - `qultikz.sty` – the package (single file). Load with `\usepackage{qultikz}`.
+- `qultikz.cfg` (optional, not in the root) – read at the end of the package if TeX finds one;
+  `paper_figs/qultikz.cfg` holds the paper's shared settings (the Makefile puts `paper_figs/` on
+  `TEXINPUTS` for those figures). `tests/cfg/qultikz.cfg` is for `tests/cfg.tex` only.
 - `qecgadgets.sty` – compatibility shim for the old name; only `\RequirePackage{qultikz}`.
   Never add code to it. Macro names (`\qecset`, `qec ...` keys, `\q...` gadgets) and
   the internal `\qec@` prefix deliberately kept the old prefix: renaming them would break
@@ -57,6 +60,7 @@ make check      # build, scripts/check.py, then check-errors; both must report 0
 make check-errors  # tests/errors/*.tex must each FAIL with their `% expect:` message
 make png        # render every page to build/png/ (DPI=150 by default; make png DPI=300)
 make paper-figs  # rebuild paper_figs/*.pdf (the paper draft's figures)
+make svg        # paper figures as SVG in build/svg/ (pdftocairo)
 make LATEX=lualatex check   # same with LuaLaTeX (build-lualatex/); also LATEX=xelatex
 make clean
 ```
@@ -65,7 +69,7 @@ All three engines must pass `make check`. Don't compare text-span heights in `ch
 PyMuPDF's span boxes come from font metrics, and those differ between engines.
 
 Requirements: TeX Live with quantikz >= 1.0 (developed against quantikz 1.0.1,
-2023/05/24, pdfTeX 1.40.25), GNU make, poppler's `pdftoppm`, Python 3 with
+2023/05/24, pdfTeX 1.40.25), GNU make, poppler's `pdftoppm` and `pdftocairo`, Python 3 with
 `pip install pymupdf`. Without PyMuPDF the geometry checks are skipped with a warning;
 install it rather than accept the skip.
 
@@ -128,8 +132,9 @@ to level R's wire type after its column; `\qsource/\qencode/\qsynd/\qdecode` onl
 wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any TikZ key. Global settings: `\qecset{...}` with
 `fan width`, `funnel width`, `overhang`, `decoder overhang`, `stub length`, `port room`,
 `port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`,
+`symbolic level format` (`#1`: `\lvl{R-1}` reads `R-1`), `rounds format` (`r{=}#1`, numeric r only),
 `level colors` (off by default; `{0=black,1=blue!70!black}` tints wires by level),
-`stub background` (none), `measure bulge`, `teleport point`, `arrow head`,
+`stub background` (none), `compact` (drops fields, notes, counts), `background` (none; page fill), `measure bulge`, `teleport point`, `arrow head`,
 `arrow head width`, `site color`, `site opacity`, `site padding`, `site font`, `node color`,
 `channel width`, `count format`, `composite radius`, `composite gap`.
 
@@ -184,5 +189,17 @@ wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any 
      span has had, drawn in that code's row under the link.
 
 New open questions go here; ask Noah before work that depends on them.
+
+6. **Open (from IMPROVEMENTS.md, 2026-11-25):**
+   - The FT end decode needs two glyphs now that the v6 paper reads every protocol out with an
+     ideal decode: the noisy teleport decoder (perhaps `\qtele`-based) and an ideal readout
+     decode (dashed decoder outline, or a `qec ideal` key). Until then decision 4's
+     `\qdecode{1}{teleport}{}` + `\lvl{0}` stands.
+   - Swap glyph: `s2_gadgets` (\qrswap `BSM`, no ports), `s3f` (\qswap with ports,
+     `logical/transversal BSM`) and the full circuits (\qrswap, rotated `transversal`/`logical`,
+     no ports) share the tall-box shape but differ in ports and text. Which is canonical?
+   - Shapes for AdaptiveDistillation.jl gadgets QuLtikz cannot draw yet: `Perfect(g)` (ideal
+     span), `Evaluate` (readout), `LogicalPostselect` (heralding decoder), `ChannelSource`
+     (source carrying an error), `LocalDecoder` (re-decode of every tile).
 
 See `ROADMAP.md` for what to work on next.

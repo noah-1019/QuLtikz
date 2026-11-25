@@ -819,7 +819,7 @@ def test_composite(doc):
             good = (len(left) == 2 and len(right) == 2 and all(same(d["width"], 0.8, 0.1) for d in left)
                     and all(d["width"] > 1.4 for d in right))
             (ok if good else fail)("composite p1: both rows end on its edges; physical in, logical out (qec level out=1)")
-            good = (name and det and box.x0 < name[0][0] and name[0][2] < box.x1 and name[0][3] <= det[0][1] + 1
+            good = (name and det and box.x0 < name[0][0] and name[0][2] < box.x1 and (name[0][1] + name[0][3]) / 2 + 3 < (det[0][1] + det[0][3]) / 2
                     and abs((name[0][0] + name[0][2]) / 2 - cx) < 6 and abs((det[0][0] + words[[w[4] for w in words].index("FT,") + 1][2]) / 2 - cx) < 3)
             (ok if good else fail)("composite p1: name over detail, centred in the box")
             stub = [d for d in dr if d.get("rect").y0 >= box.y1 - 0.5 and box.x0 < d["rect"].x0 < box.x1 and d["rect"].height > 3]
@@ -889,6 +889,45 @@ def test_repeater(doc):
         f"repeater: counts read x81 (4) and x9 (6): {ws.count(chr(215) + '81')}, {ws.count(chr(215) + '9')}")
 
 
+def test_compact(doc):
+    words = doc[0].get_text("words")
+    encs = sorted((w[1] + w[3]) / 2 for w in words if w[4] == "Enc")
+    if len(encs) != 3:
+        return fail(f"compact: expected 3 encoders (one per diagram), found {len(encs)}")
+    cut = [(encs[0] + encs[1]) / 2, (encs[1] + encs[2]) / 2]
+    part = lambda w: 0 if (w[1] + w[3]) / 2 < cut[0] else (1 if (w[1] + w[3]) / 2 < cut[1] else 2)
+    d = [[w[4] for w in words if part(w) == k] for k in range(3)]
+    t = " ".join(d[0])
+    good = ("R" in d[0] and "R\u22121" in d[0] and "R=2" in d[0] and "\u00d79" in d[0]
+            and "R=R" not in t and d[0].count("r") >= 2 and "r=r" not in t)
+    (ok if good else fail)(f"compact: symbolic levels and r print as written, numeric as R=2, r=3 ({d[0]})")
+    rnum = lambda ws: any(x.startswith("r=") for x in ws)   # (PyMuPDF may split r=3 in two)
+    (ok if rnum(d[0]) else fail)("compact: numeric r reads r=3")
+    gone = [x for x in d[1] if x.startswith("r=") or x in ("val:", "type:", "rounds:", "Shor", "\u00d79", "detail")]
+    names = all(x in d[1] for x in ("cat", "Enc", "XZZXI", "Dec", "Round"))
+    (ok if not gone and names else fail)(f"compact: names kept, fields/notes/counts dropped (left: {gone})")
+    back = all(x in d[2] for x in ("rounds:", "\u00d79")) and rnum(d[2])
+    (ok if back else fail)(f"compact=false: fields, notes and counts are back ({d[2]})")
+
+
+def test_background(doc):
+    page = doc[0]
+    dr = page.get_drawings()
+    full = [i for i, x in enumerate(dr) if x.get("fill") == (1.0, 1.0, 1.0)
+            and same(x["rect"].x0, page.rect.x0, 0.5) and same(x["rect"].y0, page.rect.y0, 0.5)
+            and same(x["rect"].x1, page.rect.x1, 0.5) and same(x["rect"].y1, page.rect.y1, 0.5)]
+    stroked = [i for i, x in enumerate(dr) if x.get("color") is not None]
+    good = bool(full) and stroked and full[0] < min(stroked)
+    (ok if good else fail)("background: a white rectangle covers the page, under every stroke")
+
+
+def test_cfg(doc):
+    words = [w[4] for w in doc[0].get_text("words")]
+    (ok if words == ["L1"] else fail)(f"cfg: qultikz.cfg's level format applied ({words})")
+    log = (BUILD / "tests" / "cfg.log").read_text(errors="replace")
+    (ok if "Read the local settings in qultikz.cfg" in log else fail)("cfg: the log reports qultikz.cfg was read")
+
+
 def protocol_structure(page):
     """Rows, encoders, decoders, swaps and routed syndrome spans of a chain circuit."""
     h = segments(page)
@@ -927,6 +966,11 @@ def check_protocol(name, doc, kind, ft):
         else:               # swap after rounds: every encoder before the first swap
             good = good and max(enc) < min(x[0] for x in first)
         (ok if good else fail)(f"{name}: swaps at R1 and R3, then R2, in the protocol's order")
+    # "logical" names only the bare swaps (rotated); the outer levels' decoders read "outer"
+    flat_logical = sum(1 for x in words if x[4] == "logical" and (x[3] - x[1]) <= (x[2] - x[0]))
+    outer = sum(1 for x in words if x[4] == "outer")
+    (ok if flat_logical == 0 and outer == (3 if kind == "ccc" else 8) else fail)(
+        f"{name}: outer decoders read 'outer', 'logical' only on swaps ({outer} outer, {flat_logical} logical)")
     rr = {x[4] for x in dec}
     tele = sum(1 for x in words if x[4] == "teleport")
     want_r = {"r=3"} if ft else {"r=1"}
@@ -934,7 +978,7 @@ def check_protocol(name, doc, kind, ft):
         f"{name}: {'FT' if ft else 'bare'} version ({sorted(rr)}, {tele} teleport end decoders)")
 
 
-GEOMETRY_TESTS = {"chain": lambda d: (test_chain(d), test_chain_more(d)), "composite": test_composite, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
+GEOMETRY_TESTS = {"compact": test_compact, "background": test_background, "cfg": test_cfg, "chain": lambda d: (test_chain(d), test_chain_more(d)), "composite": test_composite, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
                   "teleport": test_teleport, "network": test_network, "level-colors": test_level_colors, "expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 

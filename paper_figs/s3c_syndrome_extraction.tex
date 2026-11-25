@@ -1,8 +1,10 @@
 % Sec. III.C (Syndrome extraction): the gadget for the 513 stabilizer ZXXZI.
 % Top: bare extraction, one ancilla, and the circuit it stands for (not fault tolerant).
 % Bottom: Shor-style extraction consumes a verified cat state (m = 4, one cat qubit per
-% non-identity Pauli); repeated r >= 3 times and folded by agree, it is fault tolerant.
-\documentclass[border=6pt,varwidth=20cm]{standalone}
+% non-identity Pauli), and the circuit it stands for: cat qubit i couples to data qubit i
+% (controlled Z on A[1], A[4], controlled X on A[2], A[3]), then H on the cat, X-basis readout
+% and the parity s.  Repeated r >= 3 times and folded by agree, it is fault tolerant.
+\documentclass[border=6pt,varwidth=24cm]{standalone}
 \usepackage{amsmath}
 \usepackage{qultikz}
 \tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
@@ -26,9 +28,16 @@
   \lstick{block} & \lvl{R} & \qsynd{2}{ZXXZI}{Shor} & \lvl{R} & \\
   \qsource{1}{cat}{verify}{$\ket{\mathrm{GHZ}_4}$} & \lvl{0} & & \setwiretype{n} &
 \end{quantikz}
-\qquad
-\begin{minipage}{6.5cm}\small
-Shor-style: the cat state is consumed by the extraction; repeated $r$ times and folded by
-\texttt{agree} (or \texttt{majority}).
-\end{minipage}
+\quad$\Longrightarrow$\quad
+\begin{quantikz}[mid, row sep={0.6cm,between origins}, column sep=0.35cm]
+  \lstick{$A[1]$} & \qexpand[9,steps=8]{Shor-style extraction: one of $r$ rounds, folded by \texttt{agree}} & \control{} & & & & & & & \\
+  \lstick{$A[2]$} & & & \targ{} & & & & & & \\
+  \lstick{$A[3]$} & & & & \targ{} & & & & & \\
+  \lstick{$A[4]$} & & & & & \control{} & & & & \\
+  \lstick{$A[5]$} & & & & & & & & & \\
+  \qsource{4}{cat}{verify}{$\ket{\mathrm{GHZ}_4}$} & & \ctrl{-5} & & & & \gate{H} & \meter{} & \gate[4]{\oplus}\setwiretype{c} & \rstick[4]{$s$} \\
+  & & & \ctrl{-5} & & & \gate{H} & \meter{} & \setwiretype{c} & \\
+  & & & & \ctrl{-5} & & \gate{H} & \meter{} & \setwiretype{c} & \\
+  & & & & & \ctrl{-5} & \gate{H} & \meter{} & \setwiretype{c} &
+\end{quantikz}
 \end{document}

@@ -296,7 +296,9 @@ Key & Default & Meaning \\ \midrule
 \key{name font} & \cs{normalsize} & gadget names \\
 \key{field font} & \cs{scriptsize} & \textit{val:}, \textit{type:}, \textit{rounds:} lines \\
 \key{note font} & \cs{scriptsize} & corner notes (type, $r$) \\
-\key{level format} & \verb|R{=}#1| & label of \cs{lvl} (math mode) \\
+\key{level format} & \verb|R{=}#1| & label of \cs{lvl}, numeric level (math mode) \\
+\key{symbolic level format} & \verb|#1| & label of \cs{lvl}, symbolic level (\verb|R|, \verb|R-1|) \\
+\key{rounds format} & \verb|r{=}#1| & \cs{qdecode}'s note, numeric $r$ (symbolic: as written) \\
 \key{measure bulge} & 2.5mm & how far \cs{qmeasure}'s round side bulges out \\
 \key{teleport point} & 3mm & points of the \cs{qtele} hexagon \\
 \key{arrow head} & 5mm & length of the \cs{qtransmit} arrow head \\
@@ -312,6 +314,8 @@ Key & Default & Meaning \\ \midrule
 \key{site font} & small bold & names of \cs{qsite} regions \\
 \key{level colors} & off & \verb|{0=black,1=blue!70!black}|: tints quantum and logical wires,
   and the markers, by the level set by \cs{lvl} or \key{qec level out}; \verb|{}| turns it off \\
+\key{compact} & false & drop field lines, corner notes, block counts (names stay) \\
+\key{background} & none & page fill behind the figure, e.g.\ \verb|white| (for dark web pages) \\
 \bottomrule
 \end{tabular}}
 

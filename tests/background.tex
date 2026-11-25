@@ -1,0 +1,12 @@
+% Regression test: \qecset{background=white} fills the whole page behind the figure.
+% scripts/check.py asserts: a white filled rectangle covers the entire page, and it is drawn
+% before (under) every wire.
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\qecset{background=white}
+\begin{document}
+\begin{quantikz}
+  & \lvl{1} & \qdecode{1}{lookup}{3} &
+\end{quantikz}
+\end{document}

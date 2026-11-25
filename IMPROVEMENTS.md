@@ -3,8 +3,17 @@
 Found while using QuLtikz's `paper_figs/` and `examples/` figures in the AdaptiveDistillation.jl
 documentation. The docs keep copies of the sources they use in
 `AdaptiveDistillation.jl/docs/figures/qultikz/` and convert them to SVG with
-`docs/figures/build_qultikz.sh`. Items are ordered by priority within each group; none has been
-implemented here. Items marked **NEEDS-NOAH** change the notation and need a decision first.
+`docs/figures/build_qultikz.sh`. Items are ordered by priority within each group. Items marked
+**NEEDS-NOAH** change the notation and need a decision first.
+
+**Status (v0.13, 2026-11-25).** Done in QuLtikz: 1 (cat checks `Z₁Zᵢ`), 3 (decoders read
+`outer`), 5 (`qultikz.cfg`; `paper_figs/qultikz.cfg` holds the paper's settings), 6 (symbolic
+levels and `r` print as written), 7 (Shor-style circuit in `s3c`), 8 (`make svg`), 9
+(`\qecset{background=white}`, on in the paper's cfg), 10 in part (`\qecset{compact}`; no
+per-level split helper), 16 (README links the gallery). Open: 2, 4 and 12 need Noah (listed under
+design decision 6 in CLAUDE.md); 11, 13 and 14 are work in AdaptiveDistillation.jl and the paper
+repo (the docs can now build from `paper_figs/` with `make svg` instead of keeping copies); 15
+(commit and push) waits for Noah.
 
 ## Correctness of the figures
 

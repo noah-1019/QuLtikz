@@ -3,6 +3,7 @@
 #   make check    build, then run scripts/check.py (log + geometry checks) and check-errors
 #   make check-errors  compile tests/errors/*.tex, each must fail with its expected message
 #   make png      build, then render every page to build/png/ for visual review
+#   make svg      rebuild the paper figures, then convert each to build/svg/<name>.svg (for the web)
 #   make clean    remove build/ (and build-lualatex/, build-xelatex/)
 #   make LATEX=lualatex check   (or xelatex) runs everything with another engine
 
@@ -27,7 +28,7 @@ HIERPDF  := $(patsubst %.tex,%.pdf,$(HIERSRC))
 DEMOPDF  := $(BUILD)/qultikz-demo.pdf
 DOCPDF   := $(BUILD)/docs/qultikz-doc.pdf
 
-.PHONY: all demo doc tests examples paper-figs check check-errors png readme-png clean
+.PHONY: all demo doc tests examples paper-figs svg check check-errors png readme-png clean
 
 all: demo doc tests examples
 examples: $(EXPDF)
@@ -52,15 +53,24 @@ $(BUILD)/examples/%.pdf: examples/%.tex qultikz.sty | $(BUILD)/examples
 	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/examples $< > $(BUILD)/examples/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/examples/$*.log | head -40; exit 1; }
 
+# Every paper figure reads paper_figs/qultikz.cfg (level colours, white background): the
+# rules below put paper_figs/ on TEXINPUTS.  (The notation drawings stay monochrome.)
+PFCFG    := paper_figs/qultikz.cfg
+PFTEXIN  := TEXINPUTS=paper_figs:
 # (a static pattern rule: only the top-level figures, not those in subfolders)
-$(PFPDF): paper_figs/%.pdf: paper_figs/%.tex qultikz.sty | $(BUILD)/paper_figs
+$(PFPDF): paper_figs/%.pdf: paper_figs/%.tex qultikz.sty $(PFCFG) | $(BUILD)/paper_figs
 	@echo "latex  $<"
-	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/paper_figs $< > $(BUILD)/paper_figs/$*.stdout \
+	@$(PFTEXIN) $(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/paper_figs $< > $(BUILD)/paper_figs/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/paper_figs/$*.log | head -40; exit 1; }
 	@cp $(BUILD)/paper_figs/$*.pdf $@
 
-paper_figs/s6_protocol_%.pdf: $(BUILD)/examples/%.pdf
-	@cp $< $@
+# the examples' circuits, built again with the paper's settings
+paper_figs/s6_protocol_%.pdf: examples/%.tex qultikz.sty $(PFCFG) | $(BUILD)/paper_figs
+	@echo "latex  $< (paper settings)"
+	@$(PFTEXIN) $(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/paper_figs -jobname=s6_protocol_$* $< \
+	  > $(BUILD)/paper_figs/s6_protocol_$*.stdout \
+	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/paper_figs/s6_protocol_$*.log | head -40; exit 1; }
+	@cp $(BUILD)/paper_figs/s6_protocol_$*.pdf $@
 
 paper_figs/notation_figs/%.pdf: paper_figs/notation_src/%.tex qultikz.sty | $(BUILD)/paper_figs/notation_src paper_figs/notation_figs
 	@echo "latex  $<"
@@ -70,15 +80,18 @@ paper_figs/notation_figs/%.pdf: paper_figs/notation_src/%.tex qultikz.sty | $(BU
 
 paper_figs/notation.pdf: $(NOTFIGS)
 
-paper_figs/hiearchial/%.pdf: paper_figs/hiearchial/%.tex qultikz.sty | $(BUILD)/paper_figs/hiearchial
+paper_figs/hiearchial/%.pdf: paper_figs/hiearchial/%.tex qultikz.sty $(PFCFG) | $(BUILD)/paper_figs/hiearchial
 	@echo "latex  $<"
-	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/paper_figs/hiearchial $< > $(BUILD)/paper_figs/hiearchial/$*.stdout \
+	@$(PFTEXIN) $(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/paper_figs/hiearchial $< > $(BUILD)/paper_figs/hiearchial/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/paper_figs/hiearchial/$*.log | head -40; exit 1; }
 	@cp $(BUILD)/paper_figs/hiearchial/$*.pdf $@
 
+# tests/cfg.tex reads its own qultikz.cfg; no other test sees one
+$(BUILD)/tests/cfg.pdf: TEXIN := tests/cfg:
+$(BUILD)/tests/cfg.pdf: tests/cfg/qultikz.cfg
 $(BUILD)/tests/%.pdf: tests/%.tex qultikz.sty qecgadgets.sty | $(BUILD)/tests
 	@echo "latex  $<"
-	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/tests $< > $(BUILD)/tests/$*.stdout \
+	@$(if $(TEXIN),TEXINPUTS=$(TEXIN)) $(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/tests $< > $(BUILD)/tests/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/tests/$*.log | head -40; exit 1; }
 
 check: all
@@ -93,14 +106,21 @@ png: all | $(BUILD)/png
 	  pdftoppm -r $(DPI) -png $$f $(BUILD)/png/$$(basename $$f .pdf); done
 	@ls $(BUILD)/png
 
+# SVG for documentation sites: every paper figure (not notation.pdf, a document), glyphs
+# outlined by pdftocairo so the SVGs need no fonts; the white page (qultikz.cfg) comes along
+SVGPDF   := $(filter-out paper_figs/notation.pdf,$(PFPDF)) $(PFPROTO) $(HIERPDF)
+svg: paper-figs | $(BUILD)/svg
+	@for f in $(SVGPDF); do pdftocairo -svg $$f $(BUILD)/svg/$$(basename $$f .pdf).svg || exit 1; done
+	@echo "$(words $(SVGPDF)) SVGs in $(BUILD)/svg/"
+
 # docs/*.png: committed renders of the reference sheet for README.md
 readme-png: $(DEMOPDF) $(EXPDF)
 	@python3 scripts/readme_png.py $(DEMOPDF) 1:docs/reference-sheet.png 2:docs/network-gadgets.png \
-	  6:docs/examples.png
+	  7:docs/examples.png
 	@python3 scripts/readme_png.py $(BUILD)/examples/composition_3r.pdf 1:docs/composition-3r.png
 	@python3 scripts/readme_png.py $(BUILD)/examples/ccc_3r_913_bare.pdf 1:docs/ccc-3r-913-bare.png
 
-$(BUILD) $(BUILD)/tests $(BUILD)/png $(BUILD)/docs $(BUILD)/examples $(BUILD)/paper_figs \
+$(BUILD) $(BUILD)/tests $(BUILD)/png $(BUILD)/svg $(BUILD)/docs $(BUILD)/examples $(BUILD)/paper_figs \
   $(BUILD)/paper_figs/notation_src paper_figs/notation_figs $(BUILD)/paper_figs/hiearchial:
 	@mkdir -p $@
 
