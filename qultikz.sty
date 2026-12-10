@@ -1112,8 +1112,11 @@
 %   data block D and an encoded Bell pair (A, B).  Hexagon with circled input ports (empty
 %   label = no circle); D and A are measured and stop, the corrected data leaves on row B.
 %   [qec ports out] circles the output with the label D; [qec ports out={D'}] with another.
+%   v1.0: no stub (the outcomes only fix the Pauli frame, as a swap's do; qec outcome names
+%   them); legacy look: the `Bell outcomes' stub.
 \NewExpandableDocumentCommand\qtele{O{}mmmm}{%
-  \gate[wires=3, style={qec hex, qec port pad, qec out={Bell outcomes}, \unexpanded{#1}, qec finish}]%
+  \gate[wires=3, style={qec hex, qec port pad, \qec@iflegacy{qec out={Bell outcomes}}{},
+    \unexpanded{#1}, qec finish}]%
     {{\hskip\qec@portroom\qec@vbody{2}{\hbox{\rotatebox{90}{\qecnamefont #2}}}\hskip\qec@portroom}}%
   \qec@portat{0}{#3}\qec@portat{1}{#4}\qec@portat{2}{#5}%
   \qec@stoprow{0}\qec@stoprow{1}\qec@needrow\qtele{2}%

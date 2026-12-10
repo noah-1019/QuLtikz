@@ -1,0 +1,13 @@
+%% Drawing for notation.tex: node_tree.  `make paper-figs' builds it into
+%% ../notation_figs/node_tree.pdf, which notation.tex includes.
+\documentclass[border=1pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.5cm,between origins}, column sep=0.25cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$}\qtree{1}{11}{} & & \qcomposite{2}{913}{} & & \\
+  \qnode{2}{$R$} & \qchannel{} & & \qrswap{BSM}{}{} & \\
+  \qsource{2}{Bell}{}{} & & \qcomposite{2}{913}{} & & \\
+  \qnode{1}{$B$} & \qchannel{} & & &
+\end{quantikz}
+\end{document}

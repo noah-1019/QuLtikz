@@ -9,7 +9,7 @@ make paper-figs        # rebuild every PDF here (build files go to build/paper_f
 make svg               # then convert each figure to build/svg/<name>.svg, fonts outlined
 ```
 
-Every figure here reads **`qultikz.cfg`**: the paper's level colours and a white page (so the
+Every figure here reads **`qultikz.cfg`**: a white page (so the
 SVGs stay legible on dark web pages). `make paper-figs` puts this folder on `TEXINPUTS`, for the
 figures in `hiearchial/` and the `s6_protocol_*` copies of `../examples/` too. Compiling a
 figure by hand from this folder picks it up as well; from anywhere else, run
@@ -60,4 +60,4 @@ without QuLtikz.
 The appendix tables (cat-state and syndrome-extraction specifications, notation) hold data,
 not pictures, so they have no figure here.
 
-Every figure uses the same level colours, set once in `qultikz.cfg`: `0=black, 1=blue!70!black, 2=red!75!black, 3=green!45!black, R-1=blue!70!black, R=red!75!black`.
+Since v1.0 the figures have no level colours (`qultikz.cfg` used to set them): a wire's level is the number written on it and its width, as in the v7 draft.

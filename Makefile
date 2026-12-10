@@ -53,7 +53,7 @@ $(BUILD)/examples/%.pdf: examples/%.tex qultikz.sty | $(BUILD)/examples
 	@$(LATEX) $(LATEXOPT) -output-directory=$(BUILD)/examples $< > $(BUILD)/examples/$*.stdout \
 	  || { grep -A6 -E "^(!|.*\.tex:[0-9]+:)" $(BUILD)/examples/$*.log | head -40; exit 1; }
 
-# Every paper figure reads paper_figs/qultikz.cfg (level colours, white background): the
+# Every paper figure reads paper_figs/qultikz.cfg (white background; level colours until v1.0): the
 # rules below put paper_figs/ on TEXINPUTS.  (The notation drawings stay monochrome.)
 PFCFG    := paper_figs/qultikz.cfg
 PFTEXIN  := TEXINPUTS=paper_figs:
@@ -116,7 +116,7 @@ svg: paper-figs | $(BUILD)/svg
 # docs/*.png: committed renders of the reference sheet for README.md
 readme-png: $(DEMOPDF) $(EXPDF)
 	@python3 scripts/readme_png.py $(DEMOPDF) 1:docs/reference-sheet.png 2:docs/network-gadgets.png \
-	  8:docs/examples.png
+	  9:docs/examples.png
 	@python3 scripts/readme_png.py $(BUILD)/examples/composition_3r.pdf 1:docs/composition-3r.png
 	@python3 scripts/readme_png.py $(BUILD)/examples/ccc_3r_913_bare.pdf 1:docs/ccc-3r-913-bare.png
 

@@ -21,8 +21,8 @@
 $\Big\Downarrow$
 \bigskip
 
-\begin{quantikz}[mid, row sep={1.1cm,between origins}, column sep=0.35cm]
-  \lstick{$B_1$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r}\qexpand[5,steps=1]{level 1: five 513 encoders} & \lvl{1} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_1$}]{5}{\bar X\bar Z\bar Z\bar X\bar I}{Shor}\qexpand[5,steps=4]{level 2: the logical generators across the five blocks, $r$ rounds, \texttt{agree}} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_2$}]{5}{\bar I\bar X\bar Z\bar Z\bar X}{Shor} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_3$}]{5}{\bar X\bar I\bar X\bar Z\bar Z}{Shor} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_4$}]{5}{\bar Z\bar X\bar I\bar X\bar Z}{Shor} & & \rstick[5]{$\equiv$ one $R{=}2$ block} \\
+\begin{quantikz}[mid, row sep={1.3cm,between origins}, column sep=0.45cm]
+  \lstick{$B_1$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r}\qexpand[5,steps=1,style={qec expand, inner xsep=8pt}]{level 1: five 513 encoders} & \lvl{1} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_1$}]{5}{\bar X\bar Z\bar Z\bar X\bar I}{Shor}\qexpand[5,steps=4]{level 2: the logical generators across the five blocks, $r$ rounds, \texttt{agree}} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_2$}]{5}{\bar I\bar X\bar Z\bar Z\bar X}{Shor} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_3$}]{5}{\bar X\bar I\bar X\bar Z\bar Z}{Shor} & \qsynd[qec flip, qec stub length=2mm, qec out={$\bar s_4$}]{5}{\bar Z\bar X\bar I\bar X\bar Z}{Shor} & & \rstick[5]{$\equiv$ one level-2 block} \\
   \lstick{$B_2$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r} & \lvl{1} &  &  &  &  &  &  \\
   \lstick{$B_3$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r} & \lvl{1} &  &  &  &  &  &  \\
   \lstick{$B_4$} & \lvl[qec count=5]{0} & \qencode[qec out={}]{1}{513}{r} & \lvl{1} &  &  &  &  &  &  \\

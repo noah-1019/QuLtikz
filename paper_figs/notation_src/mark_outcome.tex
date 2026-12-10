@@ -1,0 +1,11 @@
+%% Drawing for notation.tex: mark_outcome.  `make paper-figs' builds it into
+%% ../notation_figs/mark_outcome.pdf, which notation.tex includes.
+\documentclass[border=1pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={1.1cm,between origins}]
+  & \qrswap[qec ft, qec outcome={frame}]{transversal}{}{} & \\
+  & &
+\end{quantikz}
+\end{document}

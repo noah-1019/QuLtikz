@@ -1088,24 +1088,33 @@ def test_evaluate(doc):
 
 
 def protocol_structure(page):
-    """Rows, encoders, decoders, swaps and routed syndrome spans of a chain circuit."""
+    """Rows, encoders, decoders, swaps and routed syndrome spans of a chain circuit (v1.0 look:
+    level numbers on the wires, routed arrows; the v0.14 version read R=0 markers, `rounds:'
+    fields and classical wire pairs)."""
     h = segments(page)
     words = page.get_text("words")
-    # every register row starts with an R=0 marker, centred on its wire (wire_rows would also
-    # pick up the decoders' edges, which line up column by column)
-    r0 = sorted((x for x in words if x[4] == "R=0"), key=lambda x: x[0])[:8]
-    rows = sorted((x[1] + x[3]) / 2 for x in r0)
-    enc = sorted(x[0] for x in words if x[4] == "rounds:")
-    dec = [x for x in words if x[4].startswith("r=")]
+    # every register row starts with a level-0 tag just above its wire: the row is the
+    # nearest wire below the tag (wire_rows would also pick up the decoders' edges)
+    r0 = sorted((x for x in words if x[4] == "0"), key=lambda x: x[0])[:8]
+    rows = []
+    for x in r0:
+        below = [s[0] for s in h if (x[1] + x[3]) / 2 < s[0] < x[3] + 8 and s[1] <= x[2] and s[2] >= x[0]]
+        if below:
+            rows.append(min(below))
+    rows.sort()
+    enc = sorted(x[0] for x in words if x[4] == "913")
+    dec = [x for x in words if x[4] in ("lookup", "outer")]
+    badges = [x for x in words if x[4].startswith("r=")]
     rot = [x for x in words if x[4] in ("transversal", "logical") and (x[3] - x[1]) > (x[2] - x[0])]
     spans = []
-    for x, y0, y1 in classical_verticals(page):
-        spans.append(sum(1 for r in rows if y0 < r < y1) + 1)
-    return rows, enc, dec, rot, sorted(spans), words
+    for x, y0, y1, w in segments(page, horizontal=False):
+        if same(w, 2.49, 0.05) and y1 - y0 > 10:
+            spans.append(sum(1 for r in rows if y0 + 1 < r < y1 - 1) + 1)
+    return rows, enc, dec, badges, rot, sorted(spans), words
 
 
 def check_protocol(name, doc, kind, ft):
-    rows, enc, dec, rot, spans, words = protocol_structure(doc[0])
+    rows, enc, dec, badges, rot, spans, words = protocol_structure(doc[0])
     if len(rows) != 8:
         return fail(f"{name}: expected 8 register rows, found {len(rows)}")
     n = 7 if kind == "ccc" else 12
@@ -1130,22 +1139,31 @@ def check_protocol(name, doc, kind, ft):
     outer = sum(1 for x in words if x[4] == "outer")
     (ok if flat_logical == 0 and outer == (3 if kind == "ccc" else 8) else fail)(
         f"{name}: outer decoders read 'outer', 'logical' only on swaps ({outer} outer, {flat_logical} logical)")
-    rr = {x[4] for x in dec}
+    # rounds: a badge on every encoder and decoder; FT: a pill on each of them and on the swaps
+    rr = {x[4] for x in badges}
     want_r = {"r=3"} if ft else {"r=1"}
-    (ok if rr == want_r else fail)(f"{name}: {'FT' if ft else 'bare'} version ({sorted(rr)})")
-    # the readout: an ideal teleport decode (hatched hexagon) on A's and B's rows, the level
+    pills = sum(1 for x in words if x[4] == "FT")
+    good = rr == want_r and len(badges) == 2 * n and pills == (2 * n + 3 if ft else 0)
+    (ok if good else fail)(f"{name}: {'FT' if ft else 'bare'} version ({sorted(rr)}, {len(badges)} badges, {pills} FT pills)")
+    # the readout: an ideal teleport decode (hatched decoder) on A's and B's rows, the level
     # stays 3 after it, then \qevaluate's diamonds on rows A and B, right of everything else
     page = doc[0]
     tele = sorted((x for x in words if x[4] == "teleport"), key=lambda x: x[1])
-    hexes = [d["rect"] for d in gadget_drawings(page) if len(d["items"]) == 6]
     yc = lambda r: (r.y0 + r.y1) / 2
-    good = len(tele) == 2 and len(hexes) == 2 and all(any(same(yc(r), rows[i], 1) for r in hexes) for i in (0, 7)) \
-        and all(hatch_pixels(page, r + (3, 3, -3, -3)) > 50 for r in hexes)
-    (ok if good else fail)(f"{name}: an ideal (hatched) teleport decode on rows A and B ({len(tele)}, {len(hexes)})")
-    if len(hexes) == 2:
-        x_end = max(r.x1 for r in hexes)
-        after = [x[4] for x in words if x[0] > x_end - 1 and x[4].startswith("R")]
-        (ok if after == ["R=3", "R=3"] else fail)(f"{name}: the end blocks keep level 3 after the decode {after}")
+    bodies = []
+    for t in tele:
+        import pymupdf
+        c = pymupdf.Point((t[0] + t[2]) / 2, (t[1] + t[3]) / 2)
+        hit = [d["rect"] for d in gadget_drawings(page) if d["rect"].contains(c) and d["rect"].width < 80]
+        if hit:
+            bodies.append(min(hit, key=lambda r: r.width * r.height))
+    good = len(tele) == 2 and len(bodies) == 2 and all(any(same(yc(r), rows[i], 1.5) for r in bodies) for i in (0, 7)) \
+        and all(hatch_pixels(page, r + (3, 3, -3, -3)) > 50 for r in bodies)
+    (ok if good else fail)(f"{name}: an ideal (hatched) teleport decode on rows A and B ({len(tele)}, {len(bodies)})")
+    if len(bodies) == 2:
+        x_end = max(r.x1 for r in bodies)
+        after = [x[4] for x in words if x[0] > x_end - 1 and x[4].isdigit()]
+        (ok if after == ["3", "3"] else fail)(f"{name}: the end blocks keep level 3 after the decode {after}")
         ds = diamonds(page)
         good = len(ds) == 2 and same(yc(ds[0]), rows[0], 1) and same(yc(ds[1]), rows[7], 1) and ds[0].x0 > x_end
         (ok if good else fail)(f"{name}: the readout (\\qevaluate) joins rows A and B after the decode")

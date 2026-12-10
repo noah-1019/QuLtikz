@@ -19,6 +19,17 @@ The drawing language of `LANGUAGE_PROPOSAL.md` (decisions A–G), phase 1. **The
   `qec to={k}{c}` routes the syndromes `k` rows and `c` columns away (down, across, down, behind the
   wires); `qec to=k` is `{k}{0}`. `qec outcome={label}` puts a short arrow and a tag on a gadget
   (`\qswap[qec outcome={frame}]`). `qec count` on a source prints `×N` under it.
+- `\qtele` has no stub either (its outcomes only fix the Pauli frame, as a swap's do); legacy look
+  keeps `Bell outcomes`.
+- **Figures regenerated in the v1.0 look**: the four 3R examples (FT versions with `qec ft` on every
+  encoder, decoder and swap, `column sep` 0.5cm), every `paper_figs/` figure, the notation sheet
+  (its text rewritten for v1.0, five new drawings: `wire_levels`, `mark_ft`, `mark_outcome`,
+  `node_header`, `node_tree`) and the README image. `paper_figs/qultikz.cfg` drops the level colours,
+  as the v7 draft did. `check.py`'s protocol checks now read the v1.0 drawing: rows from the level-0
+  numbers (were `R=0` markers), encoders by their name (were `rounds:` fields), decoders by their type
+  (were `r=` notes), routed arrows (were classical wire pairs), the hatched teleport *decoder* (was a
+  hexagon), level `3` after it (was `R=3`), and new: an `r` badge on every encoder and decoder and the
+  FT pill count (FT: every encoder, decoder and swap; bare: none).
 - **`\qheader[opts]{steps}{text}`**: a column header, a bracket over the first row (decision D).
 - **`\qtree[opts]{n_R}{placement}{codes}`**: `\qchain`'s tree on its side in the left margin of a
   chain circuit, its nodes on the `\qnode` bands (decision G). `\qnode` records its bands for it.

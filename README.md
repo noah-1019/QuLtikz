@@ -3,12 +3,16 @@
 Gadget-level diagrams of quantum error correction and quantum-network protocols, on top of
 [quantikz](https://ctan.org/pkg/quantikz). One convention runs through every figure:
 
-1. **Gadget kind = shape.** Sources are a box with an output fan, encoders add an input
-   funnel, syndrome extraction is a trapezoid, decoders are a trapezoid with a doubled
-   wide edge, and the entanglement swap is a tall box with circled ports.
-2. **Implementation = the text on the shape** (name, validation, type, rounds).
-3. **Encoding level = the wire.** `\lvl{R}` marks a wire's level. Logical wires
-   (R ≠ 0) are drawn thick.
+1. **Gadget kind = shape.** Sources are a box with an output fan, an encoder is a box that
+   widens to the right, syndrome extraction is a trapezoid, decoders are a trapezoid with a
+   doubled wide edge, and the entanglement swap is a tall box with circled ports.
+2. **Implementation = the text on the shape and the marks at its corner** (name, validation,
+   type; `r` in a badge, an FT pill for a fault-tolerant gadget, a flag for a herald).
+3. **Encoding level = the wire.** `\lvl{R}` writes a wire's level on it, and each level is
+   drawn thicker. Classical data travels on double lines with arrow heads.
+
+Since v1.0; `\qecset{legacy look}` draws as v0.14 did (slashed `R=1` markers, funnel encoders,
+labelled stubs).
 
 ![QuLtikz reference sheet](docs/reference-sheet.png)
 
@@ -41,7 +45,7 @@ and works with pdfLaTeX, LuaLaTeX and XeLaTeX.
 | `\qconvert[opts]{wires}{from}{to}` | code conversion / switching |
 | `\qcomposite[opts]{wires}{name}{detail}` | composite gadget: one box for a sub-circuit drawn elsewhere |
 | `\qtele[opts]{name}{D}{A}{B}` | teleportation-based EC step |
-| `\qtdecode[opts]{wires}{name}{r}` | teleport decoder (the hexagon on one row; the level stays) |
+| `\qtdecode[opts]{wires}{name}{r}` | teleport decoder (a decoder named *teleport*; the level stays) |
 | `\qpostselect[opts]{wires}{type}{r}` | post-selection: extraction that heralds instead of correcting |
 | `\qevaluate[opts]{k}{label}` | readout: where a Bell pair's fidelity is read (rows k apart) |
 | `\qideal[opts]{wires}{steps}{label}` | hatched band: an ideal (noiseless) span; `qec ideal` hatches one gadget |
@@ -52,10 +56,13 @@ and works with pdfLaTeX, LuaLaTeX and XeLaTeX.
 | `\qnode[opts]{rows}{name}` | band grouping a node's registers |
 | `\qchain[opts]{n_R}{placement}{codes}` | protocol composition diagram (TQE paper Fig. 16); `rounds=box`, `swaps`, `order=sequential` |
 | `\qexpand[gategroup opts]{name}` | zoom-in frame around the circuit of one gadget |
+| `\qheader[opts]{steps}{text}` | column header: a bracket over the first row |
+| `\qtree[opts]{n_R}{placement}{codes}` | the swap tree in the left margin of a chain circuit, on its `\qnode` bands |
 
-Useful options include `qec flip`, `qec out={...}`, `qec stub length=...`,
-`qec level out=R`, `qec ports out`, `qec ideal`, `qec site color=red`, `qec site label=below` and
-`\qecset{level colors={0=black,1=blue!70!black}}`.
+Useful options include `qec ft`, `qec to={k}{c}` (route the syndromes to a decoder k rows down,
+c columns right), `qec outcome={frame}`, `qec flip`, `qec out={...}`, `qec level out=R`,
+`qec ports out`, `qec ideal`, `qec site color=red`, `qec site label=below` and
+`\qecset{level widths={2=2.6pt,3=3.6pt}}`.
 Bad arguments stop with an error that names the cell, e.g.
 `\qswap in cell 2-2 reaches row 5, but the diagram has only 4 rows`.
 
