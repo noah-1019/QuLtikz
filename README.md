@@ -41,6 +41,10 @@ and works with pdfLaTeX, LuaLaTeX and XeLaTeX.
 | `\qconvert[opts]{wires}{from}{to}` | code conversion / switching |
 | `\qcomposite[opts]{wires}{name}{detail}` | composite gadget: one box for a sub-circuit drawn elsewhere |
 | `\qtele[opts]{name}{D}{A}{B}` | teleportation-based EC step |
+| `\qtdecode[opts]{wires}{name}{r}` | teleport decoder (the hexagon on one row; the level stays) |
+| `\qpostselect[opts]{wires}{type}{r}` | post-selection: extraction that heralds instead of correcting |
+| `\qevaluate[opts]{k}{label}` | readout: where a Bell pair's fidelity is read (rows k apart) |
+| `\qideal[opts]{wires}{steps}{label}` | hatched band: an ideal (noiseless) span; `qec ideal` hatches one gadget |
 | `\qtransmit[opts]{wires}{destination}` | send the state to another location ("to Bob") |
 | `\qsite[opts]{wires}{steps}{name}` | translucent region marking the network site of part of the circuit |
 | `\qrswap[opts]{name}{L}{R}` | entanglement swap at a repeater (two registers, any level) |
@@ -50,7 +54,7 @@ and works with pdfLaTeX, LuaLaTeX and XeLaTeX.
 | `\qexpand[gategroup opts]{name}` | zoom-in frame around the circuit of one gadget |
 
 Useful options include `qec flip`, `qec out={...}`, `qec stub length=...`,
-`qec level out=R`, `qec ports out`, `qec site color=red`, `qec site label=below` and
+`qec level out=R`, `qec ports out`, `qec ideal`, `qec site color=red`, `qec site label=below` and
 `\qecset{level colors={0=black,1=blue!70!black}}`.
 Bad arguments stop with an error that names the cell, e.g.
 `\qswap in cell 2-2 reaches row 5, but the diagram has only 4 rows`.

@@ -1,0 +1,11 @@
+% Expected-failure test: qec to={k}{c} reaches a cell that the row does not have.
+% expect: Package qultikz Error: \qencode in cell 1-2: qec to reaches cell 2-5, which does not exist (add cells to that row)
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qencode[qec to={1}{3}]{1}{913}{1} & & & & \\
+  & \qdecode{1}{lookup}{1} &
+\end{quantikz}
+\end{document}

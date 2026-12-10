@@ -1,0 +1,10 @@
+% Expected-failure test: \qevaluate reaching below the last row.
+% expect: Package qultikz Error: \qevaluate in cell 1-2 reaches row 3, but the diagram has only 2 rows
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qevaluate{2}{F} & \\
+  & &
+\end{quantikz}
+\end{document}

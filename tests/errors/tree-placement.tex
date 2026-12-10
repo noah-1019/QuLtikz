@@ -1,0 +1,12 @@
+% Expected-failure test: \qtree with a placement of the wrong length (the \qchain check, named \qtree).
+% expect: Package qultikz Error: \qtree: placement `C' must have 2 characters (one per level of the swap tree for n_R = 1)
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  \qnode{1}{$A$}\qtree{1}{C}{} & \\
+  \qnode{1}{$R_1$} & \\
+  \qnode{1}{$B$} &
+\end{quantikz}
+\end{document}

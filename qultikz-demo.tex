@@ -39,8 +39,9 @@ Wires &
   \lstick{\scriptsize classical}\setwiretype{c} & & & \\
   \lstick{\scriptsize logical, round $R$} & \lvl{R} & &
 \end{quantikz}} &
-plain wire; \cs{setwiretype}\marg{c}; \cs{lvl}\marg{R} marks the level, and any $R\neq0$
-makes the wire logical (thick). Without a marker: \cs{setwiretype}\marg{l}.
+plain wire; \cs{setwiretype}\marg{c}. A wire's thickness is its level (0.8, 1.6, 2.6,
+3.6pt for levels 0--3: \key{level widths}); \cs{lvl}\marg{R} writes the level as a small number
+where it changes. Without a marker: \cs{setwiretype}\marg{l}.
 A level-$R$ wire is one code block (it may carry $k\ge1$ logical qubits). \\[6pt]
 
 Syndrome extraction &
@@ -73,14 +74,14 @@ Encoder &
   & \lvl{R-1} & & \lvl{R} &
 \end{quantikz}} &
 \cs{qencode}\oarg{opts}\marg{wires}\marg{name}\marg{rounds}: level $R{-}1$ blocks in,
-level $R$ blocks out \\[6pt]
+level $R$ blocks out; a wedge that widens with the level, the rounds as a badge \\[6pt]
 
 Decoder &
 {\begin{quantikz}
   & \lvl{R} & \qdecode{1}{Type}{r} & \lvl{R} &
 \end{quantikz}} &
 \cs{qdecode}\oarg{opts}\marg{wires}\marg{type}\marg{r}: consumes the syndrome set of
-$r$ rounds; the wire keeps its level $R$ \\[16pt]
+$r$ rounds (the badge); the doubled wide edge means it corrects; the wire keeps its level $R$ \\[16pt]
 
 Entanglement swap &
 {\begin{quantikz}[row sep={0.75cm,between origins}]
@@ -236,6 +237,145 @@ Full circuits: \texttt{examples/ccc\_3r\_913\_\{bare,ft\}.tex} and
 \texttt{examples/3xx\_3r\_913\_\{bare,ft\}.tex}; composition: \texttt{examples/composition\_3r.tex}.
 
 \newpage
+\section*{Readout and ideal gadgets}
+
+\noindent The gadgets of AdaptiveDistillation.jl that end a protocol or take its noise away.
+A hatch marks an ideal (noiseless, \texttt{Perfect}) gadget or span.
+
+\smallskip
+{\small
+\begin{tabular}{>{\raggedright}p{2.6cm} c >{\raggedright\arraybackslash}p{5.6cm}}
+\toprule
+Gadget & Glyph & Macro \\ \midrule
+Teleport decoder &
+{\begin{quantikz}
+  & \lvl{R} & \qtdecode{1}{teleport}{r} & \lvl{R} &
+\end{quantikz}} &
+\cs{qtdecode}\oarg{opts}\marg{wires}\marg{name}\marg{r}: the decoder's body, its text naming
+how it decodes (decision A, v1.0; \key{legacy look}: the \cs{qtele} hexagon); the block is
+corrected and keeps its level \\[10pt]
+
+Ideal gadget &
+{\begin{quantikz}
+  & \lvl{R} & \qtdecode[qec ideal, qec out={}]{1}{teleport}{} & \lvl{R} &
+\end{quantikz}} &
+\key{qec ideal} on any gadget: its shape hatched (\texttt{Perfect(g)}); the ideal readout
+decode is \cs{qtdecode}\verb|[qec ideal]| \\[6pt]
+
+Ideal span &
+{\begin{quantikz}[row sep={0.75cm,between origins}]
+  \qideal{2}{3}{ideal} & \qencode[qec out={}]{1}{Enc}{} & \lvl{1} & & \\
+  & \qdecode[qec out={}]{1}{Dec}{} & \lvl{1} & &
+\end{quantikz}} &
+\cs{qideal}\oarg{opts}\marg{wires}\marg{steps}\marg{label}: a hatched band behind
+\marg{wires} rows and \marg{steps} columns, like \cs{qsite} (\key{qec site label=below}) \\[6pt]
+
+Readout &
+{\begin{quantikz}[row sep={0.6cm,between origins}]
+  & \lvl{R} & \qevaluate{2}{F} & \\
+  & & & \\
+  & \lvl{R} & &
+\end{quantikz}} &
+\cs{qevaluate}\oarg{opts}\marg{k}\marg{label}: where fidelity is read (\texttt{Evaluate}):
+diamonds on this row and the row $k$ away (that cell empty), a dotted line between; the
+wires run on \\[6pt]
+
+Post-selection &
+{\begin{quantikz}
+  & \lvl{R} & \qpostselect{1}{913}{r} & \lvl{R} &
+\end{quantikz}} &
+\cs{qpostselect}\oarg{opts}\marg{wires}\marg{type}\marg{r}: extraction without correction
+(no doubled edge); the flag: it can reject the run; the level stays \\[10pt]
+
+Channel source &
+{\begin{quantikz}[row sep={0.6cm,between origins}]
+  \qsource{2}{Bell}{}{} & & \lvl{0} & \\
+  & \qchannel{\mathcal{E}} & \lvl{0} &
+\end{quantikz}} &
+\texttt{ChannelSource}: \cs{qsource}, then \cs{qchannel} on Bob's row (no own glyph);
+\texttt{LocalDecoder} is \cs{qdecode}\verb|{1}{local}{r}| \\
+\bottomrule
+\end{tabular}}
+
+\newpage
+\section*{The v1.0 look: marks, classical arrows, headers, the margin tree}
+
+\noindent A gadget's \emph{body} says what it does to the block (creates pairs, raises the level,
+reads a syndrome, joins two blocks, \dots); \emph{marks} on the body say how. The wire's
+thickness is the level. \cs{qecset}\marg{legacy look} draws everything as v0.14 did.
+
+\smallskip
+{\small
+\begin{tabular}{>{\raggedright}p{2.6cm} c >{\raggedright\arraybackslash}p{5.6cm}}
+\toprule
+Mark & Glyph & How \\ \midrule
+Fault tolerant &
+{\begin{quantikz}
+  & \lvl{R} & \qdecode[qec ft]{1}{lookup}{} & \lvl{R} &
+\end{quantikz}} &
+\key{qec ft}: the black pill on the top right corner; \cs{qecset}\marg{all ft} puts it on every
+gadget (not sources or composites; \key{qec ft=false} takes it off one) \\[8pt]
+
+Badge &
+{\begin{quantikz}
+  & \lvl{R-1} & \qencode[qec ft]{1}{913}{3} & \lvl{R} &
+\end{quantikz}} &
+the rounds of \cs{qencode}, \cs{qdecode}, \cs{qtdecode}, \cs{qpostselect}; \key{qec badge=}\marg{text}
+for any setting that departs from the figure's \\[8pt]
+
+Can reject the run &
+{\begin{quantikz}
+  & \lvl{R} & \qpostselect{1}{913}{} & \lvl{R} &
+\end{quantikz}} &
+\key{qec herald}: the flag (\cs{qpostselect} and \cs{qdistill} carry it) \\[8pt]
+
+Classical data &
+{\begin{quantikz}[row sep={0.9cm,between origins}, column sep=0.35cm]
+  & \lvl{0} & \qencode[qec to={1}{2}]{1}{913}{} & \lvl{1} & & & \\
+  & \lvl{0} & & \qchannel{} & \qdecode{1}{lookup}{} & \lvl{1} &
+\end{quantikz}} &
+\key{qec to=}\marg{k} or \key{qec to=\{k\}\{c\}}: an arrow from the sender to the gadget $k$
+rows and $c$ columns away; stubs carry a head too \\[8pt]
+
+Where outcomes go &
+{\begin{quantikz}[row sep={0.6cm,between origins}]
+  & \lvl{1} & \qrswap[qec outcome={frame}]{swap}{}{} & \\
+  & \lvl{1} & &
+\end{quantikz}} &
+\key{qec outcome=}\marg{tag}: a short arrow to a tag on the gadget's right \\[8pt]
+
+Source count &
+{\begin{quantikz}[row sep={0.6cm,between origins}]
+  \qsource[qec count=729]{2}{Bell}{}{} & \lvl{0} & \\
+  & \lvl{0} &
+\end{quantikz}} &
+\key{qec count=}\marg{N} on a source: how many it makes, under it \\
+\bottomrule
+\end{tabular}}
+
+\medskip\noindent
+Column header: \cs{qheader}\oarg{opts}\marg{steps}\marg{text} names \marg{steps} columns from its
+cell, above the first row, with a bracket (may share a cell, after the gadget):
+
+\smallskip
+\begin{quantikz}[column sep=0.35cm]
+  & \lvl{0} & \qencode{1}{913}{}\qheader{3}{round 1 $\cdot$ 913} & \lvl{1} & \qdecode{1}{lookup}{} & \lvl{1} &
+\end{quantikz}
+
+\medskip\noindent
+The margin tree: \cs{qtree}\oarg{opts}\marg{$n_R$}\marg{placement}\marg{codes}, anywhere in a
+diagram with $n_R+2$ \cs{qnode} bands, draws \cs{qchain}'s tree on its side in the left margin,
+its nodes on the bands (same options as \cs{qchain}):
+
+\smallskip
+\begin{quantikz}[row sep={0.55cm,between origins}, column sep=0.2cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$}\qtree[labels=codes]{1}{CC}{913,913,913} & \lvl{0} & \qcomposite{2}{913}{} & \lvl{1} & & \qcomposite{4}{913}{} & \lvl{2} & \\
+  \qnode{2}{$R_1$} & \lvl{0} & & \lvl{1} & \qrswap{swap}{}{} & & & \\
+  \qsource{2}{Bell}{}{} & \lvl{0} & \qcomposite{2}{913}{} & \lvl{1} & & & & \\
+  \qnode{1}{$B$} & \lvl{0} & & \lvl{1} & & & \lvl{2} &
+\end{quantikz}
+
+\newpage
 \section*{Options}
 
 \noindent Node keys, passed to a gadget in \oarg{opts}:
@@ -256,14 +396,21 @@ Key & Effect \\ \midrule
   the output on row $B$ (label $D$, or \key{qec ports out=\{$D'$\}}) \\
 \key{qec site color=}\marg{colour} & \cs{qsite}, \cs{qnode}: colour of the region and its name
   (default: \key{site color}, \key{node color}) \\
-\key{qec site label=below} & \cs{qsite}: name under the region instead of above \\
+\key{qec site label=below} & \cs{qsite}, \cs{qideal}: name under the region instead of above \\
+\key{qec ideal} & any gadget: hatched, ideal (noiseless, \texttt{Perfect}) \\
 \key{qec node label=inside} & \cs{qnode}: name in the band's top left corner instead of left
   of it \\
-\key{qec to=}\marg{k} & \cs{qencode}, \cs{qsynd}: the syndromes run as a classical wire to the
-  decoder $k$ rows away in the same column ($k<0$: above), replacing both stubs (a decoder
-  above drops its own with \key{qec out=\{\}}) \\
+\key{qec to=}\marg{k}, \key{qec to=\{k\}\{c\}} & \cs{qencode}, \cs{qsynd}: the syndromes run as an
+  arrow to the gadget $k$ rows ($k<0$: above) and $c\ge0$ columns away, replacing the stub
+  (\key{legacy look}, $c=0$: a classical wire in the same column) \\
 \key{qec count=}\marg{N} & \cs{lvl}: the number of blocks the wire carries, shown as
-  ${\times}N$ \\
+  ${\times}N$; on a source: how many it makes, under it \\
+\key{qec ft}, \key{qec ft=false} & the FT pill on the gadget's top right corner (or not, under
+  \key{all ft}) \\
+\key{qec badge=}\marg{text} & a white badge on the top right corner (left of the pill) \\
+\key{qec herald} & the flag: the gadget can reject the run \\
+\key{qec outcome=}\marg{tag} & an arrow from the gadget's right side to a tag naming where its
+  outcomes go (\verb|frame|) \\
 any TikZ key & styles the node: \key{fill=blue!10}, \key{dashed}, \dots \\
 \bottomrule
 \end{tabular}}
@@ -294,9 +441,9 @@ Key & Default & Meaning \\ \midrule
 \key{port size} & 15pt & diameter of every port circle \\
 \key{logical wire width} & 1.6pt & line width of logical wires \\
 \key{name font} & \cs{normalsize} & gadget names \\
-\key{field font} & \cs{scriptsize} & \textit{val:}, \textit{type:}, \textit{rounds:} lines \\
+\key{field font} & \cs{scriptsize} & field lines (validation, type; \key{legacy look}: rounds) \\
 \key{note font} & \cs{scriptsize} & corner notes (type, $r$) \\
-\key{level format} & \verb|R{=}#1| & label of \cs{lvl}, numeric level (math mode) \\
+\key{level format} & \verb|#1| & label of \cs{lvl}, numeric level (math mode; \key{legacy look}: \verb|R{=}#1|) \\
 \key{symbolic level format} & \verb|#1| & label of \cs{lvl}, symbolic level (\verb|R|, \verb|R-1|) \\
 \key{rounds format} & \verb|r{=}#1| & \cs{qdecode}'s note, numeric $r$ (symbolic: as written) \\
 \key{measure bulge} & 2.5mm & how far \cs{qmeasure}'s round side bulges out \\
@@ -316,6 +463,25 @@ Key & Default & Meaning \\ \midrule
   and the markers, by the level set by \cs{lvl} or \key{qec level out}; \verb|{}| turns it off \\
 \key{compact} & false & drop field lines, corner notes, block counts (names stay) \\
 \key{background} & none & page fill behind the figure, e.g.\ \verb|white| (for dark web pages) \\
+\key{ideal pattern} & north east lines & hatch of \key{qec ideal} and \cs{qideal} (a TikZ pattern) \\
+\key{ideal color} & black!30 & its colour, and \cs{qideal}'s outline \\
+\key{ideal font} & scriptsize italic & \cs{qideal}'s label \\
+\key{probe size} & 7pt & size of \cs{qevaluate}'s diamonds \\
+\midrule
+\key{legacy look} & false & draw as v0.14: funnel-box-fan encoder, hexagon \cs{qtdecode}, stubs
+  without heads, \verb|R=| level markers with slashes, field names, no level widths \\
+\key{level widths} & \verb|{2=2.6pt,|\linebreak\verb|3=3.6pt,|\linebreak\verb|4=4.6pt}| & line width per level (symbolic
+  levels too); levels without one: quantikz's for 0, \key{logical wire width} otherwise \\
+\key{all ft} & false & the FT pill on every gadget \\
+\key{level font} & \cs{scriptsize} & the level numbers \\
+\key{level tag pad} & 5pt & room left of a level number \\
+\key{badge font}, \key{ft font} & \cs{tiny} (sans bold) & badges and the FT pill \\
+\key{ft label} & FT & the pill's text \\
+\key{encoder overhang} & 1.8mm & how much taller the wedge's output side is, above and below \\
+\key{outcome length} & 3.5mm & a \key{qec outcome} arrow \\
+\key{source count format} & \verb|{\times}#1| & \key{qec count} on a source (math mode) \\
+\key{header font}, \key{header rise} & \cs{scriptsize}, 7pt & \cs{qheader}'s text, its bracket above row 1 \\
+\key{tree gap}, \key{tree level sep} & 24pt, 1cm & \cs{qtree}: spine to bands, between levels \\
 \bottomrule
 \end{tabular}}
 

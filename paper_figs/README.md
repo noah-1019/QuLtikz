@@ -52,10 +52,10 @@ without QuLtikz.
 | V.A Input vs output fidelity | `s5a_multiround.pdf` | The protocols of Fig. 24 as compositions: 913 on 0R, and `1XX`, `2XX`, `3XX` on 3R. |
 | V.B Heatmaps | `s5b_heatmap_protocols.pdf` | The five protocols of Figs. 25–27 (913, 913→913, 913→913→913, 913→923→933, 923→923→923) on 0R, 1R and 3R, every round on every link before the swaps. |
 | VI Protocol configuration | `s6_protocol_configuration.pdf` | Every placement of up to three 913 rounds on the 3R chain: `XXX`, `1XX`, `X1X`, `XX1`, `11X`, `1X1`, `X11`, `111` (= CCC), `2XX`, `X2X`, `XX2`, `3XX`, `X3X`, `XX3`. |
-| Appendix | `s6_full_{3xx,ccc}_ft.pdf` | The complete FT circuits of `3XX` and `111` (copies of the examples) with a dashed frame around each round, the circuits the composite boxes stand for. |
+| Appendix | `s6_full_{3xx,ccc}_ft.pdf` | The complete FT circuits of `3XX` and `111` (copies of the examples) with a dashed frame around each round, the circuits the composite boxes stand for. Both ends finish with the ideal teleport decode (hatched; the blocks keep level 3) and the readout of $F$. |
 | VI Layouts | `s6_layout_gallery.pdf` | Six placements of three rounds on 3R as trees with composite boxes and swap discs: `3XX`, `21X`, `2X1`, `111`, `X3X`, `XX3`. |
 | VI Swap order | `s6_swap_order.pdf` | The doubling tree against the sequential chain: `3XX`/`3XXX` (rounds before the swaps) and `111`/`1101` (rounds between them). |
-| VI Protocol configuration | `s6_protocol_ccc_3r_913_{ft,bare}.pdf`, `s6_protocol_3xx_3r_913_{ft,bare}.pdf` | The full gadget circuits of CCC and 3XX on 3R with 913, FT and bare. |
+| VI Protocol configuration | `s6_protocol_ccc_3r_913_{ft,bare}.pdf`, `s6_protocol_3xx_3r_913_{ft,bare}.pdf` | The full gadget circuits of CCC and 3XX on 3R with 913, FT and bare, each ending in the ideal decode of both end blocks and the readout. |
 
 The appendix tables (cat-state and syndrome-extraction specifications, notation) hold data,
 not pictures, so they have no figure here.

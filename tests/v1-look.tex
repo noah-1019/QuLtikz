@@ -1,0 +1,89 @@
+% Regression test: the v1.0 look (2026-12-09, LANGUAGE_PROPOSAL.md): level by thickness, level
+% tags, the wedge encoder, badges, the FT pill, the flag, routed classical arrows, a swap's
+% outcome tag, the source count, \qheader and the margin tree \qtree.
+% scripts/check.py asserts:
+%   * diagram 1: the four rows' wires are 0.8, 1.6, 2.6 and 3.6pt wide (levels 0, 1, 2, 3), and
+%     no level tag contains `R='
+%   * diagram 2: the encoder is a wedge whose right side is taller than its left (by 2 x 1.8mm);
+%     an FT pill (black fill) sits on its top right corner and the badge `r=3' left of it;
+%     the decoder's badge reads r=3 and it has no stub; the \qtdecode is a trapezoid (no
+%     hexagon) with the text `teleport'
+%   * diagram 2: the routed arrow (qec to={1}{2}) ends on the decoder's top edge, two columns
+%     right of the encoder, with an Implies head (two strokes meeting at the end point)
+%   * diagram 3: the post-select carries a flag (a filled triangle above its top edge) and no
+%     `herald' stub; the swap's outcome tag reads `frame', right of the swap
+%   * diagram 3: the source's count reads x729 (top right of the source)
+%   * diagram 4: the header `round 1' sits above the first row
+%   * diagram 5: \qtree draws five dots on one vertical line, each on a \qnode band's centre,
+%     and three crossed discs (the swaps) at the repeaters' heights
+%   * diagram 6: \qsynd's stub is a double line (2.49bp) with an Implies head at its far end,
+%     pointing at the label `syndrome' (data flows out); legacy look (diagram 7) has no head
+\documentclass[border=8pt,varwidth=20cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+% 1: widths and tags
+\begin{quantikz}[row sep={0.7cm,between origins}]
+  & \lvl{0} & & \\
+  & \lvl{1} & & \\
+  & \lvl{2} & & \\
+  & \lvl[qec count=9]{3} & &
+\end{quantikz}
+
+\vspace{0.8cm}
+
+% 2: encoder, decoders, a routed arrow with a column offset
+\begin{quantikz}[row sep={1.1cm,between origins}, column sep=0.4cm]
+  & \lvl{0} & \qencode[qec ft, qec to={1}{2}]{1}{913}{3} & \lvl{1} & & & \qtdecode[qec ft]{1}{teleport}{} & \\
+  & \lvl{0} & & \qchannel{f} & \qdecode[qec ft]{1}{lookup}{3} & \lvl{1} & &
+\end{quantikz}
+
+\vspace{0.8cm}
+
+% 3: source count, post-select flag, swap outcome
+\begin{quantikz}[row sep={0.8cm,between origins}, column sep=0.4cm]
+  \qsource[qec count=729]{2}{Bell}{}{} & \lvl{0} & \qpostselect{1}{913}{} & \lvl{1} &
+    \qswap[qec outcome={frame}]{transversal}{}{}{}{} & & \\
+  & \lvl{0} & & \lvl{1} & & & \\
+  & \lvl{1} & & & & & \\
+  & \lvl{1} & & & & &
+\end{quantikz}
+
+\vspace{0.8cm}
+
+% 4: a column header
+\begin{quantikz}[column sep=0.4cm]
+  & \qencode{1}{913}{}\qheader{2}{round 1} & \qdecode{1}{lookup}{} &
+\end{quantikz}
+
+\vspace{0.8cm}
+
+% 5: the margin tree of 111 on three repeaters
+\begin{quantikz}[row sep={0.6cm,between origins}, column sep=0.2cm]
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$}\qtree[labels=codes]{3}{111}{913,913,913,913,913,913,913}
+    & & \qcomposite{2}{913}{} & & \\
+  \qnode{2}{$R_1$} & \qchannel{} & & & \\
+  \qsource{2}{Bell}{}{} & & \qcomposite{2}{913}{} & & \\
+  \qnode{2}{$R_2$} & \qchannel{} & & & \\
+  \qsource{2}{Bell}{}{} & & \qcomposite{2}{913}{} & & \\
+  \qnode{2}{$R_3$} & \qchannel{} & & & \\
+  \qsource{2}{Bell}{}{} & & \qcomposite{2}{913}{} & & \\
+  \qnode{1}{$B$} & \qchannel{} & & &
+\end{quantikz}
+
+\vspace{0.8cm}
+
+% 6: a stub's arrow
+\begin{quantikz}
+  & \qsynd{1}{ZZ}{} &
+\end{quantikz}
+
+\vspace{0.8cm}
+
+% 7: the same in the legacy look
+\qecset{legacy look}
+\begin{quantikz}
+  & \qsynd{1}{ZZ}{} &
+\end{quantikz}
+\qecset{legacy look=false}
+\end{document}

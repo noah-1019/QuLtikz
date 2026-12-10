@@ -7,15 +7,21 @@ protocols that will eventually emit these figures).
 
 The convention, which every change must preserve:
 
-1. **Gadget kind = shape.** Sources are a box with an output fan, encoders add an input
-   funnel, syndrome extraction is a trapezoid, decoders are a trapezoid with a doubled
-   wide edge, the entanglement swap is a tall box with circled ports. Teleportation EC
+1. **Gadget kind = shape.** Sources are a box with an output fan, an encoder is a box that
+   widens to the right (v1.0; under `legacy look` it adds an input funnel and a fan), syndrome
+   extraction is a trapezoid, decoders (the teleport decoder too, since v1.0) are a trapezoid with a doubled
+   wide edge narrowing to the right, the entanglement swap is a tall box with circled ports. Teleportation EC
    is a hexagon with circled ports, logical measurement a D, and distillation narrows
    from inputs to outputs. Code conversion is a parallelogram and transmission an arrow.
-   A network site is a translucent region behind the circuit, not a gadget.
-2. **Implementation = the text on the shape** (name, validation, type, rounds).
-3. **Encoding level = the wire.** `\lvl{R}` marks a wire's level; any level other than 0
-   is a logical wire and is drawn thick. Gadgets never carry the level themselves.
+   A network site is a translucent region behind the circuit, not a gadget. A hatch marks an
+   ideal (noiseless) gadget or span; dotted diamonds mark where a pair's fidelity is read.
+2. **Implementation = the text on the shape** (name, validation, type) **and the marks at
+   its top right corner** (v1.0): `r` as a badge, the `FT` pill, a flag for a herald.
+3. **Encoding level = the wire.** `\lvl{R}` marks a wire's level: its number is printed on
+   the wire and the wire's width grows with the level (0.8, 1.6, 2.6, 3.6, 4.6pt). Gadgets
+   never carry the level themselves. Classical data goes on double lines with arrow heads.
+
+`\qecset{legacy look}` draws everything as v0.14 did; tests that pin the v0.14 geometry set it.
 
 ## Files
 
@@ -103,7 +109,7 @@ All gadget macros are expandable and must be the first thing in a quantikz cell,
 | Macro | Meaning |
 | --- | --- |
 | `\qsource[opts]{wires}{name}{validation}{type}` | ancilla / cat / entanglement source |
-| `\qencode[opts]{wires}{name}{rounds}` | encoder, level R-1 in, level R out |
+| `\qencode[opts]{wires}{name}{rounds}` | encoder, level R-1 in, level R out; widening box, `r` badge, no stub (legacy: funnel + fan, `syndrome set` stub) |
 | `\qsynd[opts]{wires}{Pauli string}{type}` | syndrome extraction |
 | `\qdecode[opts]{wires}{type}{r}` | decoder (`r` may be empty) |
 | `\qswap[opts]{name}{A}{A_m}{B_m}{B}` | entanglement swap on 4 consecutive wires; memory rows stop |
@@ -119,6 +125,12 @@ All gadget macros are expandable and must be the first thing in a quantikz cell,
 | `\qchannel[opts]{label}` | noisy channel: wavy stretch of wire in its own cell; label in math mode |
 | `\qnode[opts]{rows}{name}` | translucent band over a node's registers to the last column (first cell of the row) |
 | `\qcomposite[opts]{wires}{name}{detail}` | composite gadget: one rounded, doubled box for a sub-circuit drawn elsewhere (closed form of `\qexpand`) |
+| `\qtdecode[opts]{wires}{name}{r}` | teleport decoder (TeleportDecoder): the decoder's body (legacy: `\qtele`'s hexagon); the level stays |
+| `\qpostselect[opts]{wires}{type}{r}` | post-selection (LogicalPostselect): decoder trapezoid without the doubled edge, type as the name, herald flag (legacy: `post-select`, `herald` stub) |
+| `\qheader[opts]{steps}{text}` | column header: bracket over the first row across `steps` columns (may share a cell) |
+| `\qtree[opts]{n_R}{placement}{codes}` | `\qchain`'s tree on its side in the left margin of a chain circuit, on its `n_R + 2` `\qnode` bands; `\qchain`'s options, `rounds=box` by default |
+| `\qevaluate[opts]{k}{label}` | readout (Evaluate): diamonds on this row and k rows away (that cell empty), dotted line; wires run on |
+| `\qideal[opts]{wires}{steps}{label}` | ideal span (Perfect): hatched band behind the circuit, like `\qsite` |
 | `\qchain[opts]{n_R}{placement}{codes}` | protocol composition diagram (TQE paper Fig. 16), a TikZ picture, not a circuit; `rounds=box`, `swaps`, `order=sequential`, `level labels`, `round sep` |
 | `\qexpand[gategroup opts]{name}` | zoom-in frame: `\gategroup` in the house style (dashed, rounded, name below) |
 | `\lvl[opts]{R}` | level marker, alone in a cell; sets the row to physical (R=0) or logical |
@@ -130,15 +142,19 @@ stub label; `{}` removes it), `qec stub length=<dim>` (this gadget's stub), `qec
 to level R's wire type after its column; `\qsource/\qencode/\qsynd/\qdecode` only),
 `qec ports out` / `qec ports out={A'}{B'}` (`\qswap`: output circles on rows A and B;
 `\qtele`: on row B), `qec site color=<colour>` and `qec site label=below` (`\qsite`),
-`qec node label=inside` (`\qnode`), `qec to=k` (`\qencode`/`\qsynd`: syndromes as a classical
-wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any TikZ key. Global settings: `\qecset{...}` with
+`qec node label=inside` (`\qnode`), `qec ideal` (any gadget: hatched, Perfect), `qec to=k` / `qec to={k}{c}` (`\qencode`/`\qsynd`: syndromes as a classical
+arrow to the cell k rows and c columns away), `qec count=N` (`\lvl`; on `\qsource`, printed under it), `qec ft` (FT pill),
+`qec badge={text}`, `qec herald` (flag), `qec outcome={label}` (short arrow and tag), plus any TikZ key. Global settings: `\qecset{...}` with
 `fan width`, `funnel width`, `overhang`, `decoder overhang`, `stub length`, `port room`,
 `port size`, `logical wire width`, `name font`, `field font`, `note font`, `level format`,
 `symbolic level format` (`#1`: `\lvl{R-1}` reads `R-1`), `rounds format` (`r{=}#1`, numeric r only),
 `level colors` (off by default; `{0=black,1=blue!70!black}` tints wires by level),
 `stub background` (none), `compact` (drops fields, notes, counts), `background` (none; page fill), `measure bulge`, `teleport point`, `arrow head`,
 `arrow head width`, `site color`, `site opacity`, `site padding`, `site font`, `node color`,
-`channel width`, `count format`, `composite radius`, `composite gap`.
+`channel width`, `count format`, `composite radius`, `composite gap`, `ideal pattern`, `ideal color`,
+`ideal font`, `probe size`; v1.0: `legacy look`, `level widths`, `level font`, `level tag pad`, `badge font`, `ft font`,
+`ft label`, `all ft`, `encoder overhang`, `outcome length`, `source count format`, `header font`, `header rise`,
+`tree gap`, `tree level sep`. `level format` is `#1` (`R{=}#1` under `legacy look`).
 
 ## Design rules
 
@@ -178,8 +194,8 @@ wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any 
    - Convention used in those circuits: in a round, the receiver's block is at level R once
      the sender encodes, so its `\lvl{R}` comes before its decoder (the decoder keeps the
      level, decision 2).
-   - The FT end decode (TeleportDecoder) is drawn as `\qdecode{1}{teleport}{}` followed by
-     `\lvl{0}`. It is the one decoder that lowers the level; Noah may want its own glyph.
+   - The FT end decode (TeleportDecoder) was drawn as `\qdecode{1}{teleport}{}` followed by
+     `\lvl{0}`. Superseded by decision 6: `\qtdecode`, and the level stays.
 
 5. **Building figures up from circuits** (2026-11-05): Noah asked for a composite glyph and a tree
    layout in the package, to show protocols at zoom levels (circuit, gadget, round, network).
@@ -192,9 +208,16 @@ wire to the decoder k rows away, same column), `qec count=N` (`\lvl`), plus any 
 
 New open questions go here; ask Noah before work that depends on them.
 
+- **A v1.0 drawing language (2026-12-09)** (wires by thickness, one grammar of bodies and marks, routed
+  classical arrows, the margin tree, a time view, figures generated by AdaptiveDistillation.jl). Mock-ups and
+  decisions A–G are in `LANGUAGE_PROPOSAL.md`, all seven decided as recommended. **Phase 1 implemented in v1.0
+  (2026-12-09)** for the v7 paper; open: `\qlegend`, the time view, the emitter, and the book-wide language
+  (waiting for Noah's chapter outline).
+
 6. **Glyphs for the AdaptiveDistillation.jl gadgets** (2026-11-25): Noah accepted the proposals in
    `GLYPHS.md` (mock-ups: `docs/glyph-proposal.tex`, `docs/glyph-proposal-*.png`).
-   - `TeleportDecoder` is `\qtdecode{wires}{name}{r}`, the `\qtele` hexagon on one row. It keeps
+   - `TeleportDecoder` is `\qtdecode{wires}{name}{r}`, the `\qtele` hexagon on one row (superseded in
+     v1.0 by decision A of `LANGUAGE_PROPOSAL.md`: the decoder's body; the hexagon is `legacy look`). It keeps
      the level, so the `\lvl{0}` after the end decode goes and decision 2 has no exception.
    - `Perfect(g)` is hatching: the node key `qec ideal` for one gadget, `\qideal{wires}{steps}{label}`
      (a hatched band like `\qsite`) for a span. The ideal readout is `\qtdecode[qec ideal]`.
@@ -203,9 +226,10 @@ New open questions go here; ask Noah before work that depends on them.
    - `LogicalPostselect` is `\qpostselect{wires}{type}{r}`: extraction trapezoid, `herald` stub.
    - `ChannelSource` is `\qsource` + `\qchannel` on Bob's row, and `LocalDecoder` is
      `\qdecode{1}{local}{r}`: no new glyphs.
+   - Implemented in v0.14 (ROADMAP item 16). The v6 paper's main results end both bare and FT
+     protocols with the ideal decode, so all four 3R examples end in `\qtdecode[qec ideal]` + `\qevaluate`.
    - Swaps keep the tall box. The text names the implementation (`transversal`, `logical`; `BSM`
      only when none is chosen), ports only where the figure names the rows, no stub in circuits.
    - No per-level split helper: `s2_zoom_levels` is the pattern.
-   Until `\qtdecode` exists (ROADMAP item 16), the figures keep `\qdecode{1}{teleport}{}` + `\lvl{0}`.
 
 See `ROADMAP.md` for what to work on next.

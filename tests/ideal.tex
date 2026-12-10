@@ -1,0 +1,24 @@
+% Regression test: Perfect(g) -- the qec ideal key on every gadget shape, and \qideal spans.
+% scripts/check.py asserts:
+%   page 1: one pattern fill per gadget given qec ideal (source, encoder, extraction, decoder,
+%     measurement, distillation, conversion, composite: 8), each inside its gadget's outline;
+%     the gadgets' names are still there
+%   page 2: a \qideal band (pattern fill, grey outline) around the first two columns of both
+%     rows, under the wires (drawn before them); its label `ideal' above its top left corner; a
+%     second, unlabelled band with qec site label=below
+\documentclass[border=6pt,multi=quantikz]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={1.6cm,between origins}, column sep=0.5cm]
+  \qsource[qec ideal]{1}{cat}{}{} & \qencode[qec ideal, qec out={}]{1}{Enc}{} &
+    \qsynd[qec ideal, qec out={}]{1}{XZZXI}{} & \qdecode[qec ideal, qec out={}]{1}{Dec}{} &
+    \qmeasure[qec ideal]{1}{X}{} & \qconvert[qec ideal]{1}{A}{B} & \qcomposite[qec ideal]{1}{Box}{} & \\
+  & \qdistill[qec ideal, qec out={}]{2}{1}{Dist}{} & & & & & & \\
+  & & & & & & &
+\end{quantikz}
+\begin{quantikz}[row sep={1cm,between origins}]
+  \qsource{2}{Bell}{}{}\qideal{2}{2}{ideal} & \lvl{0} & \qencode{1}{913}{} & \lvl{1} & \\
+  & \lvl{0} & \qdecode{1}{lookup}{}\qideal[qec site label=below]{1}{2}{} & \lvl{1} &
+\end{quantikz}
+\end{document}

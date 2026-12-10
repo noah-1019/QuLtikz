@@ -1,0 +1,10 @@
+% Expected-failure test: \qevaluate with k = 0 (the pair's other end on the same row).
+% expect: Package qultikz Error: \qevaluate in cell 1-2: k must be a nonzero integer (rows to the pair's other end), got `0'
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qevaluate{0}{F} & \\
+  & &
+\end{quantikz}
+\end{document}

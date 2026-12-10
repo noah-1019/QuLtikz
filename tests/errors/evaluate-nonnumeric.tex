@@ -1,0 +1,10 @@
+% Expected-failure test: \qevaluate with a k that is not an integer.
+% expect: Package qultikz Error: \qevaluate in cell 1-2: k must be a nonzero integer (rows to the pair's other end), got `B'
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qevaluate{B}{F} & \\
+  & &
+\end{quantikz}
+\end{document}

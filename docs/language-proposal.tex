@@ -1,0 +1,444 @@
+% Mock-ups for LANGUAGE_PROPOSAL.md: a simpler drawing language for protocols at four zoom levels.
+% The "proposed" drawings are plain TikZ (no package code yet), so the design can be judged before it
+% is built; the "today" drawings use QuLtikz v0.14 itself. Not part of `make`; build by hand:
+%   TEXINPUTS=paper_figs: pdflatex -output-directory=build/docs docs/language-proposal.tex
+%   pdftoppm -r 110 -png build/docs/language-proposal.pdf docs/language-proposal
+\documentclass[border=10pt,varwidth=27cm,multi=mockup]{standalone}
+\usepackage{amsmath,array,graphicx}
+\usepackage{qultikz}
+\usetikzlibrary{patterns,decorations.pathmorphing,arrows.meta,calc,shapes.symbols,shapes.geometric}
+\newenvironment{mockup}{}{}
+
+\definecolor{ink}{HTML}{1F2328}
+\colorlet{faint}{black!52}
+\colorlet{bandc}{black!6}
+\colorlet{idlec}{black!13}
+
+%% ------------------------------------------------------------------ the proposed language, mocked up
+\tikzset{
+  % item 3: the level is the wire's thickness (black at every level)
+  L0/.style={line width=0.5pt}, L1/.style={line width=1.4pt},
+  L2/.style={line width=2.4pt}, L3/.style={line width=3.6pt},
+  glyph/.style={draw=ink, line width=0.7pt, fill=white, line join=round},
+  % item 5: classical data has a direction (double line, arrow at the consumer)
+  syn/.style={draw=ink, double, double distance=1.1pt, line width=0.45pt, -{Implies}, rounded corners=2pt},
+  ideal/.style={postaction={pattern=north east lines, pattern color=black!32}},
+  probe/.style={diamond, draw=ink, fill=white, inner sep=0pt, minimum size=6.5pt, line width=0.6pt},
+  hdr/.style={font=\scriptsize, text=ink},
+}
+\newcommand\W[4]{\draw[L#1, ink] (#3,#2) -- (#4,#2);}                       % \W{level}{y}{x1}{x2}
+\newcommand\Lt[3]{\node[font=\tiny, text=faint, anchor=south west, inner sep=0.5pt] at (#1,#2+0.07) {#3};}
+\newcommand\Band[4]{\fill[bandc, rounded corners=3pt] (#1,#3) rectangle (#2,#4);}  % x1 x2 ytop ybot
+% item 4, encoder: one wedge; the block's level goes up from left to right
+\newcommand\Enc[3]{%
+  \draw[glyph] (#1-0.42,#2-0.2) -- (#1+0.42,#2-0.38) -- (#1+0.42,#2+0.38) -- (#1-0.42,#2+0.2) -- cycle;
+  \node[font=\footnotesize] at (#1+0.05,#2) {#3};}
+% reads a syndrome: trapezoid, wide edge up
+\newcommand\Ext[4][]{%
+  \draw[glyph,#1] (#2-0.7,#3+0.24) -- (#2+0.7,#3+0.24) -- (#2+0.5,#3-0.24) -- (#2-0.5,#3-0.24) -- cycle;
+  \node[font=\scriptsize, fill=white, inner sep=0.6pt] at (#2,#3-0.02) {#4};}
+% decoder = reads + corrects: the doubled wide edge is the "corrects" mark
+\newcommand\Dec[4][]{%
+  \Ext[#1]{#2}{#3}{#4}%
+  \draw[ink, line width=0.5pt] (#2-0.64,#3+0.18) -- (#2+0.64,#3+0.18);}
+% post-select = reads + may reject: the flag is the "heralds" mark
+\newcommand\Flag[2]{\draw[ink, line width=0.5pt] (#1,#2) -- (#1,#2+0.34);
+  \fill[ink] (#1,#2+0.34) -- (#1+0.22,#2+0.27) -- (#1,#2+0.2) -- cycle;}
+\newcommand\Post[4][]{\Ext[#1]{#2}{#3}{#4}\Flag{#2+0.52}{#3+0.24}}
+% joins two blocks (a swap): the tall box, text = implementation
+\newcommand\Swp[4]{%
+  \draw[glyph] (#1-0.27,#2+0.3) rectangle (#1+0.27,#3-0.3);
+  \node[rotate=90, font=\scriptsize] at (#1,{(#2+#3)/2}) {#4};}
+% a swap's outcomes leave as a tagged classical arrow (destination, not a long wire)
+\newcommand\Out[3]{\draw[syn] (#1,#2) -- (#1+0.32,#2);
+  \node[signal, signal to=east, draw=ink, line width=0.4pt, fill=white, font=\tiny, inner sep=1.1pt,
+        anchor=west] at (#1+0.34,#2) {#3};}
+% source: unchanged body (box + fan)
+\newcommand\Src[4]{%
+  \draw[glyph] (#1-0.3,{(#2+#3)/2-0.3}) rectangle (#1+0.3,{(#2+#3)/2+0.3});
+  \node[font=\scriptsize] at (#1,{(#2+#3)/2}) {Bell};
+  \draw[glyph] (#1+0.3,{(#2+#3)/2}) -- (#1+0.75,#2) -- (#1+0.75,#3) -- cycle;
+  \node[font=\tiny, text=faint, anchor=north] at (#1,{(#2+#3)/2-0.3}) {#4};}
+\newcommand\Ch[3]{% x y level: the noisy link, on the wire
+  \fill[bandc] (#1-0.3,#2-0.13) rectangle (#1+0.3,#2+0.13);
+  \draw[L#3, ink, decorate, decoration={snake, amplitude=0.55mm, segment length=1.7mm}] (#1-0.3,#2) -- (#1+0.3,#2);
+  \node[font=\tiny, text=faint, anchor=south] at (#1,#2+0.1) {$f_{\mathrm{in}}$};}
+% item 8: fault tolerance is a mark you can see from across the room
+\newcommand\FT[2]{\node[fill=ink, text=white, font=\fontsize{4.6}{5}\selectfont\sffamily\bfseries,
+  inner sep=0.9pt, rounded corners=1pt] at (#1,#2) {FT};}
+\newcommand\FTdot[2]{\fill[ink] (#1,#2) circle (2.1pt);}
+\newcommand\Badge[3]{\node[draw=ink, fill=white, line width=0.4pt, font=\fontsize{4.6}{5}\selectfont\sffamily,
+  inner sep=0.9pt, rounded corners=1pt] at (#1,#2) {#3};}
+% closed composite: rounded, doubled outline (unchanged)
+\newcommand\Comp[5]{% x1 x2 ytop ybot text
+  \draw[ink, line width=0.5pt, double, double distance=1pt, fill=white, rounded corners=3pt]
+    (#1,#3) rectangle (#2,#4);
+  \node[font=\footnotesize] at ({(#1+#2)/2},{(#3+#4)/2}) {#5};}
+\newcommand\Probe[3]{% x ytop ybot
+  \draw[ink, dotted, line width=0.7pt] (#1,#2) -- (#1,#3);
+  \node[probe] at (#1,#2) {}; \node[probe] at (#1,#3) {};
+  \node[font=\scriptsize, anchor=south] at (#1,#2+0.12) {$F$};}
+% item 7: the network, drawn vertically in the margin, its nodes on the circuit's node bands
+\newcommand\CodeBox[3]{\node[draw=ink, double, double distance=0.8pt, line width=0.35pt, fill=white,
+  font=\scriptsize, inner sep=1.2pt, rounded corners=1pt] at (#1,#2) {#3};}
+\newcommand\SwapMark[2]{\node[circle, draw=ink, fill=white, inner sep=0pt, minimum size=6pt, line width=0.5pt] at (#1,#2) {};
+  \draw[ink, line width=0.5pt] (#1-0.075,#2-0.075) -- (#1+0.075,#2+0.075) (#1-0.075,#2+0.075) -- (#1+0.075,#2-0.075);}
+% a span of the swap tree: dotted bracket from y1 to y2 at x, a swap mark at ys, its code beside it
+\newcommand\Span[6]{% x y1 y2 ys code nodex
+  \draw[ink, dotted, line width=0.7pt] (#6,#2) -- (#1,#2) -- (#1,#3) -- (#6,#3);
+  \draw[ink, dotted, line width=0.5pt] (#1,#4) -- (#6,#4);
+  \SwapMark{#1}{#4}\CodeBox{#1-0.5}{#4}{#5}}
+
+% the CCC rows: A | R1a R1b | R2a R2b | R3a R3b | B
+\def\yA{0}\def\yRa{-1.1}\def\yRb{-2.2}\def\ySa{-3.3}\def\ySb{-4.4}\def\yTa{-5.5}\def\yTb{-6.6}\def\yB{-7.7}
+\def\nA{0}\def\nR{-1.65}\def\nS{-3.85}\def\nT{-6.05}\def\nB{-7.7}
+\newcommand\NodeBands[2]{% x1 x2
+  \Band{#1}{#2}{0.5}{-0.5}\Band{#1}{#2}{-0.6}{-2.7}\Band{#1}{#2}{-2.8}{-4.9}\Band{#1}{#2}{-5.0}{-7.1}\Band{#1}{#2}{-7.2}{-8.2}}
+\newcommand\Tree[1]{% the CCC swap tree in the margin; #1 = x of the node line
+  \draw[ink, line width=0.7pt] (#1,\nA) -- (#1,\nB);
+  \foreach \y/\n in {\nA/A, \nR/R_1, \nS/R_2, \nT/R_3, \nB/B} {
+    \fill[ink] (#1,\y) circle (2pt);
+    \node[font=\footnotesize, anchor=west] at (#1+0.1,\y) {$\n$};}
+  \foreach \y in {-0.825,-2.75,-4.95,-6.875} \CodeBox{#1-0.45}{\y}{913};
+  \Span{#1-1.35}{\nA}{\nS}{\nR}{913}{#1}
+  \Span{#1-1.35}{\nS}{\nB}{\nT}{913}{#1}
+  \Span{#1-2.55}{\nA}{\nB}{\nS}{913}{#1}}
+
+\newcommand\mockcap[1]{\par\smallskip{\small #1}\par}
+\tikzset{mid/.style={baseline={([yshift=-.5ex]current bounding box.center)}}}
+
+\begin{document}
+
+%% ================================================================== page 1: the grammar, today vs proposed
+\begin{mockup}
+\textbf{\large Proposed: one grammar for every gadget}\par\smallskip
+{\small The \emph{body} says what a gadget does to the block; \emph{marks} on it say how. Today's glyphs are drawn
+with QuLtikz v0.14 and the paper's settings; the proposed ones are mock-ups.}\par\medskip
+
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{>{\raggedright\arraybackslash}m{3.3cm} >{\centering\arraybackslash}m{6.6cm} >{\centering\arraybackslash}m{6.6cm} >{\raggedright\arraybackslash}m{6.3cm}}
+\hline
+ & \textbf{today} & \textbf{proposed} & \textbf{what changes} \\ \hline
+
+wires and levels (items 2, 3) &
+\begin{quantikz}[mid, row sep={0.5cm,between origins}]
+ & \lvl[qec count=729]{0} & & \\ & \lvl[qec count=81]{1} & & \\ & \lvl[qec count=9]{2} & & \\ & \lvl{3} & &
+\end{quantikz} &
+\begin{tikzpicture}[mid]
+ \foreach \l in {0,1,2,3} {\W{\l}{-0.5*\l}{0}{3.2}\Lt{0.1}{-0.5*\l}{\l}}
+\end{tikzpicture} &
+Thickness alone carries the level, in black. A small number marks a row's level only where it changes; the pair
+count is written once, at the source. No hue pairs to confuse, and it prints in greyscale. \\
+
+encoder (item 4) &
+\begin{quantikz}[mid]
+ & \lvl{0} & \qencode{1}{913}{3} & \lvl{1} &
+\end{quantikz} &
+\begin{tikzpicture}[mid]
+ \W0{0}{0}{1.1}\W1{0}{1.1}{2.6}\Enc{1.1}{0}{913}\FT{1.52}{0.38}\Lt{1.56}{0}{1}
+\end{tikzpicture} &
+One wedge instead of funnel, box and fan: it widens as the wire thickens. About half the width. \\
+
+decoders (item 4) &
+\begin{quantikz}[mid, row sep={0.9cm,between origins}]
+ & \lvl{1} & \qdecode{1}{lookup}{3} & \lvl{1} & \\
+ & \lvl{3} & \qtdecode{1}{teleport}{3} & \lvl{3} &
+\end{quantikz} &
+\begin{tikzpicture}[mid]
+ \W1{0}{0}{2.8}\Dec{1.4}{0}{lookup}\FT{2.1}{0.24}
+ \W3{-0.9}{0}{2.8}\Dec{1.4}{-0.9}{teleport}\FT{2.1}{-0.66}
+\end{tikzpicture} &
+\emph{Choice A.} A decoder is one body; the text names how it decodes (\texttt{lookup}, \texttt{outer},
+\texttt{local}, \texttt{teleport}). The hexagon accepted on 2026-11-25 goes. \\
+
+post-select (item 4) &
+\begin{quantikz}[mid]
+ & \lvl{1} & \qpostselect{1}{913}{3} & \lvl{1} &
+\end{quantikz} &
+\begin{tikzpicture}[mid]
+ \W1{0}{0}{2.8}\Post{1.4}{0}{913}
+\end{tikzpicture} &
+The flag means ``can reject the run'' on any body (a herald), instead of a stub labelled \texttt{herald}. \\
+
+syndrome routing (item 5) &
+\begin{quantikz}[mid, row sep={0.9cm,between origins}]
+ & \lvl{0} & & & \qencode[qec to=1]{1}{913}{3} & \lvl{1} & \\
+ & \lvl{0} & \qchannel{f_{\mathrm{in}}} & \lvl{1} & \qdecode{1}{lookup}{3} & \lvl{1} &
+\end{quantikz} &
+\begin{tikzpicture}[mid]
+ \fill[bandc] (-0.1,0.45) rectangle (4.3,-1.45);
+ \W0{0}{0}{0.6}\W1{0}{0.6}{4.2}\W0{-0.9}{0}{0.6}\W1{-0.9}{0.6}{4.2}
+ \draw[syn] (0.6,-0.29) -- (0.6,-0.9+0.52) -- (3.1,-0.9+0.52) -- (3.1,-0.9+0.26);
+ \Enc{0.6}{0}{913}\FT{1.02}{0.38}\Ch{1.8}{-0.9}{1}\Dec{3.1}{-0.9}{lookup}\FT{3.8}{-0.66}
+\end{tikzpicture} &
+The syndrome set is an arrow from the sender to the decoder that uses it. Columns follow the program's order:
+encode, then the channel, then decode. \\
+
+swap (items 4, 5) &
+\begin{quantikz}[mid, row sep={1.3cm,between origins}]
+ & \lvl{1} & \qrswap[qec out={}]{transversal}{}{} & \\
+ & \lvl{1} & &
+\end{quantikz} &
+\begin{tikzpicture}[mid]
+ \W1{0}{0}{1.0}\W1{-0.9}{0}{1.0}\Swp{1.0}{0}{-0.9}{transversal}\FT{1.27}{0.3}\Out{1.27}{-0.45}{frame}
+\end{tikzpicture} &
+Unchanged body. Its outcomes leave as an arrow to a tag that names where they go. \\
+
+how it is built (item 8) &
+\begin{quantikz}[mid]
+ \qsource{1}{cat}{verify}{$\ket{\mathrm{GHZ}}$} & \lvl{0} & \qencode{1}{913}{3} & \lvl{1} &
+\end{quantikz} &
+\begin{tikzpicture}[mid]
+ \W1{0}{0}{1.3}\Enc{0.6}{0}{913}\FT{1.02}{0.38}
+ \W1{0}{1.8}{3.1}\Enc{2.4}{0}{913}\FTdot{2.82}{0.38}
+ \W1{0}{3.6}{4.9}\Enc{4.2}{0}{913}\FT{4.62}{0.38}\Badge{4.18}{0.5}{r1}
+ \node[font=\tiny] at (0.6,-0.6) {(a) pill}; \node[font=\tiny] at (2.4,-0.6) {(b) dot};
+ \node[font=\tiny] at (4.2,-0.6) {(a) + an override};
+\end{tikzpicture} &
+\emph{Choice B.} One FT mark on the corner, the settings in the legend once. A white badge flags a gadget that
+departs from them. Field text (\emph{rounds:}, \emph{val:}, \emph{type:}) goes. \\ \hline
+\end{tabular}
+
+\bigskip
+\textbf{The grammar}\par\smallskip
+\begin{tabular}{ll@{\qquad}ll}
+\multicolumn{2}{l}{\emph{bodies: what it does to the block}} & \multicolumn{2}{l}{\emph{marks: how}} \\[2pt]
+\tikz[mid]{\Src{0}{0.15}{-0.15}{}} & creates pairs (source)
+ & \tikz[mid]{\W1{0}{0}{0.5}\W3{0}{0.5}{1}} & thickness: level \\
+\tikz[mid]{\Enc{0}{0}{}} & raises the level (encoder)
+ & \tikz[mid]{\draw[ink,line width=0.7pt] (0,0) -- (1,0); \draw[ink,line width=0.5pt] (0.05,-0.06) -- (0.95,-0.06);} & doubled wide edge: corrects \\
+\tikz[mid]{\Ext{0}{0}{}} & reads a syndrome (extraction)
+ & \tikz[mid]{\Flag{0}{0}} & flag: can reject the run \\
+\tikz[mid]{\Swp{0}{0.15}{-0.15}{}} & joins two blocks (swap)
+ & \tikz[mid]{\node[draw=ink, minimum width=0.6cm, minimum height=0.3cm, ideal] {};} & hatching: ideal (\texttt{Perfect}) \\
+\tikz[mid]{\draw[glyph] (0,0) -- (0.8,0) -- (1,0.4) -- (0.2,0.4) -- cycle;} & changes the code (switch, unchanged)
+ & \tikz[mid]{\FT{0}{0}} & fault tolerant \\
+\tikz[mid]{\draw[ink, line width=0.5pt, double, double distance=1pt, rounded corners=3pt] (0,0) rectangle (0.8,0.45);} & a closed composite (a round)
+ & \tikz[mid]{\Badge{0}{0}{r1}} & differs from the legend \\
+\tikz[mid]{\draw[ink, dashed, rounded corners=3pt] (0,0) rectangle (0.8,0.45);} & an opened composite
+ & \tikz[mid]{\draw[syn] (0,0) -- (0.8,0);} \;\tikz[mid]{\node[signal, signal to=east, draw=ink, font=\tiny, inner sep=1.1pt] {B};} & classical data; where it goes \\
+\end{tabular}
+\end{mockup}
+
+
+%% ================================================================== page 2: the gadget level
+\begin{mockup}
+\textbf{\large Proposed: CCC on three repeaters, [[9,1,3]] in every round, fault-tolerant, at the gadget level}
+\par\smallskip
+{\small Items 2--5, 7 and 8 together. Rows are node registers, columns are time order, and the swap tree
+in the margin sits on the same rows as the circuit.}\par\medskip
+
+\begin{tikzpicture}
+  % ---- node bands and the margin tree
+  \NodeBands{-0.25}{16.0}
+  \Tree{-0.85}
+  \node[hdr, anchor=south] at (-2.3,0.74) {network};
+
+  % ---- column headers (replace the full-height round frames)
+  \foreach \a/\b/\t in {1.55/4.95/{round 1 \;$\cdot$\; 913}, 6.6/9.15/{round 2 \;$\cdot$\; 913},
+                        10.9/13.45/{round 3 \;$\cdot$\; 913}} {
+    \draw[ink, line width=0.5pt] (\a,0.62) -- (\a,0.72) -- (\b,0.72) -- (\b,0.62);
+    \node[hdr, anchor=south] at ({(\a+\b)/2},0.74) {\t};}
+  \node[hdr, anchor=south] at (5.5,0.74) {swap};
+  \node[hdr, anchor=south] at (9.8,0.74) {swap};
+  \node[hdr, anchor=south] at (14.7,0.74) {readout};
+
+  % ---- wires, thickness = level
+  \W0{\yA}{1.15}{2.1}\W1{\yA}{2.1}{7.1}\W2{\yA}{7.1}{11.4}\W3{\yA}{11.4}{15.8}
+  \foreach \y in {\yRa,\yRb,\yTa,\yTb} {\W0{\y}{1.15}{2.1}\W1{\y}{2.1}{5.5}}
+  \foreach \y in {\ySa,\ySb} {\W0{\y}{1.15}{2.1}\W1{\y}{2.1}{7.1}\W2{\y}{7.1}{9.8}}
+  \W0{\yB}{1.15}{2.1}\W1{\yB}{2.1}{7.1}\W2{\yB}{7.1}{11.4}\W3{\yB}{11.4}{15.8}
+  % level numbers, only where a row's level changes
+  \foreach \y in {\yA,\yRb,\ySb,\yTb} \Lt{2.52}{\y}{1};
+  \foreach \y in {\yRa,\ySa,\yTa,\yB} \Lt{2.14}{\y}{1};
+  \Lt{7.52}{\yA}{2}\Lt{7.52}{\ySb}{2}\Lt{7.14}{\ySa}{2}\Lt{7.14}{\yB}{2}
+  \Lt{11.82}{\yA}{3}\Lt{11.44}{\yB}{3}
+
+  % ---- sources: the pair count is written once, at the source
+  \Src{0.4}{\yA}{\yRa}{729 pairs}\Src{0.4}{\yRb}{\ySa}{729 pairs}
+  \Src{0.4}{\ySb}{\yTa}{729 pairs}\Src{0.4}{\yTb}{\yB}{729 pairs}
+
+  % ---- round 1 on the four links
+  \foreach \s/\r in {\yA/\yRa, \yRb/\ySa, \ySb/\yTa, \yTb/\yB} {
+    \draw[syn] (2.1,\s-0.29) -- (2.1,\r+0.52) -- (4.2,\r+0.52) -- (4.2,\r+0.26);
+    \Enc{2.1}{\s}{913}\FT{2.52}{\s+0.38}
+    \Ch{3.1}{\r}{1}
+    \Dec{4.2}{\r}{lookup}\FT{4.9}{\r+0.24}}
+  % ---- swaps at R1 and R3
+  \Swp{5.5}{\yRa}{\yRb}{transversal}\FT{5.77}{\yRa+0.3}\Out{5.77}{\nR}{frame}
+  \Swp{5.5}{\yTa}{\yTb}{transversal}\FT{5.77}{\yTa+0.3}\Out{5.77}{\nT}{frame}
+  % ---- round 2 on A-R2 and R2-B
+  \draw[syn] (7.1,\yA-0.29) -- (7.1,\ySa+0.52) -- (8.4,\ySa+0.52) -- (8.4,\ySa+0.26);
+  \draw[syn] (7.1,\ySb-0.29) -- (7.1,\yB+0.52) -- (8.4,\yB+0.52) -- (8.4,\yB+0.26);
+  \Enc{7.1}{\yA}{913}\FT{7.52}{\yA+0.38}\Enc{7.1}{\ySb}{913}\FT{7.52}{\ySb+0.38}
+  \Dec{8.4}{\ySa}{outer}\FT{9.1}{\ySa+0.24}\Dec{8.4}{\yB}{outer}\FT{9.1}{\yB+0.24}
+  % ---- swap at R2
+  \Swp{9.8}{\ySa}{\ySb}{transversal}\FT{10.07}{\ySa+0.3}\Out{10.07}{\nS}{frame}
+  % ---- round 3 on A-B
+  \draw[syn] (11.4,\yA-0.29) -- (11.4,\yB+0.52) -- (12.7,\yB+0.52) -- (12.7,\yB+0.26);
+  \Enc{11.4}{\yA}{913}\FT{11.82}{\yA+0.38}
+  \Dec{12.7}{\yB}{outer}\FT{13.4}{\yB+0.24}
+  % ---- readout: ideal teleport decode (hatched: Perfect), then the fidelity probe
+  \Dec[ideal]{14.45}{\yA}{teleport}\Dec[ideal]{14.45}{\yB}{teleport}
+  \Probe{15.5}{\yA}{\yB}
+
+  % ---- legend
+  \begin{scope}[shift={(-3.3,-8.95)}]
+    \node[font=\scriptsize, anchor=west] at (0,0) {level};
+    \foreach \l/\x in {0/0.8, 1/2.0, 2/3.2, 3/4.4} {
+      \draw[L\l, ink] (\x,0) -- (\x+0.7,0); \node[font=\scriptsize, anchor=west] at (\x+0.72,0) {\l};}
+    \node[font=\scriptsize, anchor=west, text=faint] at (5.5,0) {(the small numbers mark where a row's level changes)};
+    \draw[syn] (12.6,0) -- (13.4,0); \node[font=\scriptsize, anchor=west] at (13.45,0) {classical data, to its consumer};
+    \FT{0.15}{-0.5}\node[font=\scriptsize, anchor=west] at (0.4,-0.5)
+      {fault tolerant: verified cats, $r=3$, \texttt{:agree}, set once for the figure};
+    \node[draw=ink, fill=white, minimum width=0.42cm, minimum height=0.24cm, ideal, line width=0.4pt] at (9.75,-0.5) {};
+    \node[font=\scriptsize, anchor=west] at (10.0,-0.5) {ideal (\texttt{Perfect})};
+    \node[signal, signal to=east, draw=ink, line width=0.4pt, font=\tiny, inner sep=1.1pt] at (13.0,-0.5) {frame};
+    \node[font=\scriptsize, anchor=west] at (13.45,-0.5) {where an outcome goes, instead of a long wire};
+  \end{scope}
+\end{tikzpicture}
+
+\bigskip
+\textbf{Today} (QuLtikz v0.14, \texttt{paper\_figs/s6\_full\_ccc\_ft}), for comparison:\par\smallskip
+\includegraphics[width=21cm]{paper_figs/s6_full_ccc_ft.pdf}
+\end{mockup}
+
+%% ================================================================== page 3: zoom levels
+\begin{mockup}
+\textbf{\large Proposed: one protocol, four zoom levels, one language}\par\smallskip
+{\small Every level keeps the same rows (node registers) and the same left-to-right order, so opening a box
+replaces it in place. A doubled rounded box is closed; a dashed one is opened. The figure is generated
+from the compiled program, at the zoom asked for.}\par\medskip
+
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{llll}
+\hline
+\textbf{zoom} & \textbf{a box is} & \textbf{drawn from} & \textbf{call} \\ \hline
+network & a link or span of the swap tree, $\otimes$ a swap & \texttt{placement}, \texttt{swap\_order} & \texttt{to\_qultikz(p; zoom=:network)} \\
+round & one round: an encoder and the decoder that reads it & pairs of encoder and decoder spans & \texttt{zoom=:round} \\
+gadget & one gadget & spans at \texttt{:stage} & \texttt{zoom=:gadget} (the previous page) \\
+gate & one gate (quantikz, as today) & the ops & \texttt{zoom=:gate} \\ \hline
+\end{tabular}
+
+\bigskip
+\begin{tabular}{@{}m{15.2cm}@{\quad}m{9cm}@{}}
+\begin{tikzpicture}
+  \NodeBands{-0.25}{10.6}
+  \Tree{-0.85}
+  \node[hdr, anchor=south] at (-2.3,0.74) {network};
+  \node[hdr, anchor=south] at (4.9,0.74) {round};
+  % wires
+  \W0{\yA}{1.15}{1.7}\W1{\yA}{2.9}{4.3}\W2{\yA}{5.5}{6.9}\W3{\yA}{8.1}{10.4}
+  \foreach \y in {\yRa,\yRb,\yTa,\yTb} {\W0{\y}{1.15}{1.7}\W1{\y}{2.9}{3.6}}
+  \foreach \y in {\ySa,\ySb} {\W0{\y}{1.15}{1.7}\W1{\y}{2.9}{4.3}\W2{\y}{5.5}{6.2}}
+  \W0{\yB}{1.15}{1.7}\W1{\yB}{2.9}{4.3}\W2{\yB}{5.5}{6.9}\W3{\yB}{8.1}{10.4}
+  \Src{0.4}{\yA}{\yRa}{729}\Src{0.4}{\yRb}{\ySa}{729}\Src{0.4}{\ySb}{\yTa}{729}\Src{0.4}{\yTb}{\yB}{729}
+  % round 1: one composite per link
+  \foreach \s/\r in {\yA/\yRa, \yRb/\ySa, \ySb/\yTa, \yTb/\yB} {
+    \Comp{1.7}{2.9}{\s+0.38}{\r-0.38}{913}\FT{2.85}{\s+0.38}
+    \draw[ink, line width=0.5pt, decorate, decoration={snake, amplitude=0.4mm, segment length=1.4mm}]
+      (2.1,{(\s+\r)/2-0.3}) -- (2.5,{(\s+\r)/2-0.3});}
+  \draw[ink, line width=1.6pt, dashed, rounded corners=4pt, draw=black!55] (1.6,\yA+0.48) rectangle (3.0,\yRa-0.48);
+  \node[font=\scriptsize\bfseries, text=black!60, anchor=south] at (2.3,\yA+0.5) {(a)};
+  \Swp{3.6}{\yRa}{\yRb}{transversal}\FT{3.87}{\yRa+0.3}
+  \Swp{3.6}{\yTa}{\yTb}{transversal}\FT{3.87}{\yTa+0.3}
+  \Comp{4.3}{5.5}{\yA+0.38}{\ySa-0.38}{913}\FT{5.45}{\yA+0.38}
+  \Comp{4.3}{5.5}{\ySb+0.38}{\yB-0.38}{913}\FT{5.45}{\ySb+0.38}
+  \Swp{6.2}{\ySa}{\ySb}{transversal}\FT{6.47}{\ySa+0.3}
+  \Comp{6.9}{8.1}{\yA+0.38}{\yB-0.38}{913}\FT{8.05}{\yA+0.38}
+  \Dec[ideal]{8.85}{\yA}{\tiny teleport}\Dec[ideal]{8.85}{\yB}{\tiny teleport}
+  \Probe{9.95}{\yA}{\yB}
+\end{tikzpicture}
+&
+{\small\textbf{(a) one round, opened} (gadget zoom)}\par\smallskip
+\begin{tikzpicture}
+ \fill[bandc, rounded corners=3pt] (-0.4,0.45) rectangle (5.0,-0.5);
+ \fill[bandc, rounded corners=3pt] (-0.4,-0.6) rectangle (5.0,-1.55);
+ \node[font=\footnotesize] at (-0.65,0) {$A$};\node[font=\footnotesize] at (-0.65,-1.1) {$R_1$};
+ \W0{0}{-0.3}{0.8}\W1{0}{0.8}{4.9}\W0{-1.1}{-0.3}{0.8}\W1{-1.1}{0.8}{4.9}
+ \draw[syn] (0.8,-0.29) -- (0.8,-1.1+0.52) -- (3.4,-1.1+0.52) -- (3.4,-1.1+0.26);
+ \Enc{0.8}{0}{913}\FT{1.22}{0.38}\Ch{2.1}{-1.1}{1}\Dec{3.4}{-1.1}{lookup}\FT{4.1}{-0.86}
+ \draw[dashed, rounded corners=4pt, ink] (0.15,0.6) rectangle (4.3,-1.7);
+ \node[font=\scriptsize, anchor=north] at (2.2,-1.72) {round of 913};
+\end{tikzpicture}
+
+\bigskip
+{\small\textbf{(b) one generator of its encoder, opened} (gate zoom; quantikz, unchanged)}\par\smallskip
+\begin{quantikz}[row sep={0.42cm,between origins}, column sep=0.3cm]
+ \lstick{\scriptsize anc} & \gate{H} & \ctrl{1} & \ctrl{2} & \ctrl{3} & \ctrl{4} & \gate{H} & \meter{} \\
+ \lstick{\scriptsize $q_1$} & & \targ{} & & & & & \\
+ \lstick{\scriptsize $q_2$} & & & \control{} & & & & \\
+ \lstick{\scriptsize $q_3$} & & & & \control{} & & & \\
+ \lstick{\scriptsize $q_4$} & & & & & \targ{} & &
+\end{quantikz}
+\par\smallskip{\scriptsize (bare extraction of $XZZXI$; the FT version opens to the cat circuit of \texttt{s3c})}
+\end{tabular}
+\end{mockup}
+
+%% ================================================================== page 4: time
+\begin{mockup}
+\textbf{\large Proposed: a time axis (item 6)}\par\smallskip
+{\small The same language with columns placed by time instead of order: a gadget is as wide as it lasts, a
+classical message slopes by its latency, and a register that waits is shaded, which is where memory noise
+($T_1$) acts. One repeater, one round of 913 on each link, then the swap; fault tolerant.
+\textbf{The durations here are made up}; the emitter would take them from the program's \texttt{Timing}.}\par\medskip
+
+\def\u{0.42}
+\newcommand\X[1]{\fpeval{0.9+\u*(#1)}}
+\begin{tikzpicture}
+ \def\ya{0}\def\yb{-1.1}\def\yc{-2.2}\def\yd{-3.3}
+ \Band{-0.25}{16.2}{0.5}{-0.5}\Band{-0.25}{16.2}{-0.6}{-2.7}\Band{-0.25}{16.2}{-2.8}{-3.8}
+ % margin: the network
+ \draw[ink, line width=0.7pt] (-0.85,0) -- (-0.85,-3.3);
+ \foreach \y/\n in {0/A, -1.65/R_1, -3.3/B} {\fill[ink] (-0.85,\y) circle (2pt);
+   \node[font=\footnotesize, anchor=west] at (-0.75,\y) {$\n$};}
+ \CodeBox{-1.3}{-0.825}{913}\CodeBox{-1.3}{-2.475}{913}
+ \draw[ink, dotted, line width=0.7pt] (-0.85,0) -- (-2.2,0) -- (-2.2,-3.3) -- (-0.85,-3.3);
+ \draw[ink, dotted, line width=0.5pt] (-2.2,-1.65) -- (-0.85,-1.65); \SwapMark{-2.2}{-1.65}
+ % idle (memory) shading
+ \foreach \y/\a/\b/\t in {\ya/7/27/{waits 20$\tau$}, \yb/6/13/{waits 7$\tau$}, \yc/7/19/{waits 12$\tau$},
+                          \yd/6/13/{waits 7$\tau$}, \yd/19/27/{waits 8$\tau$}} {
+   \fill[idlec, rounded corners=2pt] (\X{\a},\y-0.17) rectangle (\X{\b},\y+0.17);
+   \node[font=\tiny\itshape, text=faint, anchor=south] at ({(\X{\a}+\X{\b})/2},\y+0.17) {\t};}
+ % wires
+ \W0{\ya}{\X{0}}{\X{1}}\W1{\ya}{\X{7}}{\X{34.5}}
+ \W0{\yb}{\X{6}}{\X{7}}\W1{\yb}{\X{7}}{\X{19}}
+ \W0{\yc}{\X{0}}{\X{1}}\W1{\yc}{\X{7}}{\X{19}}
+ \W0{\yd}{\X{6}}{\X{7}}\W1{\yd}{\X{7}}{\X{34.5}}
+ % sources: one half stays, the other flies down its link (slope = latency) through the channel
+ \foreach \s/\r in {\ya/\yb, \yc/\yd} {
+   \draw[glyph] (\X{0}-0.62,\s-0.25) rectangle (\X{0}-0.05,\s+0.25);
+   \node[font=\scriptsize] at (\X{0}-0.335,\s) {Bell};
+   \draw[L0, ink] (\X{0},\s) -- ($(\X{0},\s)!0.4!(\X{6},\r)$);
+   \draw[L0, ink, decorate, decoration={snake, amplitude=0.5mm, segment length=1.6mm}]
+     ($(\X{0},\s)!0.4!(\X{6},\r)$) -- ($(\X{0},\s)!0.62!(\X{6},\r)$);
+   \draw[L0, ink] ($(\X{0},\s)!0.62!(\X{6},\r)$) -- (\X{6},\r);
+   \draw[L0, ink] (\X{0}-0.05,\s) -- (\X{0},\s);}
+ % encoders (as long as they last), the syndrome message sloping to the decoder
+ \foreach \s/\r in {\ya/\yb, \yc/\yd} {
+   \draw[glyph] (\X{1},\s-0.2) -- (\X{7},\s-0.38) -- (\X{7},\s+0.38) -- (\X{1},\s+0.2) -- cycle;
+   \node[font=\footnotesize] at (\X{4},\s) {913}; \FT{\X{7}}{\s+0.38}
+   \draw[syn] (\X{7},\s-0.38) -- (\X{13},\r+0.26);
+   \draw[glyph] (\X{13},\r+0.24) -- (\X{19},\r+0.24) -- (\X{18.4},\r-0.24) -- (\X{13.6},\r-0.24) -- cycle;
+   \draw[ink, line width=0.5pt] (\X{13.15},\r+0.18) -- (\X{18.85},\r+0.18);
+   \node[font=\scriptsize] at (\X{16},\r-0.02) {lookup}; \FT{\X{19}}{\r+0.24}}
+ % the swap, and its outcomes travelling to both ends
+ \draw[glyph] (\X{19},\yb+0.3) rectangle (\X{21},\yc-0.3);
+ \node[rotate=90, font=\tiny] at (\X{20},-1.65) {transversal}; \FT{\X{21}}{\yb+0.3}
+ \draw[syn] (\X{21},-1.3) -- (\X{27},\ya-0.26);
+ \draw[syn] (\X{21},-2.0) -- (\X{27},\yd+0.26);
+ % end decodes (ideal) once the outcomes are in, then the probe
+ \foreach \y in {\ya,\yd} {
+   \draw[glyph, ideal] (\X{27},\y+0.24) -- (\X{33},\y+0.24) -- (\X{32.4},\y-0.24) -- (\X{27.6},\y-0.24) -- cycle;
+   \draw[ink, line width=0.5pt] (\X{27.15},\y+0.18) -- (\X{32.85},\y+0.18);
+   \node[font=\scriptsize, fill=white, inner sep=0.6pt] at (\X{30},\y-0.02) {teleport};}
+ \Probe{\X{34}}{\ya}{\yd}
+ % time axis
+ \draw[ink, line width=0.5pt, -{Stealth[length=4pt]}] (\X{0},-4.15) -- (\X{35},-4.15);
+ \foreach \t in {0,5,...,30} {\draw[ink, line width=0.4pt] (\X{\t},-4.15) -- (\X{\t},-4.25);
+   \node[font=\tiny, anchor=north] at (\X{\t},-4.27) {\t};}
+ \node[font=\scriptsize, anchor=west] at (\X{35.1},-4.15) {$t/\tau_{\mathrm{CNOT}}$};
+\end{tikzpicture}
+\end{mockup}
+
+\end{document}

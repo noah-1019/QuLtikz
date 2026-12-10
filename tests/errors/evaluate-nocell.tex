@@ -1,0 +1,10 @@
+% Expected-failure test: \qevaluate whose other row ends before its column.
+% expect: Package qultikz Error: \qevaluate in cell 1-3: row 2 has no cell in column 3 for the other diamond (add empty cells to that row)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & & \qevaluate{1}{F} & \\
+  &
+\end{quantikz}
+\end{document}

@@ -1,0 +1,24 @@
+% Regression test: \qevaluate, where fidelity is read (Evaluate).
+% scripts/check.py asserts:
+%   page 1 (k=3, label F): two white diamonds of the same size, one on row 1 and one on row 4,
+%     at the same x; a dotted vertical line between their centres; the wires of rows 1 and 4
+%     run on through both diamonds (segments on both sides); rows 2 and 3 keep their wires
+%     across the dotted line; the label F above the top diamond; row 1 stays logical after it
+%   page 2 (k=-2 from row 3): the same between rows 1 and 3, the label over the upper (far)
+%     diamond
+\documentclass[border=6pt,multi=quantikz]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{3} & \qevaluate{3}{F} & & \\
+  & & & & \\
+  & & & & \\
+  & \lvl{3} & & & 
+\end{quantikz}
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{1} & & & \\
+  & & & & \\
+  & \lvl{1} & \qevaluate{-2}{F_{\mathrm{end}}} & & 
+\end{quantikz}
+\end{document}

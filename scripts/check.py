@@ -256,7 +256,7 @@ def test_version_guard(doc):
     (ok if good else fail)("version-guard: hooks still active with a different quantikz date")
 
 
-STUB_LABELS = {"syndrome", "syndrome set", "logical syndromes", "s"}
+STUB_LABELS = {"syndrome", "syndrome set", "logical syndromes", "s", "herald", "Bell outcomes"}
 
 
 def stub_label_spans(page):
@@ -283,11 +283,20 @@ def pymupdf_rect(bbox):
     return pymupdf.Rect(bbox)
 
 
+def is_mark(d):
+    """v1.0 marks on a gadget: a badge (thin, small, rounded corners) or an outcome tag (thin,
+    small, the five sides of TikZ's signal shape). Not gadgets."""
+    if (d.get("width") or 0) > 0.45 or d["rect"].height > 10:
+        return False
+    items = d["items"]
+    return any(it[0] == "c" for it in items) or sum(it[0] == "l" for it in items) == 5
+
+
 def gadget_drawings(page):
     """Filled, stroked, opaque paths = gadget shapes (wires are unfilled, label boxes
-    unstroked, \\qsite regions translucent)."""
+    unstroked, \\qsite regions translucent, v1.0 badges and tags small and thin)."""
     return [d for d in page.get_drawings() if d.get("fill") is not None and d.get("color") is not None
-            and (d.get("fill_opacity") is None or d["fill_opacity"] > 0.99)]
+            and (d.get("fill_opacity") is None or d["fill_opacity"] > 0.99) and not is_mark(d)]
 
 
 def gadget_bodies(page):
@@ -490,7 +499,9 @@ def check_stub_labels(name, doc):
         bodies = gadget_bodies(page)
         for text, r in stub_label_spans(page):
             inner = r + (1, 0, -1, 0)     # ignore glyph-box slack at the ends
-            hits += [f"'{text}' at ({r.x0:.0f},{r.y0:.0f})" for b in bodies if inner.intersects(b)]
+            # (text wholly inside a gadget is one of its fields, e.g. a source's `herald')
+            hits += [f"'{text}' at ({r.x0:.0f},{r.y0:.0f})" for b in bodies
+                     if inner.intersects(b) and not b.contains(inner)]
     (ok if not hits else fail)(f"{name}: no stub label overlaps a gadget {hits}")
 
 
@@ -928,6 +939,154 @@ def test_cfg(doc):
     (ok if "Read the local settings in qultikz.cfg" in log else fail)("cfg: the log reports qultikz.cfg was read")
 
 
+def hatch_pixels(page, rect, dpi=144):
+    """Pixels of the ideal hatch (\\qecset{ideal color}, default black!30 = grey 0.7) inside
+    rect. Rendered without anti-aliasing, so black text and outlines stay black and only the
+    pattern is grey; engine-independent (the pattern's PDF code differs between drivers)."""
+    import pymupdf
+    pymupdf.TOOLS.set_aa_level(0)
+    try:
+        s = page.get_pixmap(dpi=dpi, clip=rect, alpha=False).samples
+    finally:
+        pymupdf.TOOLS.set_aa_level(8)
+    return sum(1 for i in range(0, len(s), 3) if s[i] == s[i + 1] == s[i + 2] and 160 <= s[i] <= 200)
+
+
+def words_text(page):
+    return "".join(page.get_text().split())
+
+
+def test_tdecode(doc):
+    """tests/tdecode.tex: \\qtdecode, the one-row hexagon; qec ideal hatches it; the level stays."""
+    page = doc[0]
+    h = segments(page)
+    hexes = sorted((d for d in gadget_drawings(page) if len(d["items"]) == 6), key=lambda d: d["rect"].y0)
+    if len(hexes) != 3:
+        return fail(f"tdecode: expected 3 hexagons, found {len(hexes)}")
+    for n, d in enumerate(hexes, 1):
+        r = d["rect"]
+        after = [s for s in h if s[1] >= r.x1 - 1 and r.y0 < s[0] < r.y1]
+        (ok if after and all(same(s[3], THICK) for s in after) else fail)(
+            f"tdecode {n}: the wire after the hexagon is logical (the level stays)")
+    hatch = [hatch_pixels(page, d["rect"] + (2, 2, -2, -2)) for d in hexes]
+    (ok if hatch[0] == 0 and hatch[1] > 200 and hatch[2] == 0 else fail)(
+        f"tdecode: only the qec ideal hexagon is hatched, inside its outline ({hatch})")
+    stubs = sorted(r.y0 for t, r in stub_label_spans(page) if t == "Bell outcomes")
+    good = len(stubs) == 2 and hexes[0]["rect"].y1 < stubs[0] < hexes[1]["rect"].y0 and stubs[1] > hexes[2]["rect"].y1
+    (ok if good else fail)("tdecode: `Bell outcomes' stubs under diagrams 1 and 3, none under 2")
+    t = words_text(page)
+    (ok if "r=3" in t and "teleport" in t else fail)("tdecode: corner note r=3 and the name")
+    rs = [w for w in page.get_text("words") if w[4] == "r" and w[1] > hexes[2]["rect"].y0]
+    (ok if len(rs) == 1 else fail)("tdecode: symbolic r printed as written on the two-row decoder")
+
+
+def test_postselect(doc):
+    """tests/postselect.tex: extraction trapezoid without the doubled edge, herald stub, notes."""
+    page = doc[0]
+    h = segments(page)
+    traps = sorted((d for d in gadget_drawings(page) if len(d["items"]) == 4 and all(it[0] == "l" for it in d["items"])),
+                   key=lambda d: d["rect"].y0)
+    if len(traps) != 2:
+        return fail(f"postselect: expected 2 trapezoids, found {len(traps)}")
+    for n, d in enumerate(traps, 1):
+        r = d["rect"]
+        hl = sorted((it for it in d["items"] if abs(it[1].y - it[2].y) < 0.05), key=lambda it: it[1].y)
+        top, bot = abs(hl[0][2].x - hl[0][1].x), abs(hl[-1][2].x - hl[-1][1].x)
+        (ok if (top > bot + 4) == (n == 1) and (bot > top + 4) == (n == 2) else fail)(
+            f"postselect {n}: wide side {'on top' if n == 1 else 'at the bottom (qec flip)'}")
+        inner = [s for s in h if r.y0 + 1 < s[0] < r.y1 - 1 and s[1] > r.x0 - 1 and s[2] < r.x1 + 1]
+        (ok if not inner else fail)(f"postselect {n}: no second line along the wide edge")
+        after = [s for s in h if s[1] >= r.x1 - 1 and r.y0 < s[0] < r.y1]
+        (ok if after and all(same(s[3], THICK) for s in after) else fail)(f"postselect {n}: the level stays")
+    her = sorted(r.y0 for t, r in stub_label_spans(page) if t == "herald")
+    good = len(her) == 2 and her[0] > traps[0]["rect"].y1 and her[1] < traps[1]["rect"].y0
+    (ok if good else fail)("postselect: herald stubs below (and above with qec flip)")
+    ws = page.get_text("words")
+    name = [w for w in ws if w[4] == "post-select" and w[1] < traps[0]["rect"].y1]
+    t913 = [w for w in ws if w[4] == "913" and w[1] < traps[0]["rect"].y1]
+    r3 = [w for w in ws if w[4].startswith("r") and w[1] < traps[0]["rect"].y1 and w[0] > traps[0]["rect"].x0]
+    good = len(name) == 1 and len(t913) == 1 and r3 and t913[0][2] < name[0][0] and name[0][2] < min(w[0] for w in r3)
+    (ok if good else fail)("postselect: name between the type (left) and r=3 (right), clear of both")
+    (ok if "r=3" in words_text(page) else fail)("postselect: r reads r=3")
+
+
+def test_ideal(doc):
+    """tests/ideal.tex: qec ideal on every shape; \\qideal bands."""
+    page = doc[0]
+    bodies = [d["rect"] for d in gadget_drawings(page) if d["rect"].width > 8]
+    hatched = [r for r in bodies if hatch_pixels(page, r + (2, 2, -2, -2)) > 30]
+    (ok if len(hatched) == 8 else fail)(f"ideal: 8 gadgets with qec ideal, each hatched inside ({len(hatched)} of {len(bodies)})")
+    names = {w[4] for w in page.get_text("words")}
+    (ok if {"cat", "Enc", "XZZXI", "Dec", "X", "Box", "Dist"} <= names else fail)("ideal: the gadgets' names are kept")
+    page = doc[1]
+    dr = page.get_drawings()
+    grey = [d for d in dr if d.get("color") and all(abs(c - 0.7) < 0.02 for c in d["color"]) and d["rect"].width > 30]
+    if len(grey) != 2:
+        return fail(f"ideal: expected 2 \\qideal bands (grey outlines), found {len(grey)}")
+    band = min(grey, key=lambda d: d["rect"].x0)["rect"]
+    (ok if hatch_pixels(page, band + (3, 3, -3, -3)) > 200 else fail)("ideal: the band is hatched")
+    wires = [i for i, d in enumerate(dr) if d.get("color") == (0.0, 0.0, 0.0) and d.get("fill") is None]
+    first = dr.index(min(grey, key=lambda d: d["rect"].x0))
+    (ok if wires and first < min(wires) else fail)("ideal: the band is drawn under the wires")
+    lab = [w for w in page.get_text("words") if w[4] == "ideal"]
+    good = len(lab) == 1 and same(lab[0][0], band.x0, 4) and lab[0][3] < band.y0 + 1
+    (ok if good else fail)("ideal: label `ideal' above the band's top left corner, one label only")
+    other = max(grey, key=lambda d: d["rect"].x0)["rect"]
+    (ok if other.height < 0.7 * band.height and other.y0 > band.y0 + 10 else fail)(
+        "ideal: a second, unlabelled band on row 2 only")
+
+
+def diamonds(page):
+    out = []
+    for d in page.get_drawings():
+        if d.get("fill") is None or d.get("color") is None or len(d["items"]) != 4:
+            continue
+        r = d["rect"]
+        if 4 < r.width < 12 and same(r.width, r.height, 0.3):
+            pts = vertices(d)
+            xc, yc = (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2
+            if any(same(p.x, xc, 0.3) and same(p.y, r.y0, 0.3) for p in pts):   # a corner on top: diamond
+                out.append(r)
+    return sorted(out, key=lambda r: r.y0)
+
+
+def test_evaluate(doc):
+    """tests/evaluate.tex: \\qevaluate's diamonds, dotted line, label; wires run on."""
+    for n, page in enumerate(doc, 1):
+        ds = diamonds(page)
+        rows = (0, 3) if n == 1 else (0, 2)
+        h = segments(page)
+        ys = sorted({round(s[0] * 2) / 2 for s in h if s[2] - s[1] > 5})
+        if len(ds) != 2 or len(ys) < rows[1] + 1:
+            fail(f"evaluate {n}: expected 2 diamonds, found {len(ds)} (rows {ys})")
+            continue
+        a, b = ds
+        xc = (a.x0 + a.x1) / 2
+        good = same(xc, (b.x0 + b.x1) / 2, 0.3) and same(a.width, b.width, 0.3)
+        good = good and same((a.y0 + a.y1) / 2, ys[rows[0]], 0.8) and same((b.y0 + b.y1) / 2, ys[rows[1]], 0.8)
+        (ok if good else fail)(f"evaluate {n}: two equal diamonds, same column, on rows {rows[0] + 1} and {rows[1] + 1}")
+        dots = [d for d in page.get_drawings() if d.get("dashes") not in (None, "[] 0") and d.get("color") is not None
+                and d["rect"].width < 1 and d["rect"].height > 10]
+        good = len(dots) == 1 and same(dots[0]["rect"].x0, xc, 0.5) and same(dots[0]["rect"].y0, (a.y0 + a.y1) / 2, 0.8) \
+            and same(dots[0]["rect"].y1, (b.y0 + b.y1) / 2, 0.8)
+        (ok if good else fail)(f"evaluate {n}: a dotted line between the diamonds' centres")
+        through = []
+        for y in ys[: rows[1] + 1]:
+            row = on_row(h, y)
+            through.append(any(s[1] < xc - 4 and s[2] >= xc - 4.5 for s in row) and any(s[2] > xc + 4 and s[1] <= xc + 4.5 for s in row))
+        (ok if all(through) else fail)(f"evaluate {n}: every row's wire runs on past the column {through}")
+        lab = [w for w in page.get_text("words") if w[4].startswith("F")]
+        good = len(lab) == 1 and same((lab[0][0] + lab[0][2]) / 2, xc, 4) and lab[0][3] < a.y0 + 2
+        (ok if good else fail)(f"evaluate {n}: the label above the upper diamond")
+        if n == 1:
+            # (v1.0: level 3 is 3.6pt wide, no longer the 1.6pt of every logical wire; so the
+            # row keeps the width it has left of the diamond)
+            right = [s for s in on_row(h, ys[0]) if s[1] >= a.x1 - 1]
+            left = [s for s in on_row(h, ys[0]) if s[2] <= a.x0 + 1]
+            good = right and left and all(same(s[3], left[0][3]) for s in right) and left[0][3] > THICK - TOL
+            (ok if good else fail)("evaluate 1: row 1 stays logical after it (same width as before)")
+
+
 def protocol_structure(page):
     """Rows, encoders, decoders, swaps and routed syndrome spans of a chain circuit."""
     h = segments(page)
@@ -972,13 +1131,143 @@ def check_protocol(name, doc, kind, ft):
     (ok if flat_logical == 0 and outer == (3 if kind == "ccc" else 8) else fail)(
         f"{name}: outer decoders read 'outer', 'logical' only on swaps ({outer} outer, {flat_logical} logical)")
     rr = {x[4] for x in dec}
-    tele = sum(1 for x in words if x[4] == "teleport")
     want_r = {"r=3"} if ft else {"r=1"}
-    (ok if rr == want_r and tele == (2 if ft else 0) else fail)(
-        f"{name}: {'FT' if ft else 'bare'} version ({sorted(rr)}, {tele} teleport end decoders)")
+    (ok if rr == want_r else fail)(f"{name}: {'FT' if ft else 'bare'} version ({sorted(rr)})")
+    # the readout: an ideal teleport decode (hatched hexagon) on A's and B's rows, the level
+    # stays 3 after it, then \qevaluate's diamonds on rows A and B, right of everything else
+    page = doc[0]
+    tele = sorted((x for x in words if x[4] == "teleport"), key=lambda x: x[1])
+    hexes = [d["rect"] for d in gadget_drawings(page) if len(d["items"]) == 6]
+    yc = lambda r: (r.y0 + r.y1) / 2
+    good = len(tele) == 2 and len(hexes) == 2 and all(any(same(yc(r), rows[i], 1) for r in hexes) for i in (0, 7)) \
+        and all(hatch_pixels(page, r + (3, 3, -3, -3)) > 50 for r in hexes)
+    (ok if good else fail)(f"{name}: an ideal (hatched) teleport decode on rows A and B ({len(tele)}, {len(hexes)})")
+    if len(hexes) == 2:
+        x_end = max(r.x1 for r in hexes)
+        after = [x[4] for x in words if x[0] > x_end - 1 and x[4].startswith("R")]
+        (ok if after == ["R=3", "R=3"] else fail)(f"{name}: the end blocks keep level 3 after the decode {after}")
+        ds = diamonds(page)
+        good = len(ds) == 2 and same(yc(ds[0]), rows[0], 1) and same(yc(ds[1]), rows[7], 1) and ds[0].x0 > x_end
+        (ok if good else fail)(f"{name}: the readout (\\qevaluate) joins rows A and B after the decode")
 
 
-GEOMETRY_TESTS = {"compact": test_compact, "background": test_background, "cfg": test_cfg, "chain": lambda d: (test_chain(d), test_chain_more(d)), "composite": test_composite, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
+def test_v1_look(doc):
+    """tests/v1-look.tex: the v1.0 look (see the test's header)."""
+    page = doc[0]
+    words = page.get_text("words")
+    draws = page.get_drawings()
+    h = segments(page)
+
+    def word(t):
+        return [w for w in words if w[4] == t]
+
+    # 1: level by thickness
+    rows, _ = wire_rows(h, 4, ymax=90)
+    widths = [max(s[3] for s in on_row(h, y)) for y in rows]
+    want = [0.797, 1.594, 2.590, 3.587]
+    (ok if len(rows) == 4 and all(same(a, b, 0.02) for a, b in zip(widths, want)) else fail)(
+        f"v1-look: levels 0-3 are {[round(w, 2) for w in widths]}bp wide (0.8/1.6/2.6/3.6pt)")
+    (ok if not any("R=" in w[4] for w in words) else fail)("v1-look: no level tag reads R=")
+    (ok if word("×9") else fail)("v1-look: the level tag carries its count (×9)")
+
+    # 2: the wedge encoder, its FT pill and badge
+    enc = [d for d in gadget_drawings(page) if d["rect"].contains(ink_rect(word("913")[0][:4]))
+           and d["rect"].y1 < 145]
+    good = False
+    if enc:
+        d = enc[0]
+        r, pts = d["rect"], vertices(d)
+        left = [p.y for p in pts if same(p.x, r.x0, 0.3)]
+        right = [p.y for p in pts if same(p.x, r.x1, 0.3)]
+        if left and right:
+            hl, hr = max(left) - min(left), max(right) - min(right)
+            good = same(hr - hl, 2 * 1.8 * 72 / 25.4, 0.4)
+    (ok if good else fail)("v1-look: the encoder is a wedge, its right side 2 x 1.8mm taller than its left")
+    pills = [d["rect"] for d in draws if d.get("fill") == (0.0, 0.0, 0.0) and d.get("color") is None
+             and any(it[0] == "c" for it in d["items"])]
+    good = enc and any(same((p.x0 + p.x1) / 2, enc[0]["rect"].x1, 1) and same((p.y0 + p.y1) / 2, enc[0]["rect"].y0, 1)
+                       for p in pills)
+    (ok if good else fail)("v1-look: an FT pill sits on the wedge's top right corner")
+    ft, r3 = word("FT"), word("r=3")
+    good = len(r3) == 2 and any(same(b[1] + b[3], f[1] + f[3], 2.4) and b[2] < f[0] for b in r3 for f in ft)
+    (ok if good else fail)("v1-look: the r=3 badges, one left of the encoder's pill")
+    (ok if not [w for w in word("syndrome") + word("set") if w[1] < 180] else fail)(
+        "v1-look: no syndrome-set stubs (diagram 2)")
+
+    # 2: \qtdecode is the decoder's trapezoid (wide side up), not a hexagon
+    tele = [d for d in gadget_drawings(page) if d["rect"].contains(ink_rect(word("teleport")[0][:4]))]
+    good = False
+    if tele:
+        r, pts = tele[0]["rect"], vertices(tele[0])
+        top = [p.x for p in pts if same(p.y, r.y0, 0.3)]
+        bot = [p.x for p in pts if same(p.y, r.y1, 0.3)]
+        good = len(pts) <= 12 and top and bot and (max(top) - min(top)) > (max(bot) - min(bot)) + 5
+    (ok if good else fail)("v1-look: \\qtdecode is a trapezoid, wide side up")
+
+    # 2: the routed arrow ends on the decoder's top edge, two columns right of the encoder
+    dec = [d["rect"] for d in gadget_drawings(page) if d["rect"].contains(ink_rect(word("lookup")[0][:4]))]
+    route = [d["rect"] for d in draws if same(d.get("width") or 0, 2.49, 0.05) and d.get("color") == (0, 0, 0)
+             and d["rect"].height > 10 and d["rect"].width > 10]
+    heads = [d["rect"] for d in draws if [it[0] for it in d["items"]] == ["c", "c"]]
+    good = dec and enc and route and same(route[0].x0, (enc[0]["rect"].x0 + enc[0]["rect"].x1) / 2, 1.5) \
+        and dec[0].x0 < route[0].x1 < dec[0].x1 and any(same(hd.y1, dec[0].y0, 1.2) and dec[0].x0 < hd.x0 < dec[0].x1
+                                                        for hd in heads)
+    (ok if good else fail)("v1-look: qec to={1}{2} runs from the encoder to the decoder's top edge, with a head")
+
+    # 3: flag, outcome tag, source count
+    tris = [d["rect"] for d in draws if d.get("fill") == (0.0, 0.0, 0.0) and d.get("color") is None
+            and [it[0] for it in d["items"]] == ["l", "l", "l"]]
+    ps = [d["rect"] for d in gadget_drawings(page) if 180 < d["rect"].y0 < 220 and d["rect"].width < 50
+          and d["rect"].x0 > 60]
+    good = ps and any(t.y1 < ps[0].y0 and ps[0].y0 - t.y1 < 10 and ps[0].x0 < t.x0 < ps[0].x1 for t in tris)
+    (ok if good else fail)("v1-look: the post-select carries a flag above its top edge")
+    (ok if not word("herald") else fail)("v1-look: no herald stub")
+    swaps = [d["rect"] for d in gadget_drawings(page) if d["rect"].height > 60 and d["rect"].width < 60]
+    fr = word("frame")
+    (ok if swaps and fr and fr[0][0] > swaps[0].x1 and swaps[0].y0 < fr[0][1] < swaps[0].y1 else fail)(
+        "v1-look: the swap's outcome tag `frame' on its right")
+    src = [d["rect"] for d in gadget_drawings(page) if d["rect"].contains(ink_rect(word("Bell")[0][:4]))]
+    cnt = word("×729")
+    (ok if src and cnt and cnt[0][1] > src[0].y1 - 1 and src[0].x0 < cnt[0][0] < src[0].x1 else fail)(
+        "v1-look: the source's count ×729 under it")
+
+    # 4: the header above the first row
+    rnd = word("round")
+    encs = sorted((d["rect"] for d in gadget_drawings(page) if 280 < d["rect"].y0 < 360), key=lambda r: r.x0)
+    (ok if rnd and encs and rnd[0][3] < encs[0].y0 and encs[0].x0 - 5 < rnd[0][0] < encs[-1].x1 else fail)(
+        "v1-look: the column header sits above the first row, over its columns")
+
+    # 5: the margin tree on the node bands
+    bands = sorted((d["rect"] for d in sites(page)), key=lambda r: r.y0)
+    dots = sorted((d["rect"] for d in draws if d.get("fill") == (0.0, 0.0, 0.0) and d.get("color") is None
+                   and same(d["rect"].width, 2.99, 0.1) and same(d["rect"].height, 2.99, 0.1)), key=lambda r: r.y0)
+    good = len(bands) == 5 and len(dots) == 5 and all(same(d.x0, dots[0].x0, 0.2) for d in dots) \
+        and all(same((d.y0 + d.y1) / 2, (b.y0 + b.y1) / 2, 1.0) for d, b in zip(dots, bands)) \
+        and dots[0].x1 < bands[0].x0
+    (ok if good else fail)(f"v1-look: \\qtree's five dots on one line, on the bands' centres ({len(dots)} dots)")
+    # (a crossed disc is a white fill, then its outline and cross as separate strokes)
+    discs = sorted((d["rect"] for d in draws if d.get("fill") == (1.0, 1.0, 1.0)
+                    and [it[0] for it in d["items"]] == ["c"] * 4
+                    and same(d["rect"].width, d["rect"].height, 0.3) and 5 < d["rect"].width < 9
+                    and d["rect"].x1 < (dots[0].x0 if dots else 0)), key=lambda r: r.y0)
+    good = len(discs) == 3 and len(dots) == 5 and all(same((c.y0 + c.y1) / 2, (d.y0 + d.y1) / 2, 0.8)
+                                                      for c, d in zip(discs, dots[1:4]))
+    (ok if good else fail)(f"v1-look: three swaps, at R_1, R_2, R_3 ({len(discs)} found)")
+
+    # 6, 7: stubs carry an arrowhead in the v1.0 look only
+    labs = sorted((w for w in words if w[4] == "syndrome"), key=lambda w: w[1])
+    stubs = sorted((s for s in segments(page, horizontal=False) if same(s[3], 2.49, 0.05) and s[1] > 520),
+                   key=lambda s: s[1])
+    got = []
+    for lab, st in zip(labs, stubs):
+        top = st[1]   # the stub runs down from the trapezoid's narrow side to its label
+        got.append(any(same(hd.x0 + hd.width / 2, st[0], 0.8) and abs(hd.y1 - st[2]) < 3.5
+                       for hd in (d["rect"] for d in draws if [it[0] for it in d["items"]] == ["c", "c"])))
+    (ok if len(labs) == 2 and len(stubs) == 2 and got == [True, False] else fail)(
+        f"v1-look: the stub has an Implies head in v1.0, none in legacy look ({got})")
+
+
+GEOMETRY_TESTS = {"v1-look": test_v1_look, "tdecode": test_tdecode, "postselect": test_postselect, "ideal": test_ideal, "evaluate": test_evaluate, "compact": test_compact, "background": test_background, "cfg": test_cfg, "chain": lambda d: (test_chain(d), test_chain_more(d)), "composite": test_composite, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
                   "teleport": test_teleport, "network": test_network, "level-colors": test_level_colors, "expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 

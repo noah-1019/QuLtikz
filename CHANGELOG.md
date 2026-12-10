@@ -1,10 +1,69 @@
 # Changelog
 
-## Unreleased
+## v1.0 (2026-12-09)
 
-- `GLYPHS.md`: the accepted glyphs for the AdaptiveDistillation.jl gadgets (IMPROVEMENTS.md items
-  2, 4, 12), with mock-ups (`docs/glyph-proposal.tex`, `docs/glyph-proposal-*.png`). Not
-  implemented yet (ROADMAP item 16).
+The drawing language of `LANGUAGE_PROPOSAL.md` (decisions A–G), phase 1. **The default look changes**;
+`\qecset{legacy look}` draws everything as v0.14 did.
+
+- **Levels by thickness and number.** `\lvl{R}` prints the level as a small number above the wire
+  (`level format` is now `#1`; `R{=}#1` under legacy look) instead of `//R=1//`, and a logical wire's
+  width grows with its level: 0.8 (quantikz), 1.6, 2.6, 3.6, 4.6pt for levels 0–4 (`level widths`;
+  `logical wire width` stays level 1's). The mock-up's 0.5/1.4/2.4/3.6pt were not used: physical wires
+  keep quantikz's width, so plain quantikz circuits and QuLtikz figures match.
+- **Bodies and marks.** The encoder is a box that widens to the right (`encoder overhang`, 1.8mm),
+  with no funnel, fan or stub. Decoder, teleport decoder and post-selection are the trapezoid that
+  narrows to the right; `\qtdecode` drops the hexagon (decision A) and `\qpostselect` shows its type
+  as the name. Marks at the top right corner: `r` as a badge (`qec badge`), the `FT` pill (`qec ft`,
+  `\qecset{all ft}`; decision B), a flag for a herald (`qec herald`, on `\qpostselect` and `\qdistill`).
+- **Classical data on arrows.** Stubs are gone except `\qsynd`'s; classical lines have an arrow head.
+  `qec to={k}{c}` routes the syndromes `k` rows and `c` columns away (down, across, down, behind the
+  wires); `qec to=k` is `{k}{0}`. `qec outcome={label}` puts a short arrow and a tag on a gadget
+  (`\qswap[qec outcome={frame}]`). `qec count` on a source prints `×N` under it.
+- **`\qheader[opts]{steps}{text}`**: a column header, a bracket over the first row (decision D).
+- **`\qtree[opts]{n_R}{placement}{codes}`**: `\qchain`'s tree on its side in the left margin of a
+  chain circuit, its nodes on the `\qnode` bands (decision G). `\qnode` records its bands for it.
+- New `\qecset` keys: `legacy look`, `level widths`, `level font`, `level tag pad`, `badge font`,
+  `ft font`, `ft label`, `all ft`, `encoder overhang`, `outcome length`, `source count format`,
+  `header font`, `header rise`, `tree gap`, `tree level sep`. New node keys: `qec ft`, `qec badge`,
+  `qec herald`, `qec outcome`, `qec count` on a source, `qec to={k}{c}`.
+- In the v1.0 look the field lines show their values without the italic `val:`/`type:` names.
+- Tests: `v1-look` (geometry of every new mark, the routed arrow, the header and the tree, and
+  legacy look restoring the old stubs); six expected-failure tests (`route-col`, `route-nocell`,
+  `header-steps`, `header-past`, `tree-bands`, `tree-placement`). The tests `tdecode`,
+  `postselect`, `compact`, `repeater`, `distill`, `level-colors` and `stubs`, and the four 3R
+  examples, now set `\qecset{legacy look}`: their assertions describe the v0.14 look, and the
+  examples will be regenerated in the v1.0 look by AdaptiveDistillation.jl. `check.py`: marks are
+  not counted as gadget drawings; a stub-label check ignores text inside a gadget; the evaluate
+  check compares row 1's wire width on the two sides of the diamond (it compared it with a fixed
+  logical width, which is now level-dependent).
+- Reference sheet: a page "The v1.0 look". Manual: the convention, levels, gadgets, swaps, chains,
+  "The tree in the margin", "Column headers", the key tables, errors and pitfalls.
+- Not yet (phase 2): `\qlegend`, the time view, figures emitted by AdaptiveDistillation.jl.
+
+## v0.14 (2026-11-25)
+
+The glyphs of `GLYPHS.md` (IMPROVEMENTS.md items 2, 4 and 12), for the AdaptiveDistillation.jl gadgets:
+
+- `\qtdecode[opts]{wires}{name}{r}`: the teleport decoder (`TeleportDecoder`), `\qtele`'s hexagon on
+  the block's own row, stub `Bell outcomes`. The block keeps its level, so decision 2 ("the decoder
+  keeps the level") has no exception any more.
+- `qec ideal` (node key, any gadget): hatches the shape, an ideal gadget (`Perfect(g)`).
+  `\qideal[opts]{wires}{steps}{label}`: a hatched band behind a span, built like `\qsite`.
+- `\qevaluate[opts]{k}{label}`: the readout (`Evaluate`), diamonds on two rows joined by a dotted
+  line; the wires run on.
+- `\qpostselect[opts]{wires}{type}{r}`: post-selection (`LogicalPostselect`), the extraction
+  trapezoid with a `herald` stub.
+- New `\qecset` keys `ideal pattern`, `ideal color`, `ideal font`, `probe size`; new
+  `\qecpostselectlabel`. The package now loads the TikZ libraries `patterns` and `shapes.geometric`.
+- The four 3R examples and `s6_full_*_ft` end, as the v6 paper's main results do, with an ideal
+  teleport decode of each end block (level 3 stays; the `\lvl{0}` is gone) and `\qevaluate`. The
+  bare versions had no end decode before.
+- Reference sheet: a "Readout and ideal gadgets" page (the worked examples move to page 8; `make
+  readme-png` follows). Manual: "Post-selection" and "Readout and ideal gadgets" sections.
+  `notation.tex`: a table of the new glyphs.
+- Tests `tdecode`, `postselect`, `ideal`, `evaluate` (geometry, and the hatch measured on an
+  unantialiased render) and six expected-failure tests; `check_protocol` checks the readout.
+- `GLYPHS.md`: the accepted proposals, with mock-ups (`docs/glyph-proposal.tex`, `docs/glyph-proposal-*.png`).
 - Swap text names the implementation: `s3f_entanglement_swap` reads `logical` / `transversal`
   (was `logical BSM` / `transversal BSM`), `s2_zoom_levels` reads `BSM` (was `swap`).
 

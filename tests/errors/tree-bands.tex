@@ -1,0 +1,11 @@
+% Expected-failure test: \qtree on a diagram with the wrong number of \qnode bands.
+% expect: Package qultikz Error: \qtree: a chain with n_R = 1 needs 3 \qnode bands, the diagram has 2
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  \qnode{1}{$A$}\qtree{1}{CC}{} & \\
+  \qnode{1}{$B$} &
+\end{quantikz}
+\end{document}

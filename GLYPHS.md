@@ -1,5 +1,10 @@
 # Proposed glyphs (IMPROVEMENTS.md items 2, 4 and 12)
 
+**Status: accepted by Noah and implemented in v0.14** (see CHANGELOG.md). The mock-ups below were
+made before the code existed; the reference sheet's "Readout and ideal gadgets" page shows the real
+glyphs. One change from the proposal: the bare 3R circuits get the ideal end decode too, because the
+v6 paper's main results read every protocol out after an ideal decode.
+
 Proposals for the gadgets the figures cannot draw yet, and for the two notation questions open
 in CLAUDE.md (decision 6). The pictures are mock-ups built from the existing shapes plus plain
 TikZ keys ([`docs/glyph-proposal.tex`](docs/glyph-proposal.tex)), so they show what the glyphs
@@ -162,7 +167,7 @@ about the text and the ports:
 - **Ports on `\qtdecode`:** none. The pair it uses is internal to it; to show the pair, draw
   `\qtele` on three rows.
 
-## Implementation notes (for when this is built)
+## Implementation notes
 
 - **New macros and keys:**
   - `\qtdecode`, `\qpostselect` and `\qevaluate` are expandable gadget macros, like the

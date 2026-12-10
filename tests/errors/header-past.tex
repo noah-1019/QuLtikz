@@ -1,0 +1,10 @@
+% Expected-failure test: \qheader runs past the last column.
+% expect: Package qultikz Error: \qheader in column 2 reaches column 5, past the diagram's last column
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qencode{1}{913}{1}\qheader{4}{round 1} & \qdecode{1}{lookup}{1} &
+\end{quantikz}
+\end{document}

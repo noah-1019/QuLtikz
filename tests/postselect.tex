@@ -1,0 +1,22 @@
+% Regression test: \qpostselect, post-selection (LogicalPostselect).
+% scripts/check.py asserts:
+%   * two trapezoids, wide side on top (or at the bottom with qec flip), with no second line
+%     along the wide edge (that doubled edge is the decoder's)
+%   * `herald' stubs; the name `post-select', the type `913' and r=3 inside the outline's width
+%   * the wire after each is logical (thick): the level stays
+%   * the centred name keeps clear of both corner notes
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\qecset{legacy look}% v0.14 look, which these assertions describe (the v1.0 look: tests/v1-look.tex)
+\begin{document}
+\begin{quantikz}
+  & \lvl{2} & \qpostselect{1}{913}{3} & & 
+\end{quantikz}
+
+\vspace{1cm}
+
+\begin{quantikz}
+  & \lvl{2} & \qpostselect[qec flip]{1}{913}{} & & 
+\end{quantikz}
+\end{document}

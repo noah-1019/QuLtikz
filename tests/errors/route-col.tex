@@ -1,0 +1,11 @@
+% Expected-failure test: qec to={k}{c} with a column that is not a number.
+% expect: Package qultikz Error: \qencode in cell 1-2: in qec to={k}{c}, c must be a non-negative integer (columns to the decoder), got `x'
+\documentclass[border=6pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & \qencode[qec to={1}{x}]{1}{913}{1} & & \\
+  & & \qdecode{1}{lookup}{1} &
+\end{quantikz}
+\end{document}

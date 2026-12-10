@@ -102,7 +102,8 @@ Encoder &
 Decoder &
   A trapezoid with a doubled wide edge: consumes a syndrome set (the stub, here an input),
   measures its own over $r$ rounds and corrects the block. Text: decoder type
-  (\textit{lookup} for the innermost code, \textit{outer} for an outer level of a concatenated code, \textit{teleport}) and $r$. The block keeps its level. \\
+  (\textit{lookup} for the innermost code, \textit{outer} for an outer level of a concatenated code,
+  \textit{local} for every tile of the inner level) and $r$. The block keeps its level. \\
 \includegraphics{gadget_measure} &
 Logical measurement &
   A D shape: measures the logical operator written on it ($\bar X$); the corner note is the
@@ -132,8 +133,9 @@ Transmission &
 Entanglement swap &
   A tall box with circled ports on four wires: Alice $A$, Alice's memory $A_m$, Bob's memory
   $B_m$ and Bob $B$. A Bell-state measurement (BSM) on $A_m$ and $B_m$ leaves $A$ and $B$
-  entangled; the memory wires end. Text: \textit{logical} BSM (not fault tolerant) or
-  \textit{transversal} BSM (fault tolerant). Stub: the \emph{logical syndromes} (BSM outcomes). \\
+  entangled; the memory wires end. Text: the implementation, \textit{logical} (not fault
+  tolerant) or \textit{transversal} (fault tolerant); \textit{BSM} where none is chosen. Stub: the
+  \emph{logical syndromes} (BSM outcomes). \\
 \includegraphics{gadget_rswap} &
 Swap at a repeater &
   The same gadget drawn on the repeater's two registers only, $R_i[1]$ and $R_i[2]$; used in
@@ -150,6 +152,41 @@ Teleportation-based EC &
 \bottomrule
 \end{tabular}
 \end{center}
+
+\begin{center}
+\small
+\begin{tabular}{G{4.6cm} T{2.4cm} T{8.8cm}}
+\toprule
+Glyph & Gadget & Text and wires \\ \midrule
+\multicolumn{3}{l}{\textit{Readout, post-selection and ideal gadgets}} \\
+\includegraphics{gadget_tdecode} &
+Teleport decoder &
+  The teleportation hexagon on the block's own wire: the block is teleported through an
+  encoded Bell pair prepared at its own node (inside the gadget), which decodes every level
+  at once. The block is corrected, not unencoded, so it keeps its level. Text: $r$, the rounds
+  of the pair's encoders and decoders. Stub: the \emph{Bell outcomes}. \\
+\includegraphics{gadget_ideal} &
+Ideal gadget &
+  A hatched gadget is ideal: none of its operations is noisy. The ideal decode that ends
+  every protocol in our results is the hatched teleport decoder. \\
+\includegraphics{node_ideal} &
+Ideal span &
+  A hatched band behind several gadgets: everything in it is ideal. \\
+\includegraphics{gadget_evaluate} &
+Readout &
+  Two diamonds joined by a dotted line, on the two ends of a Bell pair: where its fidelity
+  $F$ is read. Nothing is done to the state; the wires run on. \\
+\includegraphics{gadget_postselect} &
+Post-selection &
+  The extraction trapezoid without the decoder's doubled edge: measures the syndrome of the
+  code written in the corner over $r$ rounds, corrects nothing, and keeps the run only if
+  every syndrome reads 0. Stub: the \emph{herald}. The block keeps its level. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A pair whose error is given rather than simulated (a coarse-grained link) is a source followed
+by the channel symbol on one half, the error it carries.
 
 Classical outputs point down by default and up when the gadget is flipped. When the receiver of
 a syndrome set is drawn in the same diagram, the stub is replaced by a classical wire running
@@ -269,7 +306,8 @@ $\bar m_X$, $\bar m_Z$ & Outcomes of the logical $\bar X\bar X$ and $\bar Z\bar 
 $H^{\otimes n}$, $X^{\otimes n}$ & A gate or operator applied transversally to all $n$ qubits of a block. \\
 $P_i^{(R)}$ & Logical single-qubit gate $P_i$ at level $R$. \\
 $D$; $(A, B)$ & Data block and encoded Bell pair of a teleportation-based EC step. \\
-\textit{syndrome}, \textit{syndrome set}, \textit{logical syndromes}, \textit{herald}, \textit{Bell outcomes} & Labels of the classical outputs (stubs): one syndrome; all syndromes of an encoder or decoder; the outcomes of a swap's Bell-state measurement; the success flag of a distillation; the outcomes of a teleportation-based EC step. \\
+$F$ & Fidelity of the final pair, read at the readout. \\
+\textit{syndrome}, \textit{syndrome set}, \textit{logical syndromes}, \textit{herald}, \textit{Bell outcomes} & Labels of the classical outputs (stubs): one syndrome; all syndromes of an encoder or decoder; the outcomes of a swap's Bell-state measurement; the success flag of a distillation or a post-selection; the outcomes of a teleportation-based EC step or decoder. \\
 FT, bare & Fault-tolerant and bare versions of a gadget or protocol. FT: verified cat states, $r=3$ folded by \code{agree}, transversal swap. Bare: one ancilla, $r=1$, logical swap. \\
 \bottomrule
 \end{tabular}
@@ -291,6 +329,9 @@ logical gates & \verb|\qlgate[opts]{P_i}{R}|, \verb|\qctrl[opts]{k}| \\
 transmission & \verb|\qtransmit[opts]{wires}{destination}| \\
 swaps & \verb|\qswap[opts]{name}{A}{A_m}{B_m}{B}|, \verb|\qrswap[opts]{name}{L}{R}| \\
 distillation; teleportation EC & \verb|\qdistill[opts]{in}{out}{name}{rounds}|; \verb|\qtele[opts]{name}{D}{A}{B}| \\
+teleport decoder; post-selection & \verb|\qtdecode[opts]{wires}{name}{r}|; \verb|\qpostselect[opts]{wires}{type}{r}| \\
+ideal gadget; ideal span & \verb|[qec ideal]| on any gadget; \verb|\qideal{wires}{steps}{label}| \\
+readout & \verb|\qevaluate{k}{F}| (the other end $k$ rows below, that cell empty) \\
 routed syndrome set & \verb|\qencode[qec to=k]...| (decoder $k$ rows below, same column) \\
 node band; site; zoom-in & \verb|\qnode{rows}{name}|; \verb|\qsite{wires}{steps}{name}|; \verb|\qexpand[...]{name}| \\
 composition diagram & \verb|\qchain[labels=codes]{n_R}{placement}{codes}| \\

@@ -78,7 +78,7 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
 
 ## P2c: glyphs for the AdaptiveDistillation.jl gadgets (decided, see GLYPHS.md)
 
-16. `\qtdecode`, `qec ideal`, `\qideal`, `\qevaluate`, `\qpostselect` as specified in `GLYPHS.md`.
+16. ~~**Glyphs.**~~ Done in v0.14. `\qtdecode`, `qec ideal`, `\qideal`, `\qevaluate`, `\qpostselect` as specified in `GLYPHS.md`.
     Then redraw the FT end decode in the four FT examples and `s6_full_*_ft` (ideal teleport decode,
     level stays 3, `\qevaluate` across A and B) and update `check_protocol`. Acceptance: one test
     per glyph with geometry checks, error tests for `\qevaluate`'s k, reference-sheet rows, manual

@@ -1,0 +1,10 @@
+% Expected-failure test: \qevaluate reaching above the first row.
+% expect: Package qultikz Error: \qevaluate in cell 2-2: k=-2 reaches row 0, above the first row
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}
+  & & \\
+  & \qevaluate{-2}{F} &
+\end{quantikz}
+\end{document}

@@ -1,4 +1,6 @@
-%% CCC on a three-repeater chain (A-R1-R2-R3-B) with 913 in every round, bare version: bare syndrome extraction with r = 1, logical swaps, no end decode.
+%% CCC on a three-repeater chain (A-R1-R2-R3-B) with 913 in every round, bare version: bare syndrome extraction with r = 1, logical swaps,
+%   then an ideal decode of each end block (\qtdecode[qec ideal]: the block keeps level 3) and the
+%   readout of the pair (\qevaluate), as in the v6 paper's main results.
 %   round 1 (C_1) on the four links; swaps at R1 and R3;
 %   round 2 (C_2) on A-R2 and R2-B;     swap at R2;
 %   round 3 (C_3) on A-B.
@@ -12,15 +14,16 @@
 \documentclass[border=8pt]{standalone}
 \usepackage{amsmath}
 \usepackage{qultikz}
+\qecset{legacy look}% drawn in v0.14; to be regenerated in the v1.0 look by AdaptiveDistillation.jl (LANGUAGE_PROPOSAL.md, step 8)
 \begin{document}
 \begin{quantikz}[row sep={1.25cm,between origins}, column sep=0.3cm]
-  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  & \qencode[qec to=3]{1}{913}{1} & \lvl[qec count=9]{2} &  &  & \qencode[qec to=7]{1}{913}{1} & \lvl{3} & \\
-  \qnode{2}{$R_1$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} & \qrswap[qec out={}]{logical}{}{} &  &  &  &  &  &  &  & \\
-  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  &  &  &  &  &  &  & \\
-  \qnode{2}{$R_2$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} &  & \lvl[qec count=9]{2} & \qdecode{1}{outer}{1} & \lvl[qec count=9]{2} & \qrswap[qec out={}]{logical}{}{} &  &  &  & \\
-  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  & \qencode[qec to=3]{1}{913}{1} & \lvl[qec count=9]{2} &  &  &  &  & \\
-  \qnode{2}{$R_3$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} & \qrswap[qec out={}]{logical}{}{} &  &  &  &  &  &  &  & \\
-  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  &  &  &  &  &  &  & \\
-  \qnode{1}{$B$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} &  & \lvl[qec count=9]{2} & \qdecode{1}{outer}{1} & \lvl[qec count=9]{2} &  & \lvl{3} & \qdecode{1}{outer}{1} & \lvl{3} & 
+  \qsource{2}{Bell}{}{}\qnode{1}{$A$} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  & \qencode[qec to=3]{1}{913}{1} & \lvl[qec count=9]{2} &  &  & \qencode[qec to=7]{1}{913}{1} & \lvl{3} & \qtdecode[qec ideal, qec out={}]{1}{teleport}{} & \lvl{3} & \qevaluate{7}{F} & \\
+  \qnode{2}{$R_1$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} & \qrswap[qec out={}]{logical}{}{} &  &  &  &  &  &  &  & &  & & \\
+  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  &  &  &  &  &  &  & &  & & \\
+  \qnode{2}{$R_2$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} &  & \lvl[qec count=9]{2} & \qdecode{1}{outer}{1} & \lvl[qec count=9]{2} & \qrswap[qec out={}]{logical}{}{} &  &  &  & &  & & \\
+  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  & \qencode[qec to=3]{1}{913}{1} & \lvl[qec count=9]{2} &  &  &  &  & &  & & \\
+  \qnode{2}{$R_3$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} & \qrswap[qec out={}]{logical}{}{} &  &  &  &  &  &  &  & &  & & \\
+  \qsource{2}{Bell}{}{} & \lvl[qec count=729]{0} &  &  & \qencode[qec to=1]{1}{913}{1} & \lvl[qec count=81]{1} &  &  &  &  &  &  &  &  & &  & & \\
+  \qnode{1}{$B$} & \lvl[qec count=729]{0} & \qchannel{} & \lvl[qec count=81]{1} & \qdecode{1}{lookup}{1} & \lvl[qec count=81]{1} &  & \lvl[qec count=9]{2} & \qdecode{1}{outer}{1} & \lvl[qec count=9]{2} &  & \lvl{3} & \qdecode{1}{outer}{1} & \lvl{3} & \qtdecode[qec ideal, qec out={}]{1}{teleport}{} & \lvl{3} & &  
 \end{quantikz}
 \end{document}

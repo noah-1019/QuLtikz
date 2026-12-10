@@ -1,0 +1,11 @@
+%% Drawing for notation.tex: node_ideal.  `make paper-figs` builds it into
+%% ../notation_figs/node_ideal.pdf, which notation.tex includes.
+\documentclass[border=1pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{quantikz}[row sep={0.75cm,between origins}]
+  \qideal{2}{2}{ideal} & \qencode[qec out={}]{1}{913}{} & \\
+  & \qdecode[qec out={}]{1}{lookup}{} &
+\end{quantikz}
+\end{document}

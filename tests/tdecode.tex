@@ -1,0 +1,29 @@
+% Regression test: \qtdecode, the teleport decoder (TeleportDecoder), and the qec ideal key.
+% scripts/check.py asserts:
+%   * three hexagons (the \qtele shape on one row; the last spans two rows)
+%   * the wire after each hexagon is logical (thick): the decoder keeps the level
+%   * stubs: `Bell outcomes' under diagrams 1 and 3, none under diagram 2 (qec out={})
+%   * the corner notes read r=3 (diagram 1) and r (diagram 3, symbolic)
+%   * exactly one pattern fill, on diagram 2's hexagon (qec ideal), inside its outline
+\documentclass[border=6pt,varwidth]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\qecset{legacy look}% v0.14 look, which these assertions describe (the v1.0 look: tests/v1-look.tex)
+\begin{document}
+\begin{quantikz}
+  & \lvl{3} & \qtdecode{1}{teleport}{3} & & 
+\end{quantikz}
+
+\vspace{1cm}
+
+\begin{quantikz}
+  & \lvl{3} & \qtdecode[qec ideal, qec out={}]{1}{teleport}{} & & 
+\end{quantikz}
+
+\vspace{1cm}
+
+\begin{quantikz}[row sep={0.8cm,between origins}]
+  & \lvl{2} & \qtdecode{2}{teleport}{r} & & \\
+  & \lvl{2} & & & 
+\end{quantikz}
+\end{document}
