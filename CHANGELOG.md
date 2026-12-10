@@ -41,9 +41,8 @@ The drawing language of `LANGUAGE_PROPOSAL.md` (decisions A–G), phase 1. **The
 - Tests: `v1-look` (geometry of every new mark, the routed arrow, the header and the tree, and
   legacy look restoring the old stubs); six expected-failure tests (`route-col`, `route-nocell`,
   `header-steps`, `header-past`, `tree-bands`, `tree-placement`). The tests `tdecode`,
-  `postselect`, `compact`, `repeater`, `distill`, `level-colors` and `stubs`, and the four 3R
-  examples, now set `\qecset{legacy look}`: their assertions describe the v0.14 look, and the
-  examples will be regenerated in the v1.0 look by AdaptiveDistillation.jl. `check.py`: marks are
+  `postselect`, `compact`, `repeater`, `distill`, `level-colors` and `stubs` now set
+  `\qecset{legacy look}`: their assertions describe the v0.14 look. `check.py`: marks are
   not counted as gadget drawings; a stub-label check ignores text inside a gadget; the evaluate
   check compares row 1's wire width on the two sides of the diamond (it compared it with a fixed
   logical width, which is now level-dependent).

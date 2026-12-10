@@ -620,8 +620,7 @@ diagrams (\texttt{composition\_3r.tex}). \texttt{make} builds them into
 \texttt{build/examples/}, and \texttt{make check} checks their structure: the encoders,
 decoders and swaps, where each round's syndromes go, and the order of swaps and rounds.
 The FT versions use $r=3$ and transversal swaps, the bare ones $r=1$ and logical swaps.
-They are still drawn in the legacy look, and will be regenerated in the v1.0 look by
-AdaptiveDistillation.jl.
+The FT versions carry the \textsf{FT} mark on every encoder, decoder and swap.
 Both end, as in the paper's main results, with an ideal decode of each end block
 (\verb|\qtdecode[qec ideal]|, the blocks keep level 3) and the readout (\cs{qevaluate}). The decoders read \textit{lookup} at level 1 and
 \textit{outer} at levels 2 and 3, so \textit{logical} only ever names a swap.
