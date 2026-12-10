@@ -84,6 +84,31 @@ first and record his answer in `CLAUDE.md` (Open questions section) before codin
     per glyph with geometry checks, error tests for `\qevaluate`'s k, reference-sheet rows, manual
     entries, notation.tex rows, all three engines.
 
+## P2d: the v1.0 language, phase 2 (LANGUAGE_PROPOSAL.md plan, FIGURE_LANGUAGE.md "Roadmap")
+
+17. ~~**Legend.**~~ Done in v1.1. `\qlegend[columns=N]{items}`, `\qecset{ft legend=...}` and
+    `\qecset{legend rounds=R}` (a badge only where `r` departs from the legend), decision B.
+18. ~~**The legend in the figures.**~~ Done in v1.2, as part of FIGURE_LANGUAGE.md's "What the language
+    adopts" (C4's rule: every figure names its zoom level and carries a legend). The four 3R circuits carry
+    `\qlegend{zoom=gadget, ...}` with `legend rounds` (3 FT, 1 bare; no badges left) and, FT, `ft legend`;
+    `composition_3r` carries `zoom=network`. `check_protocol` reads the legend. The `s6_protocol_*` copies in
+    `paper_figs/` are rebuilt, so the v7 draft's copies need refreshing (tell Noah).
+19. ~~**Standalone shapes.**~~ Done in v1.2: `\qgadget[opts]{kind}{text}` (`tests/free-gadgets.tex` checks a
+    free decoder against the same decoder in a circuit: outline and FT pill).
+20. **The time view.** Built in v1.2 (`qtimeview`, `tests/timeview.tex`) from the page-4 mock-up, with made-up
+    durations. Still NEEDS-NOAH: how a link is timed (FIGURE_LANGUAGE.md's open question), so that figures
+    use real durations, and whether the emitter should write time views.
+20b. **Encapsulation and topology views.** Done in v1.2: `\qencap{code/n,...}` (nested blocks, like packet
+    headers) and `qnetwork` (`\qnetnode`, `\qnetlink`, `\qnetspan`, `\qnetprobe`); tests `encap`, `topology`.
+20c. **Interface check when a composite opens** (FIGURE_LANGUAGE.md "What the language adopts", item 4): the
+    zoomed-in view's boundary rows and levels must match the closed box. Generator side (the Julia emitter
+    knows both views); nothing to do in the package, which does not keep a model of the protocol.
+20d. **Later:** a state machine for the herald/retry logic, and collapsible interactive diagrams (SVG with
+    script). Not started.
+21. **Core token layer.** FIGURE_LANGUAGE.md phase 1: move the style values (level widths, fonts, mark sizes,
+    band and hatch tones; the X/Z colours once decided) into one token file that every library reads.
+    Waits on the colour question (FIGURE_LANGUAGE.md "Open questions").
+
 ## P4: generating figures from Julia (separate work, coordinate with Noah)
 
 15. A small emitter in Noah's Julia framework (or a `julia/` folder here) that turns a

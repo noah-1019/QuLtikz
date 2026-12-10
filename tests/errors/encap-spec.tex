@@ -1,0 +1,7 @@
+% Expected-failure test: \qencap with a code written without its block length.
+% expect: Package qultikz Error: \qencap: each code must be written code/n, n a positive integer, got `513'
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qencap{913/9, 513}
+\end{document}

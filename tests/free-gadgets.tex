@@ -1,0 +1,31 @@
+% Regression test: \qgadget, the gadget bodies outside quantikz (v1.2, ROADMAP item 19).
+% scripts/check.py asserts:
+%   * the decoder drawn free (minimum width 2cm) and the same decoder in a circuit have the same
+%     outline (a trapezoid, wide side up, the wide side 2 x 3mm wider than the narrow one), and
+%     both carry the FT pill on the same corner
+%   * the free encoder is a wedge (its right side 2 x 1.8mm taller than its left)
+%   * every kind compiles; the swap's text is turned up
+\documentclass[border=8pt,varwidth=20cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{tikzpicture}
+  \qgadget[at={(0,0)}, minimum width=2cm, qec ft]{decoder}{lookup}
+  \qgadget[at={(3,0)}]{encoder}{913}
+  \qgadget[at={(4.5,0)}, minimum height=1.6cm]{swap}{transversal}
+  \qgadget[at={(6,0)}]{source}{Bell}
+  \qgadget[at={(7.6,0)}]{extract}{$ZZ$}
+  \qgadget[at={(9,0)}]{postselect}{913}
+  \qgadget[at={(10.8,0)}]{convert}{$A\to B$}
+  \qgadget[at={(12,0)}]{measure}{$X$}
+  \qgadget[at={(13.4,0)}, minimum height=1cm]{distill}{2:1}
+  \qgadget[at={(15,0)}]{composite}{round}
+  \qgadget[at={(16.5,0)}]{box}{$H$}
+\end{tikzpicture}
+
+\vspace{1cm}
+
+\begin{quantikz}[column sep=0.6cm]
+  & \lvl{1} & \qdecode[qec ft, minimum width=2cm]{1}{lookup}{} & \lvl{1} &
+\end{quantikz}
+\end{document}

@@ -1,0 +1,7 @@
+% Expected-failure test: \qlegend with an option it does not know (items go in the braces).
+% expect: Package qultikz Error: \qlegend: unknown option `ft' (the option is columns=N)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qlegend[ft]{ideal}
+\end{document}

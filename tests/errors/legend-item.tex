@@ -1,0 +1,7 @@
+% Expected-failure test: \qlegend with an item it does not know.
+% expect: Package qultikz Error: \qlegend: unknown item `fault tolerant' (the items are zoom, levels, ft, badge, herald, corrects, ideal, classical, outcome, readout, wait, channel)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qlegend{levels, fault tolerant}
+\end{document}

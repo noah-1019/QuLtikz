@@ -1,0 +1,7 @@
+% Expected-failure test: \qgadget with a kind it does not know.
+% expect: Package qultikz Error: \qgadget: unknown kind `encode' (the kinds are source, encoder, extract, decoder, postselect, swap, convert, measure, distill, composite, box)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{tikzpicture}\qgadget{encode}{913}\end{tikzpicture}
+\end{document}

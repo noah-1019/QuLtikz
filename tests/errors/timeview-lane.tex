@@ -1,0 +1,7 @@
+% Expected-failure test: a time-view gadget on a lane nobody declared.
+% expect: Package qultikz Error: \qtgadget: unknown lane `C' (declare it with \qtlane)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{qtimeview}\qtlane{A}{A}\qtgadget{A,C}{0}{2}{source}{Bell}\end{qtimeview}
+\end{document}

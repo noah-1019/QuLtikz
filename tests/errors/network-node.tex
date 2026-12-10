@@ -1,0 +1,7 @@
+% Expected-failure test: a link to a node nobody declared.
+% expect: Package qultikz Error: \qnetlink: unknown node `C' (declare it with \qnetnode)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{qnetwork}\qnetnode{A}{0,0}{A}\qnetlink{A}{C}\end{qnetwork}
+\end{document}

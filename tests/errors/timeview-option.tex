@@ -1,0 +1,7 @@
+% Expected-failure test: qtimeview with an option it does not know.
+% expect: Package qultikz Error: qtimeview: unknown option `width' (the options are unit, lane sep, gadget height, band room, end)
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\begin{qtimeview}[width=3cm]\qtlane{A}{A}\end{qtimeview}
+\end{document}

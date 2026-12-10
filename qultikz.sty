@@ -12,18 +12,23 @@
 %%   * v1.0 marks (2026-12-09): an FT pill, white badges for settings (rounds), a flag for a
 %%     gadget that can reject the run, classical data as arrows to whoever uses it.
 %%     \qecset{legacy look} draws everything as v0.14 did.
+%%   * v1.1 (2026-12-10): \qlegend states the figure's settings once (the FT settings, the
+%%     rounds), so a badge marks only a gadget that departs from them (\qecset{legend rounds}).
+%%   * v1.2 (2026-12-10): views beyond the circuit, borrowed from classical practice: gadget
+%%     bodies outside quantikz (\qgadget), the time view (qtimeview), the encapsulation view
+%%     (\qencap), the topology with an overlay (qnetwork); the legend names the zoom level.
 %%
 %% Requires quantikz >= 1.0 (the "quantikz2" library).
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{qultikz}[2026/12/09 v1.0 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
+\ProvidesPackage{qultikz}[2026/12/10 v1.2 QuLtikz: gadget-level QEC protocol diagrams for quantikz]
 
 \RequirePackage{tikz}
 \RequirePackage{quantikz}
 \RequirePackage{graphicx}
 \RequirePackage{etoolbox}
 \usetikzlibrary{decorations.markings,decorations.pathmorphing,patterns,shapes.geometric,
-  shapes.symbols,arrows.meta}
+  shapes.symbols,shapes.multipart,arrows.meta}
 
 % quantikz version guard: the hooks below were written against quantikz 1.0.1
 % (2023/05/24).  A different date is not an error (the hooks check for what they need and
@@ -69,6 +74,9 @@
 \newdimen\qec@treegap   \qec@treegap=24pt  % \qtree: from the node bands' left edge to the spine
 \newdimen\qec@treesep   \qec@treesep=1cm   % \qtree: between the columns of two tree levels
 \newdimen\qec@headrise  \qec@headrise=7pt  % \qheader: its bracket above the first row
+\newdimen\qec@legsep    \qec@legsep=1.4em  % \qlegend: between two entries
+\newdimen\qec@legswatch \qec@legswatch=6mm % \qlegend: length of a level's sample wire
+\def\qec@legrounds{}                        % \qecset{legend rounds}, detokenized (empty: off)
 \newif\ifqec@legacy                         % \qecset{legacy look}: draw as v0.14
 \newif\ifqec@allft                          % \qecset{all ft}: every gadget gets the FT pill
 
@@ -94,6 +102,8 @@
 \newcommand\qecftlabel{FT}
 \newcommand\qecheaderfont{\scriptsize}         % \qheader
 \newcommand\qecsourcecountformat[1]{{\times}#1}% \qsource[qec count=N], math mode
+\newcommand\qecftlegend{}                      % the FT settings, stated once (\qlegend's ft entry)
+\newcommand\qeclegendfont{\scriptsize}         % \qlegend
 % expandable: \qec@iflegacy{v0.14 tokens}{v1.0 tokens}
 \def\qec@iflegacy{\ifqec@legacy\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
 
@@ -160,6 +170,12 @@
   tree gap/.code         = {\global\qec@treegap=\dimexpr#1\relax},
   tree level sep/.code   = {\global\qec@treesep=\dimexpr#1\relax},
   level tag pad/.code    = {\global\qec@tagpad=\dimexpr#1\relax},
+  % v1.1: the legend (\qlegend)
+  ft legend/.code        = {\gdef\qecftlegend{#1}},
+  legend rounds/.code    = {\xdef\qec@legrounds{\detokenize{#1}}\gdef\qec@legroundsraw{#1}},
+  legend font/.code      = {\gdef\qeclegendfont{#1}},
+  legend sep/.code       = {\global\qec@legsep=\dimexpr#1\relax},
+  legend swatch/.code    = {\global\qec@legswatch=\dimexpr#1\relax},
 }
 \newcommand\qecset[1]{\pgfkeys{/qec,#1}}
 
@@ -472,6 +488,10 @@
   qec ft/.default    = true,
   qec no ft/.code    = {\qec@ftfalse},  % sources, composites: no pill from \qecset{all ft}
   qec badge/.code    = {\def\qec@badge{#1}},
+  % v1.1: the rounds badge of an encoder or decoder (#1 = its r, as written), dropped when r is
+  % \qecset{legend rounds}: the legend states it once, and a badge marks only a departure
+  qec rounds badge/.code = {\ifblank{#1}{}{\edef\qec@tmp{\detokenize{#1}}%
+    \ifx\qec@tmp\qec@legrounds\else\def\qec@badge{\qec@rtext{#1}}\fi}},
   qec herald/.code   = {\qec@heraldtrue},
   qec outcome/.code  = {\def\qec@outcome{#1}},
   qec stub in/.code  = {\qec@stubintrue},
@@ -935,7 +955,7 @@
                          \unexpanded{#1}, qec finish}]%
     {{\hskip\qec@scaled{\qec@w{#2}}{\qec@funw}\qec@vbody{\qec@w{#2}}{\offinterlineskip
        \qec@namebox{#3}\qec@fieldline{\qecroundslabel}{#4}}\hskip\qec@scaled{\qec@w{#2}}{\qec@fanw}}}}%
-  {\gate[wires=\qec@w{#2}, style={qec wedge, qec badge={\ifblank{#4}{}{\qec@rtext{#4}}},
+  {\gate[wires=\qec@w{#2}, style={qec wedge, qec rounds badge={\unexpanded{#4}},
                          \unexpanded{#1}, qec finish}]%
     {{\qec@vbody{\qec@w{#2}}{\qec@namebox{#3}}}}}%
   \qec@tail\qencode{#2}{#1}\qec@route\qencode}
@@ -959,7 +979,7 @@
                          qec note se={\ifblank{#4}{}{\qec@rtext{#4}}}, \unexpanded{#1}, qec finish}]%
     {{\ifblank{#4}{\text{#3}}{\qec@notepad{\qec@rtext{#4}}\text{#3}\qec@notepad{\qec@rtext{#4}}}}}}%
   {\gate[wires=\qec@w{#2}, style={qec trap, qec double top, qec stub in,
-                         qec badge={\ifblank{#4}{}{\qec@rtext{#4}}}, \unexpanded{#1}, qec finish}]%
+                         qec rounds badge={\unexpanded{#4}}, \unexpanded{#1}, qec finish}]%
     {{\text{#3}}}}%
   \qec@tail\qdecode{#2}{#1}}
 
@@ -976,7 +996,7 @@
     {{\qec@notepadtwo{#3}{\ifblank{#4}{}{\qec@rtext{#4}}}\text{\qecpostselectlabel}%
       \qec@notepadtwo{#3}{\ifblank{#4}{}{\qec@rtext{#4}}}}}}%
   {\gate[wires=\qec@w{#2}, style={qec trap, qec herald,
-                         qec badge={\ifblank{#4}{}{\qec@rtext{#4}}}, \unexpanded{#1}, qec finish}]%
+                         qec rounds badge={\unexpanded{#4}}, \unexpanded{#1}, qec finish}]%
     {{\ifblank{#3}{\text{\qecpostselectlabel}}{\text{#3}}}}}%
   \qec@tail\qpostselect{#2}{#1}}
 
@@ -1141,7 +1161,7 @@
                          qec note se={\ifblank{#4}{}{\qec@rtext{#4}}}, \unexpanded{#1}, qec finish}]%
     {{\ifblank{#4}{\text{#3}}{\qec@notepad{\qec@rtext{#4}}\text{#3}\qec@notepad{\qec@rtext{#4}}}}}}%
   {\gate[wires=\qec@w{#2}, style={qec trap, qec double top,
-                         qec badge={\ifblank{#4}{}{\qec@rtext{#4}}}, \unexpanded{#1}, qec finish}]%
+                         qec rounds badge={\unexpanded{#4}}, \unexpanded{#1}, qec finish}]%
     {{\text{#3}}}}%
   \qec@tail\qtdecode{#2}{#1}}
 
@@ -1395,6 +1415,146 @@
      \PackageError{qultikz}{\string\qheader\space in column #1 reaches column #2, past the
        diagram's last column}{\qec@help}%
      \endgroup}}
+
+%% ------------------------------------------------------------------
+%% The legend (v1.1; decision B of LANGUAGE_PROPOSAL.md, "The gadget grammar" in
+%% FIGURE_LANGUAGE.md): the figure's settings stated once, so the FT pill can stand alone and a
+%% badge marks only a gadget that departs from them.
+%% ------------------------------------------------------------------
+% \qlegend[opts]{items}   a key to the marks a figure uses.  Text, not a quantikz cell: put it
+%   under the circuit.  <items> is a comma list, drawn in that order; each entry is the mark,
+%   drawn with the figure's own styles and \qecset settings, then a caption.  Every item but
+%   levels takes its caption as a value (ft={...}) in place of the default:
+%     levels[=R]  sample wires of levels 0..R (default 3), or of the listed levels
+%                 (levels={1,R-1,R}), each at the width and colour its wires get
+%     ft          the FT pill: `fault tolerant', then `: ' and \qecset{ft legend} if it is set
+%     badge       a badge: `r=3 unless a badge says otherwise' under \qecset{legend rounds=3},
+%                 else `departs from the legend's settings'
+%     herald      the flag              corrects   a decoder's doubled edge
+%     ideal       the hatch             classical  a classical arrow
+%     outcome     an outcome tag        readout    \qevaluate's diamonds and dotted line
+%   [columns=N]: an N-column table; the default, columns=0, runs the entries on like words, so
+%   they break between entries at the end of a line.
+\newcommand\qeclegendlevelname{level}
+\newcommand\qeclegendftname{fault tolerant}
+\newcommand\qeclegendbadge{departs from the legend's settings}
+\newcommand\qeclegendbadgerounds[1]{#1 unless a badge says otherwise}
+\newcommand\qeclegendherald{can reject the run (herald)}
+\newcommand\qeclegendcorrects{corrects (decoder)}
+\newcommand\qeclegendideal{ideal (noiseless)}
+\newcommand\qeclegendclassical{classical data, to whoever uses it}
+\newcommand\qeclegendoutcome{where an outcome goes}
+\newcommand\qeclegendoutcometag{frame}
+\newcommand\qeclegendreadout{where a fidelity is read}
+\newcommand\qeclegendwait{a memory waiting (memory noise acts)}
+\newcommand\qeclegendchannel{a noisy channel (qubits in flight)}
+\newcommand\qeclegendzoom[1]{#1 view}
+% the zoom ladder of FIGURE_LANGUAGE.md, coarse to fine; a figure names its rung (C4's rule)
+\def\qec@zoomlevels{network,round,gadget,gate,pauli}
+% the zoom item's mark: the five rungs as dots, coarse to fine, the figure's own filled
+\def\qec@legzoom#1{\foreach\qec@z[count=\qec@i] in \qec@zoomlevels{%
+    \ifnum\qec@i>\@ne\draw[thin] ({(\qec@i-2)*5pt+1.6pt},0) -- ({(\qec@i-1)*5pt-1.6pt},0);\fi
+    \ifdefstring{\qec@z}{#1}{\fill}{\draw[thin, fill=\qec@bg]} ({(\qec@i-1)*5pt},0) circle[radius=1.6pt];}}
+\def\qec@legzoomentry#1{%
+  \@expandtwoargs\in@{,\detokenize{#1},}{,\detokenize\expandafter{\qec@zoomlevels},}%
+  \ifin@\qec@legentry{\qec@legzoom{#1}}{\qec@dflt}{\qeclegendzoom{#1}}%
+  \else\PackageError{qultikz}{\string\qlegend: zoom must be one of \qec@zoomlevels, got
+      `\detokenize{#1}'}{\qec@help}\fi}
+\def\qec@legroundsraw{}
+\def\qec@dflt{\qec@dflt}  % marker value: an item given without a caption
+% record one entry: #1 the mark (TikZ code; empty for none), #2 the caption given, #3 the default
+\def\qec@legentry#1#2#3{\def\qec@tmp{#2}%
+  \ifx\qec@tmp\qec@dflt\appto\qec@legitems{\do{#1}{#3}}\else\appto\qec@legitems{\do{#1}{#2}}\fi}
+% one entry as typeset: the mark centred on the text's x-height, a space, the caption
+\def\qec@legbox#1#2{\mbox{\ifblank{#1}{}{\tikz[baseline=-0.5ex]{#1}\ifblank{#2}{}{\enspace}}#2}}
+% a sample wire of level #1 with its number: the same width and colour as a level-#1 row
+\def\qec@legwire#1{\tikz[baseline=-0.5ex]{\tikzset{qec level ink for={#1}}%
+    \edef\qec@k{\qec@lvlkind{#1}}%
+    \draw[\if q\qec@k internal\else qec logical line\fi, qec level ink, -, line cap=butt]
+      (0,0) -- (\qec@legswatch,0);}%
+  \,$\qec@lvltext{#1}$}
+\def\qec@leglevels#1{\qeclegendlevelname
+  \qec@ifnum{#1}{\def\qec@ls{0,...,#1}}{\def\qec@ls{#1}}%
+  \foreach\qec@l in \qec@ls {\enspace\expandafter\qec@legwire\expandafter{\qec@l}}}
+\def\qec@legftcap{\qeclegendftname\ifdefempty\qecftlegend{}{: \qecftlegend}}
+\def\qec@legbadgecap{\ifx\qec@legrounds\@empty\qeclegendbadge
+  \else\qeclegendbadgerounds{\expandafter\qec@rtext\expandafter{\qec@legroundsraw}}\fi}
+\pgfkeys{/qec/legend/.is family, /qec/legend,
+  levels/.code     = {\qec@legentry{}{\qec@dflt}{\qec@leglevels{#1}}},
+  levels/.default  = 3,
+  ft/.code         = {\qec@legentry{\node[qec ft pill] {\qecftlabel};}{#1}{\qec@legftcap}},
+  badge/.code      = {\qec@legentry{\node[qec badge node, anchor=center] {$\qecroundsformat{\cdot}$};}%
+                        {#1}{\qec@legbadgecap}},
+  herald/.code     = {\qec@legentry{\node[qec flag] at (-2.5pt,-3.5pt) {};}{#1}{\qeclegendherald}},
+  corrects/.code   = {\qec@legentry{\node[qec trap, qec double top, /utils/exec={\def\qec@ohcur{2.5pt}},
+                        draw, thickness, fill=\qec@bg, inner sep=0pt, minimum width=9pt,
+                        minimum height=7pt] {};}{#1}{\qeclegendcorrects}},
+  ideal/.code      = {\qec@legentry{\node[draw, thickness, fill=\qec@bg, inner sep=0pt, minimum width=12pt,
+                        minimum height=7pt, qec ideal] {};}{#1}{\qeclegendideal}},
+  classical/.code  = {\qec@legentry{\draw[qec classical] (0,0) -- (14pt,0);}{#1}{\qeclegendclassical}},
+  outcome/.code    = {\qec@legentry{\draw[qec classical, shorten >=0.4pt] (0,0) -- (\qec@outlen,0);
+                        \node[qec outcome tag, anchor=west] at (\qec@outlen,0) {\qeclegendoutcometag};}%
+                        {#1}{\qeclegendoutcome}},
+  readout/.code    = {\qec@legentry{\draw[qec probe line] (0,0) -- (18pt,0);
+                        \node[qec probe] at (0,0) {}; \node[qec probe] at (18pt,0) {};}%
+                        {#1}{\qeclegendreadout}},
+  zoom/.code       = {\qec@legzoomentry{#1}},
+  zoom/.default    = gadget,
+  wait/.code       = {\qec@legentry{\fill[qec wait] (0,-3.5pt) rectangle (14pt,3.5pt);
+                        \draw[internal, -] (0,0) -- (14pt,0);}{#1}{\qeclegendwait}},
+  channel/.code    = {\qec@legentry{\draw[qec send] (0,0) -- (16pt,0);}{#1}{\qeclegendchannel}},
+  wait/.default = \qec@dflt, channel/.default = \qec@dflt,
+  ft/.default = \qec@dflt, badge/.default = \qec@dflt, herald/.default = \qec@dflt,
+  corrects/.default = \qec@dflt, ideal/.default = \qec@dflt, classical/.default = \qec@dflt,
+  outcome/.default = \qec@dflt, readout/.default = \qec@dflt,
+  .unknown/.code   = {\PackageError{qultikz}{\string\qlegend: unknown item `\pgfkeyscurrentname'
+    (the items are zoom, levels, ft, badge, herald, corrects, ideal, classical, outcome, readout, wait,
+    channel)}{\qec@help}},
+}
+\pgfkeys{/qec/legend opts/.is family, /qec/legend opts,
+  columns/.code  = {\def\qec@legcols{#1}},
+  .unknown/.code = {\PackageError{qultikz}{\string\qlegend: unknown option `\pgfkeyscurrentname'
+    (the option is columns=N)}{\qec@help}},
+}
+\newif\ifqec@legpar
+\NewDocumentCommand\qlegend{O{}m}{%
+  \ifvmode\qec@legpartrue\noindent\else\qec@legparfalse\fi
+  \begingroup
+  \def\qec@legcols{0}\let\qec@legitems\@empty
+  \pgfqkeys{/qec/legend opts}{#1}%
+  \qec@ifnum{\qec@legcols}{}{\PackageError{qultikz}{\string\qlegend: columns must be a
+    non-negative integer, got `\detokenize\expandafter{\qec@legcols}'}{\qec@help}\def\qec@legcols{0}}%
+  \pgfqkeys{/qec/legend}{#2}%
+  \qeclegendfont
+  % a legend that starts a paragraph is that paragraph (ended inside the group, so that the
+  % font's line spacing applies), ragged right if the text around it is justified (centred or
+  % ragged text keeps its alignment); inline, it runs on in the text
+  % (\the gives characters of catcode 12, so compare with a detokenized string)
+  \ifqec@legpar\edef\qec@tmp{\the\rightskip}\edef\qec@tmpa{\detokenize{0.0pt}}%
+    \ifx\qec@tmp\qec@tmpa\raggedright\fi\fi
+  % room between lines for the marks, which are taller than the caption's letters
+  \baselineskip=1.7\baselineskip\def\arraystretch{1.6}%
+  \ifnum\qec@legcols=\z@\qec@legflow\else\qec@legtable\fi
+  \ifqec@legpar\par\fi
+  \endgroup}
+% the entries run on, with breakable glue between them
+\def\qec@legflow{\let\qec@legsepnow\relax
+  \def\do##1##2{\qec@legsepnow\qec@legbox{##1}{##2}%
+    \def\qec@legsepnow{\hskip\qec@legsep plus .5\qec@legsep\relax}}%
+  \qec@legitems}
+% the entries in a table of \qec@legcols columns, filled row by row
+\def\qec@legtable{%
+  \def\qec@legpre{@{}l}\@tempcnta\@ne
+  \loop\ifnum\@tempcnta<\qec@legcols\relax
+    \appto\qec@legpre{@{\hskip\qec@legsep}l}\advance\@tempcnta\@ne\repeat
+  \appto\qec@legpre{@{}}%
+  \let\qec@legbody\@empty\@tempcnta\z@
+  \def\do##1##2{\ifnum\@tempcnta=\qec@legcols\relax\appto\qec@legbody{\\}\@tempcnta\z@\fi
+    \ifnum\@tempcnta>\z@\appto\qec@legbody{&}\fi
+    \appto\qec@legbody{\qec@legbox{##1}{##2}}\advance\@tempcnta\@ne}%
+  \qec@legitems
+  \edef\qec@tmp{\noexpand\begin{tabular}{\unexpanded\expandafter{\qec@legpre}}}%
+  \qec@tmp\qec@legbody\end{tabular}}
 
 % \qtree[opts]{n_R}{placement}{codes}   the swap tree in the left margin of a repeater circuit
 %   (v1.0, item 7 of LANGUAGE_PROPOSAL.md): \qchain turned on its side, its nodes on the
@@ -1833,6 +1993,341 @@
       }
   }
 \ExplSyntaxOff
+
+%% ------------------------------------------------------------------
+%% Views beyond the circuit (v1.2), from FIGURE_LANGUAGE.md "Borrowed from classical practice":
+%% free gadgets (any width, outside quantikz), the time view (a space-time / sequence diagram),
+%% the encapsulation view of concatenated codes (packet headers), and the topology with its
+%% overlay.  Every view uses the circuit's channels: a body's shape is its kind, thickness is
+%% the level, a double arrow is classical data, a diamond is where a fidelity is read.
+%% ------------------------------------------------------------------
+% layers of these pictures: node bands, waiting memories, lifelines and links, then the rest
+\pgfdeclarelayer{qecband}\pgfdeclarelayer{qecwait}\pgfdeclarelayer{qecline}
+\def\qec@viewlayers{\pgfsetlayers{background,qecband,qecwait,qecline,main}}
+% a line drawn as a level-#1 wire: quantikz's width for 0, else \qecset{level widths} or
+% logical wire width, and the level's colour (level colors); legacy look: no level widths
+\tikzset{
+  qec level line/.style = {qec level ink for={#1}, /utils/exec={\edef\qec@k{\qec@lvlkind{#1}}},
+                           qec level base, qec level ink},
+  qec level base/.code  = {\if q\qec@k\pgfkeysalso{internal}\else\pgfkeysalso{qec logical line}\fi},
+}
+\def\qec@viewerr#1#2{\begingroup\ifdefined\tikzcd@errmessage\let\errmessage\tikzcd@errmessage\fi
+  \PackageError{qultikz}{\string#1: #2}{\qec@help}\endgroup}
+
+% \qgadget[opts]{kind}{text}   a gadget body as a TikZ node, outside quantikz (a time view, a
+%   network figure, any picture): \qgadget[at={(2,0)}, minimum width=2cm, qec ft]{decoder}{lookup}.
+%   The kinds: source, encoder, extract, decoder, postselect, swap (text turned up), convert,
+%   measure, distill, composite, box.  [opts] are TikZ keys (at, name, anchor, minimum width,
+%   minimum height) and the marks (qec ft, qec badge, qec herald, qec outcome, qec ideal).  The
+%   node rectangle is the size asked for; as in a circuit, a trapezoid's wide side and a
+%   wedge's tall side reach past it.
+\tikzset{
+  qec free/.style = {draw, thickness, fill=\qec@bg, inner sep=2pt, outer sep=0pt, minimum height=1.5em,
+                     minimum width=1.5em, align=center, font=\qecnamefont},
+  qec kind source/.style     = {qec block, qec fan, qec no ft},
+  qec kind encoder/.style    = {qec wedge},
+  qec kind extract/.style    = {qec trap},
+  qec kind decoder/.style    = {qec trap, qec double top},
+  qec kind postselect/.style = {qec trap, qec herald},
+  qec kind swap/.style       = {qec block},
+  qec kind convert/.style    = {qec para},
+  qec kind measure/.style    = {qec dshape},
+  qec kind distill/.style    = {qec distill, qec keep=0.5, qec herald},
+  qec kind composite/.style  = {qec composite, qec no ft},
+  qec kind box/.style        = {qec block, qec no ft},
+}
+\def\qec@kinds{source, encoder, extract, decoder, postselect, swap, convert, measure, distill,
+  composite, box}
+\NewDocumentCommand\qgadget{O{}mm}{%
+  \pgfkeysifdefined{/tikz/qec kind #2/.@cmd}%
+    {\node[qec free, qec kind #2, #1, qec finish] {\qec@freetext{#2}{#3}};}%
+    {\qec@viewerr\qgadget{unknown kind `#2' (the kinds are \qec@kinds)}}}
+\def\qec@freetext#1#2{\ifstrequal{#1}{source}{#2\hskip\qec@fanw}%
+  {\ifstrequal{#1}{swap}{\rotatebox{90}{#2}}{\ifstrequal{#1}{distill}{#2\hskip1.2em}{#2}}}}
+
+%% ---- the time view: a space-time (sequence) diagram ----
+% \begin{qtimeview}[unit=4mm, lane sep=1cm, gadget height=0.6cm, end=T] ... \end{qtimeview}
+%   Time runs to the right, so the rows are the circuit's rows (the zoom ladder keeps them): one
+%   lifeline per register, as thick as its level.  A gadget is as wide as it lasts, a message
+%   slopes by its delay, a grey band is a memory waiting (where memory noise acts), and UML's
+%   loop / alt frames replace a badge's rounds and a flag's herald.  Times are plain numbers
+%   (x = t * unit).  Commands, in any order after the lanes they name:
+%     \qtlane[level=R, from=t, to=t]{id}{label}   a register; lanes run top to bottom
+%     \qtband[opts]{first lane}{last lane}{name}  a node's band behind its lanes (like \qnode)
+%     \qtlevel{lane}{t}{R}                        the lane's level changes at t (a number marks it)
+%     \qtgadget[opts]{lanes}{t0}{t1}{kind}{text}  a gadget (\qgadget's kinds) on one lane or the
+%                                                 span of lanes listed ({A} or {A,B})
+%     \qtsend[opts]{lane}{t}{lane}{t}{label}      qubits in flight (wavy), sloped by the latency
+%     \qtmessage[opts]{lane}{t}{lane}{t}{label}   classical data: a double arrow, sloped
+%     \qtwait[opts]{lane}{t0}{t1}{label}          a memory waiting: a grey band on the lifeline
+%     \qtframe[split=t, else=guard]{kind}{lanes}{t0}{t1}{guard}   a combined fragment (loop, alt,
+%                                                 par, opt): a frame with its kind in the corner tag
+%     \qtprobe[opts]{lane}{lane}{t}{label}        where a fidelity is read (\qevaluate's diamonds)
+%     \qtaxis[opts]{t max}{step}{label}           the time axis under the lanes
+\newdimen\qec@tunit \qec@tunit=4mm
+\newdimen\qec@tlsep \qec@tlsep=1cm
+\newdimen\qec@tgh   \qec@tgh=0.6cm
+\newdimen\qec@tbandroom \qec@tbandroom=1.2em
+\newcount\qec@tln
+\pgfkeys{/qec/timeview/.is family, /qec/timeview,
+  unit/.code          = {\qec@tunit=\dimexpr#1\relax},
+  lane sep/.code      = {\qec@tlsep=\dimexpr#1\relax},
+  gadget height/.code = {\qec@tgh=\dimexpr#1\relax},
+  band room/.code     = {\qec@tbandroom=\dimexpr#1\relax},
+  end/.code           = {\xdef\qec@tend{#1}},
+  .unknown/.code      = {\qec@viewerr{qtimeview}{unknown option `\pgfkeyscurrentname'
+    (the options are unit, lane sep, gadget height, band room, end)}},
+}
+\tikzset{
+  qec lane label/.style  = {font=\scriptsize, anchor=east, inner sep=1pt},
+  qec time band/.style   = {qec node band={\qec@nodecolor}},
+  qec time tag/.style    = {font=\qeclevelfont, anchor=south west, inner sep=0.5pt, xshift=1.5pt,
+                            yshift=1.6pt},
+  qec time gadget/.style = {font=\small, inner sep=1pt},
+  qec send/.style        = {internal, decorate, decoration={snake, amplitude=1.3pt, segment length=4pt,
+                            pre length=2pt, post length=2pt}},
+  qec message label/.style = {font=\scriptsize, sloped, above, inner sep=1.5pt},
+  qec wait/.style        = {fill=black!13},
+  qec wait label/.style  = {font=\tiny\itshape, text=black!60, anchor=south, inner sep=1pt},
+  qec frame/.style       = {thin},
+  qec frame tag/.style   = {font=\scriptsize\bfseries, anchor=north west, inner sep=1.6pt},
+  qec frame guard/.style = {font=\scriptsize, anchor=north west, inner sep=1.6pt},
+  qec axis/.style        = {thin, -{Stealth[length=4pt]}},
+  qec axis label/.style  = {font=\tiny, anchor=north, inner sep=1pt},
+}
+\newenvironment{qtimeview}[1][]{%
+  \begingroup
+  \gdef\qec@tend{}\gdef\qec@tmaxt{0}\global\let\qec@tllanes\@empty\global\let\qec@tlbands\@empty
+  \global\qec@tln=\z@\gdef\qec@tlowy{0}%
+  \pgfqkeys{/qec/timeview}{#1}%
+  \begin{tikzpicture}[x=\qec@tunit, y=1cm]\qec@viewlayers}
+  {\qec@tlfinish\end{tikzpicture}\endgroup}
+% remember the latest time mentioned (the default end of the lifelines)
+\def\qec@tseen#1{\pgfmathsetmacro\qec@tmp{max(\qec@tmaxt,#1)}\xdef\qec@tmaxt{\qec@tmp}}
+% \qec@tly{macro}{lane}: the lane's y (in cm) into \qec@y, or an error
+\def\qec@tly#1#2{\ifcsdef{qec@tl@y@#2}{\edef\qec@y{\csname qec@tl@y@#2\endcsname}\qec@tlok}%
+  {\def\qec@y{0}\qec@viewerr#1{unknown lane `#2' (declare it with \string\qtlane)}}}
+\let\qec@tlok\relax
+\pgfkeys{/qec/tlane/.is family, /qec/tlane,
+  level/.code = {\def\qec@tlv{#1}}, from/.code = {\def\qec@tlf{#1}}, to/.code = {\def\qec@tlt{#1}},
+  .unknown/.code = {\qec@viewerr\qtlane{unknown option `\pgfkeyscurrentname' (the options are level,
+    from, to)}},
+}
+\NewDocumentCommand\qtlane{O{}mm}{%
+  \def\qec@tlv{0}\def\qec@tlf{0}\let\qec@tlt\@empty
+  \pgfqkeys{/qec/tlane}{#1}%
+  \global\advance\qec@tln\@ne
+  \pgfmathsetmacro\qec@y{-(\the\qec@tln-1)*\the\qec@tlsep/1cm}%
+  \csxdef{qec@tl@y@#2}{\qec@y}\xdef\qec@tlowy{\qec@y}%
+  \csxdef{qec@tl@lv@#2}{\unexpanded\expandafter{\qec@tlv}}%
+  \csxdef{qec@tl@from@#2}{\qec@tlf}\csxdef{qec@tl@to@#2}{\qec@tlt}%
+  \csgdef{qec@tl@chg@#2}{}%
+  \xappto\qec@tllanes{\noexpand\qec@tlanedraw{#2}}%
+  \qec@tseen{\qec@tlf}\ifx\qec@tlt\@empty\else\qec@tseen{\qec@tlt}\fi
+  \ifblank{#3}{}{\node[qec lane label] at ([xshift=-3pt]\qec@tlf,\qec@y) {#3};}}
+\NewDocumentCommand\qtlevel{mmm}{%
+  \qec@tly\qtlevel{#1}\ifcsdef{qec@tl@chg@#1}{\csgappto{qec@tl@chg@#1}{\qec@tchg{#2}{#3}}}{}%
+  \qec@tseen{#2}}
+\NewDocumentCommand\qtband{O{}mmm}{%
+  \qec@tly\qtband{#2}\qec@tly\qtband{#3}%
+  \gappto\qec@tlbands{\qec@tbanddraw{#2}{#3}{#4}{#1}}}
+% the y of the top and bottom of a list of lanes, and their middle: \qec@ya, \qec@yb, \qec@yc
+\def\qec@tspan#1#2{\def\qec@ya{-1000}\def\qec@yb{1000}%
+  \foreach\qec@l in {#2}{\qec@tly#1{\qec@l}%
+    \pgfmathsetmacro\qec@tmp{max(\qec@ya,\qec@y)}\xdef\qec@ya{\qec@tmp}%
+    \pgfmathsetmacro\qec@tmp{min(\qec@yb,\qec@y)}\xdef\qec@yb{\qec@tmp}}%
+  \pgfmathsetmacro\qec@yc{(\qec@ya+\qec@yb)/2}}
+\NewDocumentCommand\qtgadget{O{}mmmmm}{%
+  \qec@tspan\qtgadget{#2}\qec@tseen{#4}%
+  \pgfmathsetlengthmacro\qec@w{(#4-(#3))*\the\qec@tunit}%
+  \pgfmathsetlengthmacro\qec@h{(\qec@ya-\qec@yb)*1cm+\the\qec@tgh}%
+  \qgadget[qec time gadget, at={({(#3+#4)/2},\qec@yc)}, minimum width=\qec@w, minimum height=\qec@h,
+    #1]{#5}{#6}}
+\NewDocumentCommand\qtsend{O{}mmmmm}{%
+  \qec@tly\qtsend{#2}\let\qec@ys\qec@y\qec@tly\qtsend{#4}\qec@tseen{#5}%
+  \draw[qec send, #1] (#3,\qec@ys) -- node[qec message label] {#6} (#5,\qec@y);}
+\NewDocumentCommand\qtmessage{O{}mmmmm}{%
+  \qec@tly\qtmessage{#2}\let\qec@ys\qec@y\qec@tly\qtmessage{#4}\qec@tseen{#5}%
+  \draw[qec classical, #1] (#3,\qec@ys) -- node[qec message label] {#6} (#5,\qec@y);}
+\NewDocumentCommand\qtwait{O{}mmmm}{%
+  \qec@tly\qtwait{#2}\qec@tseen{#4}%
+  \begin{pgfonlayer}{qecwait}
+    \fill[qec wait, #1] ([yshift=-3.5pt]#3,\qec@y) rectangle ([yshift=3.5pt]#4,\qec@y);
+  \end{pgfonlayer}
+  \ifblank{#5}{}{\pgfmathsetmacro\qec@xm{(#3+#4)/2}%
+    \node[qec wait label] at ([yshift=3.5pt]\qec@xm,\qec@y) {#5};}}
+\pgfkeys{/qec/tframe/.is family, /qec/tframe,
+  split/.code = {\def\qec@tfsplit{#1}}, else/.code = {\def\qec@tfelse{#1}},
+  .unknown/.code = {\qec@viewerr\qtframe{unknown option `\pgfkeyscurrentname' (the options are split,
+    else)}},
+}
+\NewDocumentCommand\qtframe{O{}mmmmm}{%
+  \let\qec@tfsplit\@empty\let\qec@tfelse\@empty
+  \pgfqkeys{/qec/tframe}{#1}%
+  \qec@tspan\qtframe{#3}\qec@tseen{#5}%
+  % (more room on top, for the tag)
+  \pgfmathsetlengthmacro\qec@pad{0.5*\the\qec@tgh+12pt}%
+  \pgfmathsetlengthmacro\qec@padb{0.5*\the\qec@tgh+4pt}%
+  \draw[qec frame] ([yshift=\qec@pad]#4,\qec@ya) rectangle ([yshift=-\qec@padb]#5,\qec@yb);
+  \node[qec frame tag] (qec@ftag) at ([yshift=\qec@pad]#4,\qec@ya) {\phantom{#2}};
+  \draw[qec frame, fill=\qec@bg] (qec@ftag.north east) -- ([yshift=2.5pt]qec@ftag.south east)
+    -- ([xshift=-2.5pt]qec@ftag.south east) -- (qec@ftag.south west) -- (qec@ftag.north west) -- cycle;
+  \node[qec frame tag] at (qec@ftag.north west) {#2};
+  \ifblank{#6}{}{\node[qec frame guard] at (qec@ftag.north east) {[#6]};}
+  \ifx\qec@tfsplit\@empty\else
+    \draw[qec frame, dashed] ([yshift=\qec@pad]\qec@tfsplit,\qec@ya) -- ([yshift=-\qec@padb]\qec@tfsplit,\qec@yb);
+    \ifx\qec@tfelse\@empty\else
+      \node[qec frame guard] at ([yshift=\qec@pad]\qec@tfsplit,\qec@ya) {[\qec@tfelse]};\fi
+  \fi}
+\NewDocumentCommand\qtprobe{O{}mmmm}{%
+  \qec@tly\qtprobe{#2}\let\qec@ys\qec@y\qec@tly\qtprobe{#3}\qec@tseen{#4}%
+  \begin{pgfonlayer}{qecline}\draw[qec probe line] (#4,\qec@ys) -- (#4,\qec@y);\end{pgfonlayer}
+  \node[qec probe, #1] at (#4,\qec@ys) {};\node[qec probe, #1] at (#4,\qec@y) {};
+  \ifblank{#5}{}{\pgfmathsetmacro\qec@tmp{max(\qec@ys,\qec@y)}%
+    \node[qec probe label, anchor=south] at ([yshift=4.5pt]#4,\qec@tmp) {$#5$};}}
+\NewDocumentCommand\qtaxis{O{}mmm}{%
+  \pgfmathsetmacro\qec@tmp{\qec@tlowy-0.5*\the\qec@tgh/1cm-0.45}%
+  \draw[qec axis, #1] (0,\qec@tmp) -- ([xshift=6pt]#2,\qec@tmp)
+    node[anchor=west, font=\scriptsize, inner sep=1pt] {#4};
+  \foreach\qec@t in {0,#3,...,#2}{\draw[thin] (\qec@t,\qec@tmp) -- ++(0,-2pt)
+    node[qec axis label] {\pgfmathprintnumber{\qec@t}};}}
+% at \end{qtimeview}: the bands, then every lane's lifeline and its level numbers
+\def\qec@tlfinish{%
+  \ifx\qec@tend\@empty\let\qec@tend\qec@tmaxt\fi
+  \qec@tlbands\qec@tllanes}
+\def\qec@tbanddraw#1#2#3#4{% first lane, last lane, name, opts
+  \qec@tspan\qtband{#1,#2}%
+  \pgfmathsetmacro\qec@tmp{0.5*\the\qec@tlsep/1cm-0.06}%
+  \begin{pgfonlayer}{qecband}
+    \path[qec time band, #4] ([xshift=-\qec@tbandroom]0,\qec@ya+\qec@tmp)
+      rectangle ([xshift=6pt]\qec@tend,\qec@yb-\qec@tmp);
+  \end{pgfonlayer}
+  \ifblank{#3}{}{\node[qec node name={\qec@nodecolor}, anchor=east]
+    at ([xshift=-\qec@tbandroom-3pt]0,\qec@yc) {#3};}}
+\def\qec@tlanedraw#1{%
+  \edef\qec@y{\csname qec@tl@y@#1\endcsname}%
+  \edef\qec@lt{\csname qec@tl@from@#1\endcsname}%
+  \edef\qec@lv{\csname qec@tl@lv@#1\endcsname}%
+  \edef\qec@to{\csname qec@tl@to@#1\endcsname}\ifx\qec@to\@empty\let\qec@to\qec@tend\fi
+  \qec@ttag\qec@lt\qec@lv
+  \def\qec@tchg##1##2{\qec@tseg{##1}\def\qec@lt{##1}\def\qec@lv{##2}\qec@ttag\qec@lt\qec@lv}%
+  \csname qec@tl@chg@#1\endcsname
+  \qec@tseg\qec@to}
+% the lifeline from \qec@lt to #1 at level \qec@lv; the level's number at a start or a change
+\def\qec@tseg#1{\begin{pgfonlayer}{qecline}
+    \edef\qec@tmp{\noexpand\draw[qec level line={\qec@lv}, -, line cap=butt] (\qec@lt,\qec@y) -- (#1,\qec@y);}%
+    \qec@tmp
+  \end{pgfonlayer}}
+% (on the lifelines' layer: a gadget that starts there covers it, as it covers the lifeline)
+\def\qec@ttag#1#2{\edef\qec@tmp{\noexpand\node[qec time tag] at (#1,\qec@y)
+  {\noexpand\qeclevelfont$\noexpand\qec@lvltext{#2}$};}%
+  \begin{pgfonlayer}{qecline}\qec@tmp\end{pgfonlayer}}
+
+%% ---- the encapsulation view: concatenated codes drawn like a packet's headers ----
+% \qencap[show=N]{code/n, code/n, ...}   one block of a concatenated code, outermost code first:
+%   \qencap{913/9,513/5} is a level-2 block, 913 wrapping nine level-1 blocks of 513, each
+%   wrapping five qubits.  Each block is a header (the code, n) and its payload (the blocks of the
+%   level below), with an outline as thick as its level, as the wires are; a qubit is a dot.
+%   [show=N] (3) draws at most N children of a block: the first N - 1, a dots sign, the last.
+\newcount\qec@encshow
+\tikzset{
+  qec encap block/.style = {draw, qec level line={#1}, rounded corners=2pt, fill=\qec@bg,
+                            rectangle split, rectangle split horizontal, rectangle split parts=2,
+                            rectangle split part align=center, inner xsep=2.5pt, inner ysep=2.5pt},
+  qec encap name/.style  = {font=\small},
+  qec encap n/.style     = {font=\tiny},
+  qec encap tag/.style   = {font=\qeclevelfont, inner sep=0.5pt, label distance=0.5pt},
+  qec qubit/.style       = {fill, circle, inner sep=0pt, minimum size=3.2pt},
+}
+\newcommand\qecencapn[1]{$n{=}#1$}
+\ExplSyntaxOn
+\seq_new:N \g__qec_enc_seq
+% the codes, outermost first, spaces trimmed; \qec@enctop is how many (the outer block's level)
+\cs_new_protected:Npn \qec@encsetlist #1
+  { \seq_gset_from_clist:Nn \g__qec_enc_seq {#1}
+    \xdef \qec@enctop { \seq_count:N \g__qec_enc_seq } }
+\cs_new_protected:Npn \qec@encmapcheck
+  { \seq_map_inline:Nn \g__qec_enc_seq { \qec@encpair ##1 / / \qec@nil {##1} } }
+\cs_new:Npn \qec@encitem #1 { \seq_item:Nn \g__qec_enc_seq {#1} }
+\ExplSyntaxOff
+\newif\ifqec@encok
+\NewDocumentCommand\qencap{O{}m}{%
+  \begingroup
+  \qec@encshow=3
+  \pgfkeys{/qec/encap/.cd, show/.code={\qec@ifnum{##1}{\qec@encshow=##1\relax}%
+      {\qec@viewerr\qencap{show must be a positive integer, got `\detokenize{##1}'}}},
+    .unknown/.code={\qec@viewerr\qencap{unknown option `\pgfkeyscurrentname' (the option is show)}}}%
+  \pgfqkeys{/qec/encap}{#1}%
+  \ifnum\qec@encshow<\@ne\qec@encshow=\@ne\fi
+  \qec@encsetlist{#2}\qec@encoktrue\qec@encmapcheck
+  \ifnum\qec@enctop=\z@\qec@encoktrue\qec@encbad{}\fi
+  \ifqec@encok\qec@encblock{\qec@enctop}\fi
+  \endgroup}
+% check one `code/n'
+\def\qec@encpair#1/#2/#3\qec@nil#4{\qec@ifnum{#2}{\ifnum#2>\z@\else\qec@encbad{#4}\fi}%
+  {\qec@encbad{#4}}}
+\def\qec@encbad#1{\global\qec@encokfalse\qec@viewerr\qencap{each code must be written code/n, n a
+  positive integer, got `\detokenize{#1}'}}
+% the block at level #1: its code is item (top - #1 + 1)
+\def\qec@encblock#1{%
+  \edef\qec@tmp{\qec@encitem{\the\numexpr\qec@enctop-#1+1\relax}}%
+  \expandafter\qec@encsplit\qec@tmp\qec@nil{#1}}
+% (the level's number only on the outermost block: each block inside is one level lower, and
+% its outline says so)
+\def\qec@encsplit#1/#2\qec@nil#3{% name, n, level
+  \ifnum#3=\qec@enctop\relax\def\qec@enctag{label={[qec encap tag]north west:$\qec@lvltext{#3}$}}%
+  \else\let\qec@enctag\@empty\fi
+  \edef\qec@tmp{\noexpand\tikz[baseline=-0.5ex]\noexpand\node[qec encap block={#3},
+    \unexpanded\expandafter{\qec@enctag}] at (0,0)}%
+  \qec@tmp{\shortstack{{\small #1}\\[-1pt]{\tiny\qecencapn{#2}}}\nodepart{two}\qec@encpayload{#3}{#2}};}
+% the n = #2 children of a level-#1 block: at most \qec@encshow (the first ones, dots, the last)
+\def\qec@encpayload#1#2{%
+  \@tempcntb=#2\relax
+  \ifnum\@tempcntb>\qec@encshow\@tempcntb=\numexpr\qec@encshow-1\relax\def\qec@encmore{1}%
+  \else\def\qec@encmore{0}\fi
+  \edef\qec@encsub{\the\numexpr#1-1\relax}%
+  \count@=\z@
+  \loop\ifnum\count@<\@tempcntb
+    \ifnum\count@>\z@\,\fi\qec@encchild{\qec@encsub}\advance\count@\@ne\repeat
+  \ifnum\qec@encmore=\@ne\ifnum\@tempcntb>\z@\,\fi$\cdots$\,\qec@encchild{\qec@encsub}\fi}
+\def\qec@encchild#1{\ifnum#1=\z@\tikz[baseline=-0.5ex]\node[qec qubit] at (0,0) {};%
+  \else\begingroup\qec@encblock{#1}\endgroup\fi}
+
+%% ---- the topology view: the physical graph, with the spans and probes drawn over it ----
+% \begin{qnetwork}[tikz options] ... \end{qnetwork}   a TikZ picture with:
+%   \qnetnode[opts]{id}{x,y}{label}      a node (\qchain's box; label in math mode)
+%   \qnetlink[opts]{a}{b}                a physical link (a level-0 line)
+%   \qnetspan[opts]{a}{b}{R}{label}      a span of the overlay (a distilled or swapped pair) at
+%                                        level R: an arc as thick as level R, its label (a round,
+%                                        a code) in a box on it; [qec below] bends it the other way
+%   \qnetprobe[opts]{a}{b}{label}        a probe path: dotted, a diamond at each end (math label)
+\tikzset{
+  qec net link/.style  = {},
+  qec net span/.style  = {},
+  qec net bend/.style  = {bend left=30},
+  qec below/.style     = {qec net bend/.style={bend right=30}},
+  qec net label/.style = {qec chain box, line width=0.4pt, font=\scriptsize},
+}
+\newenvironment{qnetwork}[1][]{\begin{tikzpicture}[#1]\qec@viewlayers}{\end{tikzpicture}}
+\def\qec@netnode#1#2{\ifcsdef{qec@net@n@#2}{}{\qec@viewerr#1{unknown node `#2' (declare it with
+  \string\qnetnode)}}}
+\NewDocumentCommand\qnetnode{O{}mmm}{\csgdef{qec@net@n@#2}{}%
+  \node[qec chain node, #1] (qec@net@#2) at (#3) {$#4$};}
+\NewDocumentCommand\qnetlink{O{}mm}{\qec@netnode\qnetlink{#2}\qec@netnode\qnetlink{#3}%
+  \begin{pgfonlayer}{qecband}\draw[qec level line=0, qec net link, #1] (qec@net@#2) -- (qec@net@#3);
+  \end{pgfonlayer}}
+\NewDocumentCommand\qnetspan{O{}mmmm}{\qec@netnode\qnetspan{#2}\qec@netnode\qnetspan{#3}%
+  \begin{pgfonlayer}{qecline}
+    % (TikZ's path parser does not expand macros: one path per case)
+    \ifblank{#5}{\draw[qec level line={#4}, qec net span, #1] (qec@net@#2) to[qec net bend] (qec@net@#3);}%
+      {\draw[qec level line={#4}, qec net span, #1] (qec@net@#2) to[qec net bend]
+         node[qec net label] {#5} (qec@net@#3);}%
+  \end{pgfonlayer}}
+\NewDocumentCommand\qnetprobe{O{}mmm}{\qec@netnode\qnetprobe{#2}\qec@netnode\qnetprobe{#3}%
+  \draw[qec probe line, #1] (qec@net@#2) to[bend right=25] node[pos=0, qec probe, solid] {}
+    node[pos=1, qec probe, solid] {} (qec@net@#3);
+  \ifblank{#4}{}{\path (qec@net@#2) to[bend right=25] node[qec probe label, fill=\qec@bg] {$#4$}
+    (qec@net@#3);}}
 
 %% ------------------------------------------------------------------
 %% Local configuration: a qultikz.cfg on TeX's search path (the figure's own folder, say) is

@@ -1,0 +1,18 @@
+% Regression test: the encapsulation view of concatenated codes (v1.2, FIGURE_LANGUAGE.md "What the
+% language adopts", item 3).
+% scripts/check.py asserts:
+%   * diagram 1, \qencap{913/9, 513/5}: one outer block 2.6pt thick (level 2) holding three
+%     level-1 blocks 1.6pt thick (show=3 of nine: two, a dots sign, the last), each holding
+%     three qubit dots (two, dots, the last of five); the headers read 913 / n=9 and 513 / n=5;
+%     the outer block alone carries its level number, 2
+%   * diagram 2, \qencap[show=5]{513/5}: one level-1 block with all five qubits and no dots sign
+\documentclass[border=8pt,varwidth=20cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\qencap{913/9, 513/5}
+
+\vspace{1cm}
+
+\qencap[show=5]{513/5}
+\end{document}

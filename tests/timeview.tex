@@ -1,0 +1,60 @@
+% Regression test: the time view (v1.2, FIGURE_LANGUAGE.md "What the language adopts", item 2):
+% one repeater, a round of 913 on each link, then the swap, as on page 4 of the mock-ups
+% (docs/language-proposal-4.png; the durations are made up).  unit = 4mm per time step.
+% scripts/check.py asserts:
+%   * lane A's lifeline is 0.8pt wide before t = 7 and 1.6pt after (\qtlevel), with the numbers
+%     0 and 1 at its start and at the change
+%   * the decoder on lane B (t = 13..19) is 6 x 4mm = 68.0bp wide on its narrow side, and its
+%     centre is on lane B's lifeline
+%   * the syndrome message from A (t = 7) to R1a (t = 13) is a classical double line (2.49bp)
+%     running 68.0bp right and one lane sep (1cm) down, sloped
+%   * the wait on A (t = 7..27) is a grey band 80 x 4mm = 226.8bp long, labelled `waits 20τ'
+%   * the frames: a `loop' tag and the guard [r=3]; an `alt' tag with a dashed split at t = 17
+%     and the guard [reject] after it
+%   * the readout: two diamonds at t = 34 on lanes A and B; the axis reads 0, 5, ..., 30
+%   * the band names A, R_1, B sit left of three translucent bands, one per node
+%   * the legend's zoom item (C4's rule: the figure says its zoom level) is the ladder of five
+%     dots, network to pauli, with the second (round) filled, captioned `round view'
+\documentclass[border=8pt,varwidth=30cm]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{qtimeview}[unit=4mm, end=35]
+  \qtlane{A}{}
+  \qtlane[from=6]{R1a}{}
+  \qtlane{R1b}{}
+  \qtlane[from=6]{B}{}
+  \qtband{A}{A}{$A$}\qtband{R1a}{R1b}{$R_1$}\qtband{B}{B}{$B$}
+  % link A - R1
+  \qtgadget{A}{0}{2}{box}{Bell}
+  \qtsend{A}{2}{R1a}{6}{}
+  \qtgadget[qec ft]{A}{2.5}{7}{encoder}{913}
+  \qtlevel{A}{7}{1}\qtlevel{R1a}{7}{1}
+  \qtmessage{A}{7}{R1a}{13}{}
+  \qtwait{R1a}{7}{13}{waits $6\tau$}
+  \qtgadget[qec ft]{R1a}{13}{19}{decoder}{lookup}
+  % link R1 - B
+  \qtgadget{R1b}{0}{2}{box}{Bell}
+  \qtsend{R1b}{2}{B}{6}{}
+  \qtgadget[qec ft]{R1b}{2.5}{7}{encoder}{913}
+  \qtlevel{R1b}{7}{1}\qtlevel{B}{7}{1}
+  \qtmessage{R1b}{7}{B}{13}{}
+  \qtwait{B}{7}{13}{}
+  \qtgadget[qec ft]{B}{13}{19}{decoder}{lookup}
+  \qtwait{R1b}{7}{19.5}{waits $12.5\tau$}
+  % the swap, its outcomes to the ends, the readout
+  \qtgadget[qec ft]{R1a,R1b}{19.5}{21.5}{swap}{transversal}
+  \qtmessage{R1a}{21.5}{A}{26}{frame}
+  \qtmessage{R1b}{21.5}{B}{26}{frame}
+  \qtwait{A}{7}{27}{waits $20\tau$}
+  \qtwait{B}{19}{27}{}
+  \qtgadget[qec ideal]{A}{27}{33}{decoder}{teleport}
+  \qtgadget[qec ideal]{B}{27}{33}{decoder}{teleport}
+  \qtprobe{A}{B}{34}{F}
+  \qtframe{loop}{B}{12.5}{19.5}{r=3}
+  \qtframe[split=17, else=reject]{alt}{R1a}{12.5}{19.5}{accept}
+  \qtaxis{35}{5}{$t/\tau_{\mathrm{CNOT}}$}
+\end{qtimeview}
+
+\qlegend{zoom=round, levels, wait, channel, classical, readout}
+\end{document}

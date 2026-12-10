@@ -1,0 +1,7 @@
+% Expected-failure test: \qlegend with columns that are not a non-negative integer.
+% expect: Package qultikz Error: \qlegend: columns must be a non-negative integer, got `two'
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qlegend[columns=two]{ft, ideal}
+\end{document}

@@ -1,0 +1,23 @@
+% Regression test: the topology view (v1.2, FIGURE_LANGUAGE.md "What the language adopts", item 5):
+% a chain of three repeaters and a fourth node C, the physical links, CCC's level-2 and level-3
+% spans over them, and a probe path from A to C.
+% scripts/check.py asserts:
+%   * five links are 0.8pt lines (level 0), between the node boxes
+%   * the two level-2 spans are 2.6pt arcs and the level-3 span a 3.6pt arc, all above the chain,
+%     their labels C_2, C_2, C_3 in doubled boxes on them (as in \qchain)
+%   * [qec below] bends a span under the chain
+%   * the probe path is dotted, with a diamond at each end and its label F
+\documentclass[border=8pt]{standalone}
+\usepackage{amsmath}
+\usepackage{qultikz}
+\begin{document}
+\begin{qnetwork}[x=1.8cm, y=1.5cm]
+  \qnetnode{A}{0,0}{A}\qnetnode{R1}{1,0}{R_1}\qnetnode{R2}{2,0}{R_2}\qnetnode{R3}{3,0}{R_3}
+  \qnetnode{B}{4,0}{B}\qnetnode{C}{2,-1}{C}
+  \qnetlink{A}{R1}\qnetlink{R1}{R2}\qnetlink{R2}{R3}\qnetlink{R3}{B}\qnetlink{R2}{C}
+  \qnetspan{A}{R2}{2}{$C_2$}\qnetspan{R2}{B}{2}{$C_2$}
+  \qnetspan[bend left=40]{A}{B}{3}{$C_3$}
+  \qnetspan[qec below]{R1}{R3}{1}{}
+  \qnetprobe{A}{C}{F}
+\end{qnetwork}
+\end{document}

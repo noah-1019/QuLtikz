@@ -1093,6 +1093,12 @@ def protocol_structure(page):
     fields and classical wire pairs)."""
     h = segments(page)
     words = page.get_text("words")
+    # the legend under the circuit (C4's rule) starts with `gadget view': read only what is above it
+    view = [x for x in words if x[4] == "view"]
+    y_leg = view[0][1] - 4 if view else float("inf")
+    legend = [x for x in words if x[1] > y_leg]
+    words = [x for x in words if x[3] < y_leg]
+    h = [x for x in h if x[0] < y_leg]
     # every register row starts with a level-0 tag just above its wire: the row is the
     # nearest wire below the tag (wire_rows would also pick up the decoders' edges)
     r0 = sorted((x for x in words if x[4] == "0"), key=lambda x: x[0])[:8]
@@ -1110,11 +1116,11 @@ def protocol_structure(page):
     for x, y0, y1, w in segments(page, horizontal=False):
         if same(w, 2.49, 0.05) and y1 - y0 > 10:
             spans.append(sum(1 for r in rows if y0 + 1 < r < y1 - 1) + 1)
-    return rows, enc, dec, badges, rot, sorted(spans), words
+    return rows, enc, dec, badges, rot, sorted(spans), words, legend, y_leg
 
 
 def check_protocol(name, doc, kind, ft):
-    rows, enc, dec, badges, rot, spans, words = protocol_structure(doc[0])
+    rows, enc, dec, badges, rot, spans, words, legend, y_leg = protocol_structure(doc[0])
     if len(rows) != 8:
         return fail(f"{name}: expected 8 register rows, found {len(rows)}")
     n = 7 if kind == "ccc" else 12
@@ -1139,12 +1145,19 @@ def check_protocol(name, doc, kind, ft):
     outer = sum(1 for x in words if x[4] == "outer")
     (ok if flat_logical == 0 and outer == (3 if kind == "ccc" else 8) else fail)(
         f"{name}: outer decoders read 'outer', 'logical' only on swaps ({outer} outer, {flat_logical} logical)")
-    # rounds: a badge on every encoder and decoder; FT: a pill on each of them and on the swaps
-    rr = {x[4] for x in badges}
-    want_r = {"r=3"} if ft else {"r=1"}
+    # rounds: the legend says r once (legend rounds), so no gadget has a badge; FT: a pill on every
+    # encoder, decoder and swap
     pills = sum(1 for x in words if x[4] == "FT")
-    good = rr == want_r and len(badges) == 2 * n and pills == (2 * n + 3 if ft else 0)
-    (ok if good else fail)(f"{name}: {'FT' if ft else 'bare'} version ({sorted(rr)}, {len(badges)} badges, {pills} FT pills)")
+    good = not badges and pills == (2 * n + 3 if ft else 0)
+    (ok if good else fail)(f"{name}: {'FT' if ft else 'bare'} version ({len(badges)} badges, {pills} FT pills)")
+    # the legend: the zoom level, r once, and (FT) the pill with its implementation
+    lt = [x[4] for x in legend]
+    r = "3" if ft else "1"
+    good = lt[:2] == ["gadget", "view"] and any(t.endswith("=" + r) for t in lt) and "unless" in lt \
+        and ((lt.count("FT") == 1 and ":agree" in lt) if ft else "FT" not in lt) \
+        and all(t in lt for t in ("corrects", "classical", "channel", "ideal", "fidelity"))
+    (ok if good else fail)(f"{name}: a legend under the circuit: gadget view, r={r} unless a badge says otherwise"
+                           + (", fault tolerant: ... :agree" if ft else ", no FT entry"))
     # the readout: an ideal teleport decode (hatched decoder) on A's and B's rows, the level
     # stays 3 after it, then \qevaluate's diamonds on rows A and B, right of everything else
     page = doc[0]
@@ -1164,7 +1177,7 @@ def check_protocol(name, doc, kind, ft):
         x_end = max(r.x1 for r in bodies)
         after = [x[4] for x in words if x[0] > x_end - 1 and x[4].isdigit()]
         (ok if after == ["3", "3"] else fail)(f"{name}: the end blocks keep level 3 after the decode {after}")
-        ds = diamonds(page)
+        ds = [d for d in diamonds(page) if d.y1 < y_leg]
         good = len(ds) == 2 and same(yc(ds[0]), rows[0], 1) and same(yc(ds[1]), rows[7], 1) and ds[0].x0 > x_end
         (ok if good else fail)(f"{name}: the readout (\\qevaluate) joins rows A and B after the decode")
 
@@ -1285,7 +1298,294 @@ def test_v1_look(doc):
         f"v1-look: the stub has an Implies head in v1.0, none in legacy look ({got})")
 
 
-GEOMETRY_TESTS = {"v1-look": test_v1_look, "tdecode": test_tdecode, "postselect": test_postselect, "ideal": test_ideal, "evaluate": test_evaluate, "compact": test_compact, "background": test_background, "cfg": test_cfg, "chain": lambda d: (test_chain(d), test_chain_more(d)), "composite": test_composite, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
+def test_legend(doc):
+    """tests/legend.tex: \\qlegend and the legend rounds rule (see the test's header)."""
+    page = doc[0]
+    words = page.get_text("words")
+    draws = page.get_drawings()
+
+    def word(t, y0=0, y1=1e9):
+        return [w for w in words if w[4] == t and y0 <= w[1] <= y1]
+
+    def word_at(t, yc, tol=2.5):   # by the vertical centre (span heights differ between engines)
+        return [w for w in words if w[4] == t and same((w[1] + w[3]) / 2, yc, tol)]
+
+    # diagram 1: badges only where r departs from legend rounds=3 (or set by hand)
+    circ = [w for w in words if w[3] < 40]
+    badges = sorted(w[4] for w in circ if w[4].startswith("r="))
+    pills = [w for w in circ if w[4] == "FT"]
+    (ok if badges == ["r=1", "r=3"] and len(pills) == 2 else fail)(
+        f"legend: only the r=1 decoder and the hand-set badge show a badge {badges}, FT pills stay ({len(pills)})")
+    lk, r1 = word("lookup"), word("r=1")
+    (ok if lk and r1 and lk[0][0] < r1[0][0] < lk[0][2] + 12 else fail)("legend: the r=1 badge sits on the lookup decoder")
+
+    # legend 1: the first line (y of the word `level')
+    lev = sorted(word("level"), key=lambda w: w[1])
+    if len(lev) != 2:
+        return fail(f"legend: expected two `level' captions, found {len(lev)}")
+    y_a, y_b = (lev[0][1] + lev[0][3]) / 2, (lev[1][1] + lev[1][3]) / 2
+    sw = sorted((s for s in segments(page) if same(s[0], y_a, 2) and s[2] - s[1] > 10 and s[3] > 0.5),
+                key=lambda s: s[1])
+    widths = [s[3] for s in sw]
+    nums = [word_at(str(i), y_a) for i in range(4)]
+    good = len(sw) == 4 and all(same(a, b, 0.02) for a, b in zip(widths, [0.797, 1.594, 2.590, 3.587])) \
+        and all(n and same(n[0][0], s[2], 4) for n, s in zip(nums, sw))
+    (ok if good else fail)(f"legend: level samples 0-3 are {[round(w, 2) for w in widths]}bp, each numbered on its right")
+    line = " ".join(w[4] for w in sorted((w for w in words if same((w[1] + w[3]) / 2, y_a, 2.5)), key=lambda w: w[0]))
+    (ok if "FT fault tolerant: verified cats, r = 3, :agree" in line else fail)(
+        "legend: the ft entry states the settings (\\qecset{ft legend})")
+    leg1 = " ".join(w[4] for w in sorted((w for w in words if y_a - 4 < w[1] < y_b - 35),
+                                         key=lambda w: (round((w[1] + w[3]) / 4), w[0])))
+    (ok if "r=3 unless a badge says otherwise" in leg1 else fail)("legend: the badge entry names legend rounds")
+    blackd = [d for d in draws if d.get("fill") == (0.0, 0.0, 0.0) and d.get("color") is None]
+    black = [d["rect"] for d in blackd if any(it[0] == "c" for it in d["items"])]   # pills
+    pill = [r for r in black if same((r.y0 + r.y1) / 2, y_a, 2.5)]
+    tri = [d["rect"] for d in blackd if [it[0] for it in d["items"]] == ["l", "l", "l"]
+           and y_a + 5 < d["rect"].y0 < y_a + 20]
+    (ok if pill and tri else fail)("legend: a black pill by the ft caption, a flag by the herald caption")
+    # ragged right in justified text: entries `legend sep' (1.4em = 14pt) apart, not stretched
+    three = word_at("3", y_a)
+    gap = pill[0].x0 - three[0][2] if pill and three else None
+    (ok if gap is not None and same(gap, 14 * 72 / 72.27, 0.6) else fail)(
+        f"legend: a paragraph legend is ragged right, entries 14pt apart ({gap and round(gap, 2)}bp)")
+    # the remaining items, left to right and line by line in the order given
+    order = ["can", "corrects", "ideal", "classical", "frame", "fidelity"]
+    found = [word(t, y_a + 5, y_b - 30) for t in order]
+    pos = [((f[0][1] + f[0][3]) / 2, f[0][0]) for f in found if f]
+    # each entry right of the one before on the same line, or on a later line
+    good = len(pos) == len(order) and all((same(b[0], a[0], 2) and b[1] > a[1]) or b[0] > a[0] + 5
+                                          for a, b in zip(pos, pos[1:]))
+    (ok if good else fail)(f"legend: the entries in item order {[(round(y), round(x)) for y, x in pos]}")
+    hatched = [d["rect"] for d in draws if d.get("fill") == (1.0, 1.0, 1.0) and [it[0] for it in d["items"]] == ["re"]
+               and d["rect"].y0 < y_b - 30]
+    (ok if hatched and hatch_pixels(page, hatched[0] + (1, 1, -1, -1)) > 10 else fail)("legend: the ideal swatch is hatched")
+    arrows = [s for s in segments(page) if same(s[3], 2.49, 0.05)]
+    (ok if len(arrows) == 3 else fail)(f"legend: three classical arrows (classical, outcome, table) ({len(arrows)})")
+    ds = [r for r in diamonds(page)]
+    dots = [d for d in draws if d.get("dashes") not in (None, "[] 0") and d["rect"].width > 10]
+    good = len(ds) == 2 and same(ds[0].y0, ds[1].y0, 0.3) and dots and ds[0].x1 <= dots[0]["rect"].x0 + 4
+    (ok if good else fail)("legend: the readout is two diamonds joined by a dotted line")
+
+    # legend 2: two columns
+    ftw = sorted(word("FT", y_a + 30, y_b - 5), key=lambda w: w[1])
+    cl = word("classical", y_a + 30, y_b - 5)
+    rd = word("readout", y_a + 30, y_b - 5)
+    good = ftw and cl and rd and hatched
+    if good:
+        sq = [h for h in (d["rect"] for d in draws if d.get("fill") == (1.0, 1.0, 1.0)
+                          and [it[0] for it in d["items"]] == ["re"]) if h.y0 > ftw[0][3]]
+        pl = [r for r in black if same((r.y0 + r.y1) / 2, (ftw[0][1] + ftw[0][3]) / 2, 2)]
+        good = sq and pl and same(sq[0].x0, pl[0].x0, 0.6) and cl[0][0] > 60 and same(cl[0][1], ftw[0][1] - 1.7, 2.5) \
+            and sq[0].y0 > ftw[0][3]
+    (ok if good else fail)("legend: columns=2 puts entries 1 and 3 in one column, 2 beside 1")
+    (ok if word("ideal", y_a + 30, y_b - 5) and not word("(noiseless)", y_a + 30, y_b - 5) else fail)(
+        "legend: a caption given as the item's value replaces the default")
+
+    # legend 3: legacy look keeps every logical level at the logical width
+    sw = sorted((s for s in segments(page) if same(s[0], y_b, 2) and s[2] - s[1] > 10), key=lambda s: s[1])
+    widths = [s[3] for s in sw]
+    (ok if len(sw) == 4 and all(same(a, b, 0.02) for a, b in zip(widths, [0.797, 1.594, 1.594, 1.594])) else fail)(
+        f"legend: legacy look's samples are {[round(w, 2) for w in widths]}bp (level widths off)")
+
+
+MM = 72 / 25.4   # bp per mm
+
+
+def zoom_ladder(page, y_min):
+    """The legend's zoom item below y_min: for each of its dots, left to right, whether it is filled
+    (the figure's rung); and the ladder's right end."""
+    dots = sorted((d for d in page.get_drawings() if same(d["rect"].width, 3.2, 0.1)
+                   and same(d["rect"].height, 3.2, 0.1) and d["rect"].y0 > y_min), key=lambda d: d["rect"].x0)
+    return [d.get("color") is None for d in dots], max((d["rect"].x1 for d in dots), default=0)
+
+
+def test_timeview(doc):
+    """tests/timeview.tex: the time view (see the test's header)."""
+    page = doc[0]
+    words = page.get_text("words")
+    draws = page.get_drawings()
+    h = segments(page)
+    u = 4 * MM
+
+    def word(t):
+        return [w for w in words if w[4] == t]
+
+    # the axis: its long thin line; t = 0 at its left end
+    ax = max((s for s in h if same(s[3], 0.4, 0.05)), key=lambda s: s[2] - s[1], default=None)
+    if ax is None:
+        return fail("timeview: no time axis")
+    x0, y_ax = ax[1], ax[0]
+    # every lane is at level 1 after t = 7: its long 1.6pt lifeline
+    lanes = sorted({round(s[0], 1) for s in h if same(s[3], THICK, 0.02) and s[2] - s[1] > 100})
+    if len(lanes) != 4:
+        return fail(f"timeview: expected 4 lifelines, found {lanes}")
+    yA, yR1a, yR1b, yB = lanes
+    a = sorted((s for s in h if same(s[0], yA, 0.2) and s[3] > 0.7), key=lambda s: s[1])
+    good = len(a) == 2 and same(a[0][3], THIN, 0.02) and same(a[1][3], THICK, 0.02) \
+        and same(a[0][1], x0, 0.3) and same(a[0][2], x0 + 7 * u, 0.3) and same(a[1][1], x0 + 7 * u, 0.3)
+    (ok if good else fail)(f"timeview: lane A is 0.8pt to t = 7, then 1.6pt ({[(round(s[1]-x0, 1), round(s[3], 2)) for s in a]})")
+    tags = [w for w in words if w[4] in ("0", "1") and w[3] < yA + 1 and w[3] > yA - 12]
+    good = sorted(w[4] for w in tags) == ["0", "1"] and \
+        any(w[4] == "1" and same(w[0], x0 + 7 * u, 3) for w in tags)
+    (ok if good else fail)("timeview: lane A's numbers 0 (at its start) and 1 (at t = 7)")
+
+    # the decoder on lane B: narrow side 6 units, centred on the lifeline
+    lk = [w for w in word("lookup") if same((w[1] + w[3]) / 2, yB, 4)]
+    dec = [d for d in gadget_drawings(page) if lk and d["rect"].contains(ink_rect(lk[0][:4]))
+           and d["rect"].width < 120]
+    good = False
+    if dec:
+        r, pts = dec[0]["rect"], vertices(dec[0])
+        bot = [p.x for p in pts if same(p.y, r.y1, 0.3)]
+        good = bot and same(max(bot) - min(bot), 6 * u, 0.4) and same(min(bot), x0 + 13 * u, 0.4) \
+            and same((r.y0 + r.y1) / 2, yB, 0.6)
+    (ok if good else fail)("timeview: the decoder lasts t = 13..19 (narrow side 6 x 4mm), on lane B")
+
+    # the syndrome message: a double line from (7, A) to (13, R1a)
+    msg = [d["rect"] for d in draws if same(d.get("width") or 0, 2.49, 0.05) and d.get("color") == (0, 0, 0)]
+    good = any(same(r.x0, x0 + 7 * u, 0.4) and same(r.y0, yA, 0.4) and same(r.y1, yR1a, 1.0)
+               and 6 * u - 3 < r.width < 6 * u + 0.5 for r in msg)
+    (ok if good else fail)("timeview: the syndromes go from A at t = 7 to R1a at t = 13, a sloped double arrow")
+
+    # the waits: grey bands; A's lasts t = 7..27 and is labelled
+    grey = [d["rect"] for d in draws if d.get("fill") and d.get("color") is None
+            and all(same(c, 0.87, 0.01) for c in d["fill"])]
+    good = any(same(r.x0, x0 + 7 * u, 0.4) and same(r.width, 20 * u, 0.4) and same((r.y0 + r.y1) / 2, yA, 0.4)
+               for r in grey) and word("20τ")
+    (ok if good else fail)(f"timeview: A waits t = 7..27 (a grey band, `waits 20τ'; {len(grey)} bands)")
+
+    # the frames
+    split = [d["rect"] for d in draws if d.get("dashes") and "2.98" in str(d.get("dashes"))]
+    good = len(word("loop")) == 1 and word("[r=3]") and len(word("alt")) == 1 and word("[reject]") \
+        and split and same(split[0].x0, x0 + 17 * u, 0.4)
+    (ok if good else fail)("timeview: a loop frame [r=3], an alt frame split at t = 17 with [reject] after it")
+
+    # the legend under the figure: its first line holds `round view'
+    view = [w for w in words if w[4] == "view"]
+    if not view:
+        return fail("timeview: no legend (`round view')")
+    y_leg = view[0][1] - 4
+    filled, x1 = zoom_ladder(page, y_leg)
+    good = filled == [False, True, False, False, False] and x1 < view[0][0] \
+        and any(w[4] == "round" and w[2] < view[0][0] for w in words)
+    (ok if good else fail)(f"timeview: the legend's zoom ladder, the second of five dots filled, `round view' ({filled})")
+
+    # the readout and the axis
+    ds = [r for r in diamonds(page) if r.y1 < y_leg]
+    good = len(ds) == 2 and all(same((r.x0 + r.x1) / 2, x0 + 34 * u, 0.4) for r in ds) \
+        and same((ds[0].y0 + ds[0].y1) / 2, yA, 0.4) and same((ds[1].y0 + ds[1].y1) / 2, yB, 0.4)
+    (ok if good else fail)("timeview: the readout's diamonds at t = 34 on lanes A and B")
+    nums = sorted(int(w[4]) for w in words if w[4].isdigit() and w[1] > y_ax and w[3] < y_leg)
+    (ok if nums == list(range(0, 36, 5)) else fail)(f"timeview: the axis reads {nums}")
+    bands = sorted((d["rect"] for d in sites(page)), key=lambda r: r.y0)
+    names = [w for w in words if w[4] in ("A", "R1", "B")]
+    good = len(bands) == 3 and len(names) == 3 and all(n[2] < bands[0].x0 for n in names)
+    (ok if good else fail)(f"timeview: three node bands, named on their left ({len(bands)}, {len(names)})")
+
+
+def test_encap(doc):
+    """tests/encap.tex: the encapsulation view (see the test's header)."""
+    page = doc[0]
+    draws = page.get_drawings()
+    words = page.get_text("words")
+    blocks = [d["rect"] for d in draws if d.get("fill") == (1.0, 1.0, 1.0) and d.get("color") is not None]
+    dots = [d["rect"] for d in draws if d.get("fill") == (0.0, 0.0, 0.0) and d.get("color") is None
+            and 2 < d["rect"].width < 5]
+    outer = [r for r in blocks if same(next(d.get("width") for d in draws if d["rect"] == r), 2.59, 0.05)]
+    if len(outer) != 1:
+        return fail(f"encap: expected one level-2 block (2.6pt), found {len(outer)}")
+    o = outer[0]
+    inner = [r for r in blocks if r != o and o.contains(r)]
+    widths = {round(d.get("width"), 2) for d in draws if d["rect"] in inner}
+    good = len(inner) == 3 and widths == {1.59}
+    (ok if good else fail)(f"encap: the 913 block (2.6pt) holds three 513 blocks (1.6pt) ({len(inner)}, {widths})")
+    per = [sum(r.contains(q) for q in dots) for r in inner]
+    (ok if per == [3, 3, 3] else fail)(f"encap: each 513 block shows three of its five qubits ({per})")
+    gap = [w for w in words if w[4] == "·" and o.contains(ink_rect(w[:4]))
+           and not any(r.contains(ink_rect(w[:4])) for r in inner)]
+    (ok if gap else fail)("encap: a dots sign stands for the hidden 513 blocks")
+    t = [w[4] for w in words]
+    good = t.count("913") == 1 and t.count("n=9") == 1 and t.count("513") == 4 and t.count("n=5") == 4
+    (ok if good else fail)("encap: headers 913 / n=9 and 513 / n=5")
+    tags = [w for w in words if w[4] in ("1", "2")]
+    good = [w[4] for w in tags if w[3] < o.y1 + 5] == ["2"] and same(next(w for w in tags if w[4] == "2")[0], o.x0, 9)
+    (ok if good else fail)("encap: only the outer block carries its level, 2, at its top left")
+    single = [r for r in blocks if r.y0 > o.y1]
+    good = len(single) == 1 and sum(single[0].contains(q) for q in dots) == 5 and \
+        not [w for w in words if w[4] == "·" and w[1] > o.y1]
+    (ok if good else fail)("encap: show=5 draws all five qubits of a 513 block, no dots sign")
+
+
+def test_topology(doc):
+    """tests/topology.tex: the topology view (see the test's header)."""
+    page = doc[0]
+    draws = page.get_drawings()
+    nodes = [d["rect"] for d in draws if d.get("fill") == (1.0, 1.0, 1.0) and d["items"][0][0] == "re"
+             and d.get("color") is not None]
+    if len(nodes) != 6:
+        return fail(f"topology: expected 6 node boxes, found {len(nodes)}")
+    y = min(r.y0 for r in nodes)
+    chain = sorted((r for r in nodes if same(r.y0, y, 0.5)), key=lambda r: r.x0)
+    links = [d for d in draws if d["items"][0][0] == "l" and len(d["items"]) == 1 and d.get("fill") is None
+             and same(d.get("width") or 0, THIN, 0.02)]
+    def touches(r, q):
+        return r.x0 - 1 < q.x < r.x1 + 1 and r.y0 - 1 < q.y < r.y1 + 1
+    good = len(links) == 5 and all(sum(touches(r, q) for r in nodes for q in (d["items"][0][1], d["items"][0][2])) == 2
+                                   for d in links)
+    (ok if good else fail)(f"topology: five 0.8pt links, each from node box to node box ({len(links)})")
+    arcs = [d for d in draws if d["items"][0][0] == "c" and len(d["items"]) == 1 and (d.get("dashes") or "[] 0").startswith("[]")]
+    above = sorted(round(d["width"], 2) for d in arcs if d["rect"].y1 < chain[0].y0 + 6)
+    below = [round(d["width"], 2) for d in arcs if d["rect"].y0 > chain[0].y1 - 6]
+    good = above == [2.59, 2.59, 3.59] and below == [1.59]
+    (ok if good else fail)(f"topology: spans above the chain 2.6/2.6/3.6pt, [qec below] under it 1.6pt ({above}, {below})")
+    labels = [d["rect"] for d in draws if same(d.get("width") or 0, 1.49, 0.05) and d.get("fill") == (1.0, 1.0, 1.0)]
+    words = page.get_text("words")
+    good = len(labels) == 3 and sorted(w[4] for w in words if any(r.contains(ink_rect(w[:4])) for r in labels)) \
+        == ["C2", "C2", "C3"]
+    (ok if good else fail)(f"topology: the spans' labels C_2, C_2, C_3 in doubled boxes ({len(labels)})")
+    dm = diamonds(page)
+    probe = [d for d in draws if d["items"][0][0] == "c" and not (d.get("dashes") or "[] 0").startswith("[]")]
+    good = len(dm) == 2 and len(probe) == 1 and any(w[4] == "F" for w in words) and \
+        all(any(same(p.x, (r.x0 + r.x1) / 2, 0.6) and same(p.y, (r.y0 + r.y1) / 2, 0.6)
+                for p in (probe[0]["items"][0][1], probe[0]["items"][0][-1])) for r in dm)
+    (ok if good else fail)("topology: the probe A-C is dotted, a diamond at each end, labelled F")
+
+
+def test_free_gadgets(doc):
+    """tests/free-gadgets.tex: \\qgadget outside quantikz (see the test's header)."""
+    page = doc[0]
+    gd = gadget_drawings(page)
+    words = page.get_text("words")
+    look = sorted((w for w in words if w[4] == "lookup"), key=lambda w: w[1])
+    decs = [next(d for d in gd if d["rect"].contains(ink_rect(w[:4]))) for w in look]
+    pills = [d["rect"] for d in page.get_drawings() if d.get("fill") == (0.0, 0.0, 0.0) and d.get("color") is None
+             and 8 < d["rect"].width < 11]
+    def shape(d):
+        r, pts = d["rect"], vertices(d)
+        top = [p.x for p in pts if same(p.y, r.y0, 0.3)]
+        bot = [p.x for p in pts if same(p.y, r.y1, 0.3)]
+        return r.width, max(top) - min(top), max(bot) - min(bot)
+    if len(decs) != 2 or len(pills) != 2:
+        return fail(f"free-gadgets: expected two decoders with pills ({len(decs)}, {len(pills)})")
+    a, b = shape(decs[0]), shape(decs[1])
+    good = all(same(x, y, 0.3) for x, y in zip(a, b)) and same(a[1] - a[2], 6 * MM, 0.4)
+    (ok if good else fail)(f"free-gadgets: the free decoder has the circuit decoder's outline ({a} vs {b})")
+    off = [(p.x1 - d["rect"].x1, p.y0 - d["rect"].y0) for d, p in zip(decs, sorted(pills, key=lambda r: r.y0))]
+    good = all(same(x, y, 0.6) for x, y in zip(off[0], off[1]))
+    (ok if good else fail)(f"free-gadgets: both carry the FT pill on the same corner ({off})")
+    enc = next((d for d in gd if any(w[4] == "913" and d["rect"].contains(ink_rect(w[:4])) for w in words)), None)
+    good = False
+    if enc:
+        r, pts = enc["rect"], vertices(enc)
+        left = [p.y for p in pts if same(p.x, r.x0, 0.3)]
+        good = same(r.height - (max(left) - min(left)), 2 * 1.8 * MM, 0.4)
+    (ok if good else fail)("free-gadgets: the free encoder widens to the right (2 x 1.8mm)")
+    tv = [w for w in words if w[4] == "transversal"]
+    good = tv and (tv[0][3] - tv[0][1]) > 2 * (tv[0][2] - tv[0][0])
+    (ok if good else fail)("free-gadgets: the swap's text is turned up")
+
+
+GEOMETRY_TESTS = {"timeview": test_timeview, "encap": test_encap, "topology": test_topology, "free-gadgets": test_free_gadgets, "legend": test_legend, "v1-look": test_v1_look, "tdecode": test_tdecode, "postselect": test_postselect, "ideal": test_ideal, "evaluate": test_evaluate, "compact": test_compact, "background": test_background, "cfg": test_cfg, "chain": lambda d: (test_chain(d), test_chain_more(d)), "composite": test_composite, "repeater": test_repeater, "measure": test_measure, "distill": test_distill, "convert": test_convert,
                   "teleport": test_teleport, "network": test_network, "level-colors": test_level_colors, "expand": test_expand, "swap-ports": test_swap_ports, "gadgets": test_gadgets, "stubs": test_stubs, "level-out": test_level_out,"swap": test_swap, "swap-restart": test_swap_restart, "wires": test_wires,
                   "legacy-name": test_legacy_name, "version-guard": test_version_guard}
 
@@ -1314,6 +1614,16 @@ def check_geometry():
                 fail(f"{pdf} missing (is examples/{name}.tex still there?)")
                 continue
             check_protocol(name, pymupdf.open(pdf), kind, ft)
+    pdf = BUILD / "examples" / "composition_3r.pdf"
+    if not pdf.exists():
+        fail(f"{pdf} missing (is examples/composition_3r.tex still there?)")
+    else:
+        page = pymupdf.open(pdf)[0]
+        view = [w for w in page.get_text("words") if w[4] == "view"]
+        filled, _ = zoom_ladder(page, view[0][1] - 4) if view else ([], 0)
+        good = filled == [True, False, False, False, False] and \
+            [w[4] for w in page.get_text("words") if w[1] > view[0][1] - 4] == ["network", "view"]
+        (ok if good else fail)(f"composition_3r: the legend names its zoom level, network ({filled})")
 
 
 if __name__ == "__main__":

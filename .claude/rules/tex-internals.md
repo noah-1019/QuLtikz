@@ -142,3 +142,28 @@ Verified against quantikz 1.0.1 (2023/05/24), file
 - `\PackageError` text gets wrapped at 79 columns in the `.log`.
   `scripts/check_errors.py` compiles with `max_print_line=10000` so that expected
   messages can be matched.
+- `\the` (`\the\rightskip`, `\the\dimen...`) produces characters of catcode 12, so `\ifx` never
+  matches it against a `\def`ined `0.0pt` (letters `p`, `t`). Compare with `\detokenize{0.0pt}`.
+- A justification test inside a `standalone` `varwidth` page proves nothing: the page is as wide as
+  its longest line, so that line never stretches. Put the paragraph in a fixed-width `minipage`
+  (`tests/legend.tex`).
+- `\qecset` assigns globally: braces around it do not scope it. An example that sets `legend
+  rounds` or `ft legend` must switch them off again (`legend rounds={}`), or later figures lose
+  their badges.
+
+## Views beyond the circuit (v1.2: `\qgadget`, `qtimeview`, `\qencap`, `qnetwork`)
+
+- These are plain TikZ pictures, not quantikz: no cells, no `\gate`, so their errors (`\qec@viewerr`) need no
+  cell bookkeeping. They draw on their own layers (`\qec@viewlayers`: background, qecband, qecwait, qecline,
+  main), declared once; quantikz sets its own layer list per picture, so the two never clash.
+- Never define a TikZ style with a short common name (`below/.style` overrode TikZ's own `below` and broke every
+  label). New styles start with `qec`.
+- TikZ's path parser does not expand macros or run `\ifblank` inside a path: branch to separate `\draw`
+  commands (see `\qnetspan`).
+- Braced math inside a shifted coordinate, `([yshift=3pt]{(6+13)/2},0)`, is read as a node name ("No shape
+  named `(6+13'"). Compute the value with `\pgfmathsetmacro` first.
+- A label node on a thick path inherits its line width (`\qnetspan`'s level-3 arc made black blobs of its
+  labels): set the label's `line width` explicitly.
+- `\qecset{legend rounds}`-style legends under a standalone circuit: box the circuit (`\sbox0{...}`) and set the
+  legend in a `minipage{\wd0}`, so the legend is exactly as wide (the 3R examples). A `standalone` page without
+  `varwidth` is an hbox, where `\par` is not allowed.

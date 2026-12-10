@@ -1,5 +1,65 @@
 # Changelog
 
+## v1.2 (2026-12-10)
+
+`FIGURE_LANGUAGE.md`, "Borrowed from classical practice: what the language adopts": the figures borrow
+from how classical systems and networks are drawn (C4, UML sequence diagrams, packet headers, network maps),
+keeping the circuit's channels (shape = kind, thickness = level, double arrow = classical, diamond = readout).
+
+- **Every figure names its zoom level (C4's rule).** New `\qlegend` item `zoom=<rung>` (`network`, `round`,
+  `gadget`, `gate`, `pauli`; default `gadget`): the ladder as five dots with the figure's own filled, then
+  "<rung> view". New items `wait` (a memory waiting) and `channel` (qubits in flight). Captions
+  `\qeclegendzoom`, `\qeclegendwait`, `\qeclegendchannel`.
+- **The legend in the figures (ROADMAP 18).** The four 3R circuits carry a legend (`zoom=gadget`, levels, the
+  marks) with `legend rounds` (3 FT, 1 bare), so no gadget has a badge any more, and, FT, `ft legend={verified
+  cats, $r=3$, \texttt{:agree}}`. `composition_3r` carries `zoom=network`. `paper_figs/s6_protocol_*` are rebuilt.
+- **`\qgadget[opts]{kind}{text}`** (ROADMAP 19): a gadget body as a TikZ node outside quantikz, at any size,
+  with the marks as node keys. Kinds: source, encoder, extract, decoder, postselect, swap, convert, measure,
+  distill, composite, box.
+- **The time view** (`qtimeview` environment; ROADMAP 20): a sequence diagram on its side. Lifelines as thick
+  as their level (`\qtlane`, `\qtlevel`), node bands (`\qtband`), gadgets as wide as they last (`\qtgadget`),
+  sloped sends and classical messages (`\qtsend`, `\qtmessage`), memory waiting as a grey band (`\qtwait`),
+  UML `loop`/`alt` frames for rounds and heralds (`\qtframe`), readouts (`\qtprobe`) and a time axis (`\qtaxis`).
+- **The encapsulation view** `\qencap[show=N]{code/n, ...}`: a concatenated block as nested headers and
+  payloads, outlines as thick as the level, qubits as dots.
+- **The topology view** (`qnetwork` environment): `\qnetnode`, `\qnetlink` (level-0 lines), `\qnetspan` (an
+  arc as thick as its level, `qec below` bends it under), `\qnetprobe` (dotted, a diamond at each end).
+- Tests: `timeview`, `encap`, `topology`, `free-gadgets` (a free decoder against the same decoder in a circuit);
+  `check_protocol` reads the 3R legends and `composition_3r`'s zoom; expected-failure tests `gadget-kind`,
+  `timeview-lane`, `timeview-option`, `legend-zoom`, `network-node`, `encap-spec`.
+- Reference sheet: a page "Views beyond the circuit (v1.2)"; the worked examples move to page 12 (`make
+  readme-png` follows). Manual: section "Views beyond the circuit", the new legend items and error messages.
+- Not in the package: the interface check when a composite opens (generator side, ROADMAP 20c); a state machine
+  and collapsible interactive diagrams (later). The time view's durations in the tests are made up.
+
+## v1.1 (2026-12-10)
+
+The legend of `LANGUAGE_PROPOSAL.md` (decision B, item 8) and `FIGURE_LANGUAGE.md` ("The gadget grammar"): a
+figure states its settings once, so the FT pill stands alone and a white badge marks only a departure.
+
+- **`\qlegend[columns=N]{items}`**: a key to the marks, set as text under the figure (not a quantikz cell).
+  Items, drawn in the order given: `levels` (`levels=R` for 0..R, default 3, or a list such as
+  `levels={1,R-1,R}`), `ft`, `badge`, `herald`, `corrects`, `ideal`, `classical`, `outcome`, `readout`.
+  Every mark is drawn with the figure's own styles and settings (level widths and colours, legacy look,
+  `ft label`, `ideal pattern`, ...). Every item but `levels` takes its caption as a value (`ideal={ideal
+  readout}`); the default captions are `\qeclegend...` macros. The entries run on like words and break
+  between entries (ragged right in justified text; centred text stays centred); `columns=N` sets them in a
+  table.
+- **`\qecset{ft legend=...}`**: the FT settings (`verified cats, $r=3$, \texttt{:agree}`), written after the
+  pill in the legend's `ft` entry.
+- **`\qecset{legend rounds=3}`**: `\qencode`, `\qdecode`, `\qtdecode` and `\qpostselect` with that `r`
+  (compared as written, so symbolic rounds work) get no badge; the legend's `badge` entry reads "r=3 unless a
+  badge says otherwise". `qec badge` still adds one by hand; `legend rounds={}` (the default) switches the
+  rule off, so existing figures are unchanged. New node key `qec rounds badge` (used by those four gadgets).
+- New `\qecset` keys: `ft legend`, `legend rounds`, `legend font`, `legend sep`, `legend swatch`.
+- Tests: `legend` (badges against `legend rounds`, every item's mark and order, level sample widths in both
+  looks, the two-column table); expected-failure tests `legend-item`, `legend-columns`, `legend-option`.
+- Reference sheet: a page "The legend (v1.1)"; the global-settings table is split in two (pre-v1.0 keys, then
+  v1.0 and v1.1 keys) so it breaks across pages (it overflowed its page since v1.0). The worked examples move
+  to page 11 (`make readme-png` follows). Manual: section "The legend", the new keys and an error message.
+- Not yet: the 3R examples and `paper_figs/` keep their `r` badges and have no legend (a figure change for
+  the paper); the time view and the emitter (phase 2 of `FIGURE_LANGUAGE.md`).
+
 ## v1.0 (2026-12-09)
 
 The drawing language of `LANGUAGE_PROPOSAL.md` (decisions A–G), phase 1. **The default look changes**;
@@ -48,7 +108,7 @@ The drawing language of `LANGUAGE_PROPOSAL.md` (decisions A–G), phase 1. **The
   logical width, which is now level-dependent).
 - Reference sheet: a page "The v1.0 look". Manual: the convention, levels, gadgets, swaps, chains,
   "The tree in the margin", "Column headers", the key tables, errors and pitfalls.
-- Not yet (phase 2): `\qlegend`, the time view, figures emitted by AdaptiveDistillation.jl.
+- Not yet (phase 2): `\qlegend` (done in v1.1), the time view, figures emitted by AdaptiveDistillation.jl.
 
 ## v0.14 (2026-11-25)
 

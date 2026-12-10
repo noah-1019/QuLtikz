@@ -612,6 +612,74 @@ gadget, after it. \oarg{opts} styles the text.
 \end{quantikz}
 \end{example}
 
+\subsection{The legend}\label{sec:legend}
+A figure in the v1.0 look states its settings once, in a legend under it, instead of on
+every gadget: the \textsf{FT} pill then says ``fault tolerant'' without a list of what that
+means, and a white badge marks only a gadget whose settings depart from the legend.
+\cs{qlegend}\oarg{columns=N}\marg{items} typesets the legend as text (it is not a quantikz
+cell: put it after the circuit). \marg{items} is a comma list, drawn in the order given; each
+entry is the mark, drawn with the figure's own styles and \cs{qecset} settings (level widths and
+colours, \key{ft label}, \key{ideal pattern}, \dots), then a caption:
+
+{\small
+\begin{tabular}{>{\ttfamily}l >{\raggedright\arraybackslash}p{11cm}}
+\toprule
+\normalfont Item & Mark and default caption \\ \midrule
+levels & sample wires of levels $0..3$ with their numbers; \verb|levels=2| for $0..2$, or a list
+  of levels, symbolic ones too: \verb|levels={1,R-1,R}| \\
+ft & the pill; ``fault tolerant'', then ``: '' and \verb|\qecset{ft legend=...}| if it is set \\
+badge & a badge; ``$r{=}3$ unless a badge says otherwise'' under \verb|\qecset{legend rounds=3}|,
+  else ``departs from the legend's settings'' \\
+herald & the flag; ``can reject the run (herald)'' \\
+corrects & a decoder's doubled edge; ``corrects (decoder)'' \\
+ideal & the hatch; ``ideal (noiseless)'' \\
+classical & a classical arrow; ``classical data, to whoever uses it'' \\
+outcome & an outcome tag (\textit{frame}); ``where an outcome goes'' \\
+readout & \cs{qevaluate}'s diamonds; ``where a fidelity is read'' \\
+zoom & (v1.2) the zoom ladder (network, round, gadget, gate, pauli) as five dots, the figure's
+  own filled; \verb|zoom=round| gives ``round view'' (the default is \verb|zoom=gadget|) \\
+wait & (v1.2) a memory waiting, as in the time view; ``a memory waiting (memory noise acts)'' \\
+channel & (v1.2) a wavy line; ``a noisy channel (qubits in flight)'' \\
+\bottomrule
+\end{tabular}}
+
+Every item but \key{levels} takes its caption as a value, \verb|ideal={ideal readout}|. The
+entries run on like words and break between entries at the end of a line (a legend that
+starts a paragraph is set ragged right in justified text and keeps the alignment of centred text); \key{columns=N} sets them in a table of $N$ columns,
+filled row by row. The default captions are macros: \cs{qeclegendlevelname},
+\cs{qeclegendftname}, \cs{qeclegendbadge}, \cs{qeclegendbadgerounds} (one argument, the
+rounds), \cs{qeclegendherald}, \cs{qeclegendcorrects}, \cs{qeclegendideal},
+\cs{qeclegendclassical}, \cs{qeclegendoutcome}, \cs{qeclegendoutcometag},
+\cs{qeclegendreadout}, \cs{qeclegendwait}, \cs{qeclegendchannel} and \cs{qeclegendzoom} (one
+argument, the level).
+
+Every figure sits on one rung of the zoom ladder and should say which (the C4 model's rule for
+architecture diagrams): start its legend with \key{zoom}. The \key{zoom} item's value is the
+rung, not a caption.
+
+\verb|\qecset{legend rounds=3}| drops the badge of every \cs{qencode}, \cs{qdecode},
+\cs{qtdecode} and \cs{qpostselect} whose $r$ is 3 (compared as written, so \verb|legend rounds=r|
+works for symbolic rounds), so a badge marks only a departure. \key{qec badge} still puts any
+badge on by hand, and \verb|legend rounds={}| switches the rule off. Like every \cs{qecset},
+these are global: set them once per figure, or in \texttt{qultikz.cfg}.
+
+\begin{example}
+\qecset{legend rounds=3,
+  ft legend={verified cats, $r=3$, \texttt{:agree}}}
+\begin{quantikz}[row sep={1.25cm,between origins}, column sep=0.5cm]
+  & \lvl{0} & \qencode[qec ft, qec to={1}{2}]{1}{913}{3} & \lvl{1} & & & & & \\
+  & \lvl{0} & \lvl{1} & \qchannel{} & \qdecode[qec ft]{1}{lookup}{3} & &
+    \qdecode{1}{local}{1} & &
+\end{quantikz}
+
+\qlegend{levels=1, ft, badge, classical}
+\qecset{legend rounds={}, ft legend={}}
+\end{example}
+
+\begin{example}
+\qlegend[columns=2]{herald, corrects, ideal, outcome, readout}
+\end{example}
+
 \subsection{The 3R examples}
 \texttt{examples/} has CCC and 3XX on a three-repeater chain with 913 in every round, each in
 both versions (\texttt{ccc\_3r\_913\_bare.tex}, \texttt{ccc\_3r\_913\_ft.tex},
@@ -624,6 +692,121 @@ The FT versions carry the \textsf{FT} mark on every encoder, decoder and swap.
 Both end, as in the paper's main results, with an ideal decode of each end block
 (\verb|\qtdecode[qec ideal]|, the blocks keep level 3) and the readout (\cs{qevaluate}). The decoders read \textit{lookup} at level 1 and
 \textit{outer} at levels 2 and 3, so \textit{logical} only ever names a swap.
+Since v1.2 each circuit carries a legend (\verb|zoom=gadget|, the levels, the marks); it states
+$r$ once (\verb|legend rounds|), so no gadget has a badge, and in the FT versions it says
+what the pill means (\verb|ft legend|). The circuit is set in a box first, so that the legend
+under it is exactly as wide:
+
+\begin{Verbatim}[fontsize=\small]
+\qecset{legend rounds=3, ft legend={verified cats, $r=3$, \texttt{:agree}}}
+\sbox0{\begin{quantikz} ... \end{quantikz}}%
+\begin{minipage}{\wd0}
+\usebox0\par\medskip
+\qlegend{zoom=gadget, levels, ft, badge, corrects, classical, channel, ideal, readout}
+\end{minipage}
+\end{Verbatim}
+The composition diagrams' legend is \verb|\qlegend{zoom=network}|.
+
+\section{Views beyond the circuit}\label{sec:views}
+Since v1.2 the package draws four pictures that are not quantikz circuits, borrowed from the
+way classical systems and networks are drawn. They use the circuit's channels: a body's shape is
+its kind, a line's thickness is its level, a double arrow is classical data, a diamond is
+where a fidelity is read.
+
+\subsection{Gadgets outside a circuit}
+\cs{qgadget}\oarg{opts}\marg{kind}\marg{text} draws a gadget's body as a TikZ node, in any
+\texttt{tikzpicture}: the kinds are \key{source}, \key{encoder}, \key{extract}, \key{decoder},
+\key{postselect}, \key{swap} (text turned up), \key{convert}, \key{measure}, \key{distill},
+\key{composite} and \key{box}. \oarg{opts} are TikZ keys (\key{at}, \key{name},
+\key{anchor}, \key{minimum width}, \key{minimum height}) and the marks (\key{qec ft},
+\key{qec badge}, \key{qec herald}, \key{qec outcome}, \key{qec ideal}). The node is the size
+asked for, and as in a circuit a decoder's wide side and an encoder's tall side reach past it.
+Inside a circuit, keep using the gadget macros: a free node does not attach to wires.
+
+\begin{example}
+\begin{tikzpicture}
+  \qgadget[at={(0,0)}, minimum width=2cm, qec ft]{decoder}{lookup}
+  \qgadget[at={(2.4,0)}]{encoder}{913}
+  \qgadget[at={(3.8,0)}, minimum height=1.4cm]{swap}{logical}
+  \qgadget[at={(5.2,0)}]{postselect}{913}
+  \qgadget[at={(6.8,0)}]{composite}{round}
+\end{tikzpicture}
+\end{example}
+
+\subsection{The time view}
+A circuit shows order, not duration. The time view is a sequence diagram on its side: time runs
+to the right in units (\key{unit}, 4mm by default), each register is a lifeline as thick as its
+level, a gadget is as wide as it lasts, a message slopes by its delay, and a grey band is a
+memory that waits while memory noise acts. UML's \key{loop} and \key{alt} frames stand for a
+badge's rounds and a flag's herald. Times are plain numbers. A gadget must last long enough for
+its text: a node never shrinks below its contents, so a short one runs into its neighbour.
+
+The environment's options are \key{unit} (4mm), \key{lane sep} (1cm), \key{gadget height}
+(0.6cm), \key{band room} (1.2em) and \key{end} (where the lifelines end; by default the latest
+time mentioned). Inside it, in any order after the lanes they name:
+
+\begin{Verbatim}[fontsize=\small]
+\qtlane[level=R, from=t, to=t]{id}{label}   a register; lanes run top to bottom
+\qtband[opts]{first}{last}{name}            a node's band behind its lanes (like \qnode)
+\qtlevel{lane}{t}{R}                        the lane's level changes at t (a number marks it)
+\qtgadget[opts]{lanes}{t0}{t1}{kind}{text}  a gadget (\qgadget's kinds) on a lane, or on the
+                                            span of the lanes listed: {A,B}
+\qtsend[opts]{lane}{t}{lane}{t}{label}      qubits in flight: a wavy line
+\qtmessage[opts]{lane}{t}{lane}{t}{label}   classical data: a double arrow
+\qtwait[opts]{lane}{t0}{t1}{label}          a memory waiting: a grey band on the lifeline
+\qtframe[split=t, else=guard]{kind}{lanes}{t0}{t1}{guard}
+                                            a frame (loop, alt, par, opt), its kind in the
+                                            corner, then [guard]; split: alt's dashed line,
+                                            else: the second guard
+\qtprobe[opts]{lane}{lane}{t}{label}        a readout: \qevaluate's diamonds
+\qtaxis[opts]{t max}{step}{label}           the time axis under the lanes
+\end{Verbatim}
+
+\begin{example}
+\begin{qtimeview}[lane sep=1.4cm]
+  \qtlane{A}{$A$}\qtlane[from=5]{B}{$B$}
+  \qtgadget{A}{0}{3}{source}{Bell}
+  \qtsend{A}{3}{B}{5}{}
+  \qtgadget[qec ft]{A}{3.5}{8}{encoder}{913}
+  \qtlevel{A}{8}{1}\qtlevel{B}{8}{1}
+  \qtmessage{A}{8}{B}{12}{$s$}
+  \qtwait{B}{5}{12}{}
+  \qtgadget[qec ft]{B}{12}{18}{decoder}{lookup}
+  \qtframe{loop}{B}{11.5}{18.5}{r=3}
+  \qtprobe{A}{B}{20}{F}
+  \qtaxis{20}{5}{$t$}
+\end{qtimeview}
+\end{example}
+
+\subsection{The encapsulation view}
+A concatenated code nests like a packet's headers: \cs{qencap}\oarg{show=N}\marg{code/n,
+\dots} draws one block, outermost code first. Each block is a header (the code and $n$) and its
+payload, the blocks of the level below, with an outline as thick as its level; a qubit is a dot.
+\key{show} (3) draws at most $N$ children of a block: the first $N-1$, a dots sign, the last.
+Only the outermost block prints its level.
+
+\begin{example}
+\qencap{913/9, 513/5}
+\end{example}
+
+\subsection{The topology view}
+The network itself, with what a protocol builds drawn over it, in a \texttt{qnetwork}
+environment (a \texttt{tikzpicture}; its options are TikZ's):
+\verb|\qnetnode[opts]{id}{x,y}{label}| is a node (\cs{qchain}'s box, label in math mode),
+\verb|\qnetlink{a}{b}| a physical link (a level-0 line), \verb|\qnetspan[opts]{a}{b}{R}{label}| a
+distilled or swapped span at level $R$ (an arc as thick as the level, its label boxed on it;
+\key{qec below} bends it under the nodes), and \verb|\qnetprobe{a}{b}{label}| a probe path
+(dotted, a diamond at each end).
+
+\begin{example}
+\begin{qnetwork}[x=1.6cm, y=1.3cm]
+  \qnetnode{A}{0,0}{A}\qnetnode{R}{1,0}{R}\qnetnode{B}{2,0}{B}
+  \qnetnode{C}{1,-1}{C}
+  \qnetlink{A}{R}\qnetlink{R}{B}\qnetlink{R}{C}
+  \qnetspan{A}{B}{2}{$C_2$}
+  \qnetprobe{A}{C}{F}
+\end{qnetwork}
+\end{example}
 
 \section{Node keys}\label{sec:keys}
 
@@ -741,6 +924,13 @@ Key & Default & Meaning \\ \midrule
 \key{header rise} & 7pt & height of \cs{qheader}'s bracket above the first row \\
 \key{tree gap} & 24pt & \cs{qtree}: room between the spine and the \cs{qnode} bands \\
 \key{tree level sep} & 1cm & \cs{qtree}: distance between two levels \\
+\midrule
+\key{ft legend} & (empty) & v1.1: the FT settings, written after the pill by \cs{qlegend} \\
+\key{legend rounds} & (off) & v1.1: encoders and decoders with this $r$ get no badge
+  (Section~\ref{sec:legend}); \verb|{}| switches it off \\
+\key{legend font} & \cs{scriptsize} & \cs{qlegend}'s text \\
+\key{legend sep} & 1.4em & room between two legend entries \\
+\key{legend swatch} & 6mm & length of a level's sample wire in the legend \\
 \bottomrule
 \end{tabular}}
 
@@ -794,6 +984,12 @@ Bad arguments stop the run with a message that names the macro and the cell
   diagram's last column.
 ! Package qultikz Error: \qtree: a chain with n_R = 1 needs 3 \qnode bands,
   the diagram has 2.
+! Package qultikz Error: \qlegend: unknown item `fault tolerant' (the items
+  are zoom, levels, ft, badge, herald, corrects, ideal, classical, outcome,
+  readout, wait, channel).
+! Package qultikz Error: \qtgadget: unknown lane `C' (declare it with \qtlane).
+! Package qultikz Error: \qencap: each code must be written code/n, n a
+  positive integer, got `513'.
 \end{Verbatim}
 
 \section{Pitfalls}

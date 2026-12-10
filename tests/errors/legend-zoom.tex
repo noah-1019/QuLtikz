@@ -1,0 +1,7 @@
+% Expected-failure test: \qlegend with a zoom level that is not on the ladder.
+% expect: Package qultikz Error: \qlegend: zoom must be one of network,round,gadget,gate,pauli, got `planet'
+\documentclass[border=6pt]{standalone}
+\usepackage{qultikz}
+\begin{document}
+\qlegend{zoom=planet}
+\end{document}

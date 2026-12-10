@@ -2,7 +2,7 @@
 
 **Status: decided 2026-12-09, all seven as recommended (see "Decisions"). Phase 1 implemented in v1.0
 (2026-12-09), for the v7 paper; see CHANGELOG.md.** Deviations from the mock-ups: wire widths are 0.8 / 1.6 /
-2.6 / 3.6pt for levels 0–3 (physical wires keep quantikz's width, not 0.5pt); `\qlegend`, the time view (item 8)
+2.6 / 3.6pt for levels 0–3 (physical wires keep quantikz's width, not 0.5pt); `\qlegend` came in v1.1 (2026-12-10); the time view (item 6)
 and figures emitted by AdaptiveDistillation.jl are not built; seven tests stay in `legacy look` (their assertions
 describe v0.14). Every figure (examples, paper_figs, notation sheet) was redrawn in v1.0 the same day. The book-wide language waits for Noah's chapter outline.
 (Earlier: the build was paused at Noah's request until the language is designed for a whole textbook (abstract

@@ -116,7 +116,7 @@ svg: paper-figs | $(BUILD)/svg
 # docs/*.png: committed renders of the reference sheet for README.md
 readme-png: $(DEMOPDF) $(EXPDF)
 	@python3 scripts/readme_png.py $(DEMOPDF) 1:docs/reference-sheet.png 2:docs/network-gadgets.png \
-	  9:docs/examples.png
+	  12:docs/examples.png
 	@python3 scripts/readme_png.py $(BUILD)/examples/composition_3r.pdf 1:docs/composition-3r.png
 	@python3 scripts/readme_png.py $(BUILD)/examples/ccc_3r_913_bare.pdf 1:docs/ccc-3r-913-bare.png
 

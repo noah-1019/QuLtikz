@@ -376,6 +376,106 @@ its nodes on the bands (same options as \cs{qchain}):
 \end{quantikz}
 
 \newpage
+\section*{The legend (v1.1)}
+
+\noindent \cs{qlegend}\oarg{columns=N}\marg{items} states a figure's settings once, as text under
+it; every mark is drawn as the figure draws it (same styles, widths and \cs{qecset} settings).
+So the FT pill can stand alone, and a white badge marks only a gadget that departs from the
+legend. Items, in the order given: \key{levels} (\key{levels=}\marg{R}: levels $0..R$, default 3;
+or a list, \key{levels=\{1,R-1,R\}}), \key{ft}, \key{badge}, \key{herald}, \key{corrects},
+\key{ideal}, \key{classical}, \key{outcome}, \key{readout}. Every item but \key{levels} takes its
+caption as a value: \key{ideal=\{ideal readout\}}.
+
+\medskip\noindent
+\cs{qecset}\marg{ft legend=\dots} writes the FT settings after the pill. \cs{qecset}\marg{legend
+rounds=3} drops the badge of every encoder and decoder with $r=3$, so only a departure keeps one
+(here the $r=1$ decoder), and the badge entry says so; \key{legend rounds=\{\}} switches it off:
+
+\smallskip
+\qecset{legend rounds=3, ft legend={verified cats, $r=3$, \texttt{:agree}}}%
+\begin{quantikz}[row sep={1.25cm,between origins}, column sep=0.5cm]
+  & \lvl{0} & \qencode[qec ft, qec to={1}{2}]{1}{913}{3} & \lvl{1} & & & & & \\
+  & \lvl{0} & \lvl{1} & \qchannel{} & \qdecode[qec ft]{1}{lookup}{3} & & \qdecode{1}{local}{1} & &
+\end{quantikz}\par\medskip
+\qlegend{levels=1, ft, badge, classical}\par\bigskip
+% (\qecset is global: switch the legend's settings off again for the rest of the sheet)
+\qecset{legend rounds={}, ft legend={}}%
+
+\noindent With \key{columns=2}, a table filled row by row:\par\smallskip
+\qlegend[columns=2]{herald, corrects, ideal, outcome, readout}
+
+\newpage
+\section*{Views beyond the circuit (v1.2)}
+
+\noindent Borrowed from how classical systems and networks are drawn (\texttt{FIGURE\_LANGUAGE.md}),
+in the circuit's channels: shape is the kind, thickness the level, a double arrow classical data,
+a diamond a readout. \textbf{Every figure names its zoom level} (network, round, gadget, gate,
+pauli) in its legend: \cs{qlegend}\marg{zoom=round, \dots}; new items \key{wait} and \key{channel}.
+
+\medskip\noindent
+\cs{qgadget}\oarg{opts}\marg{kind}\marg{text}: a gadget body as a TikZ node, outside quantikz (kinds
+\key{source}, \key{encoder}, \key{extract}, \key{decoder}, \key{postselect}, \key{swap},
+\key{convert}, \key{measure}, \key{distill}, \key{composite}, \key{box}; marks as node keys):
+
+\smallskip
+\begin{tikzpicture}
+  \qgadget[at={(0,0)}]{source}{Bell}
+  \qgadget[at={(1.5,0)}]{encoder}{913}
+  \qgadget[at={(2.8,0)}]{extract}{$ZZ$}
+  \qgadget[at={(4.7,0)}, minimum width=1.6cm, qec ft]{decoder}{lookup}
+  \qgadget[at={(6.6,0)}]{postselect}{913}
+  \qgadget[at={(7.9,0)}, minimum height=1.3cm]{swap}{logical}
+  \qgadget[at={(9.2,0)}]{convert}{$A\to B$}
+  \qgadget[at={(10.8,0)}]{measure}{$X$}
+  \qgadget[at={(12.15,0)}, minimum height=0.9cm]{distill}{2:1}
+  \qgadget[at={(13.55,0)}]{composite}{round}
+  \qgadget[at={(14.95,0)}, qec ideal]{box}{$H$}
+\end{tikzpicture}
+
+\medskip\noindent{\sloppy
+\textbf{Time view} (a sequence diagram on its side): \verb|\begin{qtimeview}[unit=4mm]|, then
+\cs{qtlane}\oarg{level, from, to}\marg{id}\marg{label}, \cs{qtband}, \cs{qtlevel}\marg{lane}\marg{t}\marg{R},
+\cs{qtgadget}\oarg{opts}\marg{lanes}\marg{t0}\marg{t1}\marg{kind}\marg{text}, \cs{qtsend} (qubits in flight),
+\cs{qtmessage} (classical, sloped by its delay), \cs{qtwait} (memory waiting: grey),
+\cs{qtframe}\oarg{split, else}\marg{loop/alt}\marg{lanes}\marg{t0}\marg{t1}\marg{guard}, \cs{qtprobe},
+\cs{qtaxis}\marg{t max}\marg{step}\marg{label}. A gadget is as wide as it lasts:\par}
+
+\smallskip
+\begin{qtimeview}[lane sep=1.4cm]
+  \qtlane{A}{$A$}\qtlane[from=5]{B}{$B$}
+  \qtgadget{A}{0}{3}{source}{Bell}
+  \qtsend{A}{3}{B}{5}{}
+  \qtgadget[qec ft]{A}{3.5}{8}{encoder}{913}
+  \qtlevel{A}{8}{1}\qtlevel{B}{8}{1}
+  \qtmessage{A}{8}{B}{12}{$s$}
+  \qtwait{B}{5}{12}{}
+  \qtgadget[qec ft]{B}{12}{18}{decoder}{lookup}
+  \qtframe{loop}{B}{11.5}{18.5}{r=3}
+  \qtprobe{A}{B}{20}{F}
+  \qtaxis{20}{5}{$t$}
+\end{qtimeview}\par\smallskip
+\qlegend{zoom=round, levels=1, wait, channel, classical, readout}
+
+\medskip\noindent
+\textbf{Encapsulation} of concatenated codes, like packet headers: \cs{qencap}\oarg{show=3}\marg{code/n,
+\dots}, outermost first; outlines as thick as the level:\par\smallskip
+\qencap{913/9, 513/5}
+
+\medskip\noindent
+\textbf{Topology with an overlay}: \verb|\begin{qnetwork}|, \cs{qnetnode}\marg{id}\marg{x,y}\marg{label},
+\cs{qnetlink}\marg{a}\marg{b} (level 0), \cs{qnetspan}\oarg{qec below}\marg{a}\marg{b}\marg{R}\marg{label}
+(an arc at level $R$), \cs{qnetprobe}\marg{a}\marg{b}\marg{label}:\par\smallskip
+\begin{qnetwork}[x=1.7cm, y=1.2cm]
+  \qnetnode{A}{0,0}{A}\qnetnode{R1}{1,0}{R_1}\qnetnode{R2}{2,0}{R_2}\qnetnode{R3}{3,0}{R_3}
+  \qnetnode{B}{4,0}{B}\qnetnode{C}{2,-1}{C}
+  \qnetlink{A}{R1}\qnetlink{R1}{R2}\qnetlink{R2}{R3}\qnetlink{R3}{B}\qnetlink{R2}{C}
+  \qnetspan{A}{R2}{2}{$C_2$}\qnetspan{R2}{B}{2}{$C_2$}
+  \qnetspan[bend left=40]{A}{B}{3}{$C_3$}
+  \qnetprobe{A}{C}{F}
+\end{qnetwork}\quad
+\qlegend{zoom=network, levels}
+
+\newpage
 \section*{Options}
 
 \noindent Node keys, passed to a gadget in \oarg{opts}:
@@ -467,7 +567,16 @@ Key & Default & Meaning \\ \midrule
 \key{ideal color} & black!30 & its colour, and \cs{qideal}'s outline \\
 \key{ideal font} & scriptsize italic & \cs{qideal}'s label \\
 \key{probe size} & 7pt & size of \cs{qevaluate}'s diamonds \\
-\midrule
+\bottomrule
+\end{tabular}}
+
+\medskip\noindent The keys of the v1.0 look (2026-12-09) and the legend (v1.1):
+
+\smallskip
+{\small
+\begin{tabular}{>{\raggedright}p{4.2cm} >{\raggedright}p{2.4cm} >{\raggedright\arraybackslash}p{9.0cm}}
+\toprule
+Key & Default & Meaning \\ \midrule
 \key{legacy look} & false & draw as v0.14: funnel-box-fan encoder, hexagon \cs{qtdecode}, stubs
   without heads, \verb|R=| level markers with slashes, field names, no level widths \\
 \key{level widths} & \verb|{2=2.6pt,|\linebreak\verb|3=3.6pt,|\linebreak\verb|4=4.6pt}| & line width per level (symbolic
@@ -482,6 +591,11 @@ Key & Default & Meaning \\ \midrule
 \key{source count format} & \verb|{\times}#1| & \key{qec count} on a source (math mode) \\
 \key{header font}, \key{header rise} & \cs{scriptsize}, 7pt & \cs{qheader}'s text, its bracket above row 1 \\
 \key{tree gap}, \key{tree level sep} & 24pt, 1cm & \cs{qtree}: spine to bands, between levels \\
+\midrule
+\key{ft legend} & (empty) & v1.1: the FT settings, after the pill in \cs{qlegend} \\
+\key{legend rounds} & (off) & v1.1: no badge on a gadget with this $r$ (the legend states it) \\
+\key{legend font}, \key{legend sep} & \cs{scriptsize}, 1.4em & \cs{qlegend}'s text, the room between entries \\
+\key{legend swatch} & 6mm & length of a level's sample wire in \cs{qlegend} \\
 \bottomrule
 \end{tabular}}
 
